@@ -1,0 +1,39 @@
+/* ===== 경험 위키 (.vt-*) ===== */
+.page-head.vt-head { margin-bottom: 20px; }
+.vt-seg { margin-bottom: 20px; }
+
+/* 프로젝트 목록 */
+.vt-proj { min-height: 72px; gap: 14px; }
+.list:has(> .vt-proj) { border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm); overflow: hidden; }
+.list > .vt-proj { padding: 16px 18px; }
+.list > .vt-proj:last-child { border-bottom: 0; }
+.list > .vt-proj:hover { background: var(--primary-soft); }
+.vt-proj > svg:first-child { width: 40px; height: 40px; padding: 10px; border-radius: var(--radius-sm); background: var(--primary-soft); color: var(--primary-ink); }
+.vt-proj:hover > svg:first-child { background: var(--surface); }
+.vt-proj .list-row-title { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; }
+.vt-proj-name { min-width: 0; overflow-wrap: anywhere; }
+.vt-proj:hover .vt-proj-name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.vt-proj-meta { margin-top: 2px; }
+.vt-proj .list-row-actions { gap: 20px; }
+.vt-state { width: 124px; display: flex; justify-content: flex-end; }
+.vt-done { display: inline-flex; align-items: center; gap: 4px; padding: 0 11px; color: var(--text-2); }
+.vt-repo { max-width: 100%; }
+.vt-repo > span:first-of-type { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 전체 카드 */
+.vt-filter { display: grid; grid-template-columns: minmax(0, 1fr) 200px 170px; gap: 8px; margin-bottom: 20px; }
+.vt-filter :is(.input, .select) { border-radius: var(--radius-pill); padding-left: 16px; }
+.vt-filter .input-icon > .input { padding-left: 40px; }
+.vt-empty-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+
+@media (max-width: 600px) {
+  .vt-seg { display: flex; }
+  .vt-seg .seg-btn { flex: 1; }
+  .vt-filter { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .vt-filter > .input-icon { grid-column: 1 / -1; }
+  .vt-proj { align-items: flex-start; }
+  .list > .vt-proj { gap: 12px; padding: 14px; }
+  .vt-proj .list-row-actions { flex-direction: column; align-items: flex-end; gap: 4px; }
+  .vt-state { width: auto; }
+  .vt-done { padding: 0; }
+}
