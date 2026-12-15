@@ -561,7 +561,6 @@ window.App = window.App || {};
       const p = App.store.getProject(e.projectId);
       return `<article class="exp-card" data-href="#/card/${e.id}">
         <div class="exp-card-face"><a class="exp-card-title${e.title.length <= 7 ? ' is-short' : ''}" href="#/card/${e.id}">${esc(e.title)}</a>
-          ${e.source === 'github' ? '<span class="exp-src"><img src="assets/figma/github-fill-16.svg" width="16" height="15.6" alt="GitHub에서 만든 카드" /></span>' : ''}
           ${this.character(e.keywords, 'exp-card-char')}<div class="exp-card-kws">${rows}</div></div>
         <div class="exp-card-top"><span class="proj-chip"><img src="assets/figma/folder-orange.svg" width="11" height="10" alt="" /><span>${esc(p ? p.title : '지워진 프로젝트')}</span></span>${opts.period === false || !p || !(p.period || {}).start ? '' : `<span class="exp-card-period" title="프로젝트 기간">${esc(this.period(p.period))}</span>`}</div>
         <p class="exp-card-sum">${esc(e.resumeLine || e.summary)}</p>
@@ -569,14 +568,14 @@ window.App = window.App || {};
     },
     // 캐릭터: 첫 역량이 「분석적 사고」면 돋보기를 든 보라, 그 밖에는 퍼즐을 든 파랑
     character(keywords, cls = '') { return `<img class="${cls}" src="assets/figma/character-${(keywords || [])[0] === '분석적 사고' ? 'purple' : 'blue'}.png" alt="" />`; },
-    // 프로젝트 폴더 (Figma PROJECT00). 놓는 곳은 .folder-grid. 메뉴 버튼은 data-act="edit|done|reopen|archive|remove" data-id
+    // 프로젝트 폴더 (Figma PROJECT00). 레포는 프로젝트에 연결하므로 GitHub 로고는 여기에만 (경험 카드에는 두지 않는다). 놓는 곳은 .folder-grid. 메뉴 버튼은 data-act="edit|done|reopen|archive|remove" data-id
     projectFolder(p) {
       const href = `#/vault/p/${encodeURIComponent(p.id)}`; const repos = p.repos || []; const id = esc(p.id);
       const act = (a, icon, label, cls = '') => `<button type="button" class="${cls}" data-act="${a}" data-id="${id}">${App.icon(icon, 16)}${label}</button>`;
       return `<article class="folder" data-href="${href}"><span class="folder-count">카드 ${App.store.cardsOf(p.id).length}장</span>
         <img class="folder-shape" src="assets/figma/folder-shape.svg" alt="" /><span class="tag tag-cat">${esc(p.category || '기타')}</span>
         <div class="folder-body"><a class="folder-name" href="${href}" title="${esc(p.title)}">${esc(p.title)}</a><span class="folder-period">${esc(this.period(p.period))}</span></div>
-        ${repos.length ? `<span class="folder-repo"><img src="assets/figma/github-fill.svg" alt="" /><span class="truncate">${esc(repos[0].owner)}/${esc(repos[0].name)}</span>${repos.length > 1 ? `<span>외 ${repos.length - 1}개</span>` : ''}</span>` : ''}
+        ${repos.length ? `<span class="folder-repo"><img src="assets/figma/github-fill.svg" width="16" height="16" alt="GitHub 레포" /><span class="truncate">${esc(repos[0].owner)}/${esc(repos[0].name)}</span>${repos.length > 1 ? `<span>외 ${repos.length - 1}개</span>` : ''}</span>` : ''}
         <div class="menu"><button type="button" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(p.title)} 메뉴"><img src="assets/figma/more-vertical.svg" width="16" height="16" alt="" /></button>
           <div class="menu-list">${act('edit', 'edit', '수정')}${p.status === 'done' ? act('reopen', 'restore', '다시 진행하기') : act('done', 'check', '프로젝트 완료')}${act('archive', 'archive', '보관함으로 옮기기')}<hr>${act('remove', 'trash', '삭제하기', 'is-danger')}</div></div></article>`;
     },

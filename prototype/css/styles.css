@@ -361,8 +361,6 @@ button.kw[aria-pressed="true"] { background: var(--primary); border-color: var(-
 .exp-card-title.is-short { font-size: 24px; line-height: 1.2; }
 a.exp-card-title:focus-visible { outline-offset: 4px; border-radius: 2px; }
 .exp-card-char { position: absolute; left: 50%; top: 50%; width: 128px; height: 116px; transform: translate(-50%, -50%); object-fit: contain; pointer-events: none; }
-.exp-src { position: absolute; right: 20px; top: 16px; display: block; width: 16px; height: 16px; }
-.exp-src > img { display: block; }
 .exp-card-kws { display: flex; flex-direction: column; gap: 4px; margin-top: auto; }
 .exp-kw-row { display: flex; gap: 4px; min-width: 0; }
 .exp-kw-row + .exp-kw-row { justify-content: flex-end; }
@@ -384,8 +382,8 @@ a.exp-card-title:focus-visible { outline-offset: 4px; border-radius: 2px; }
 .folder-body { position: absolute; left: 18px; right: 44px; top: 62px; }
 .folder-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--heading); font-size: 18px; font-weight: 600; line-height: 24px; }
 .folder-period { display: block; margin-top: 1px; color: var(--text-3); font-size: 11px; font-weight: 500; line-height: 16px; font-variant-numeric: tabular-nums; }
-.folder-repo { position: absolute; left: 18px; right: 18px; bottom: 12px; display: flex; align-items: center; gap: 4px; min-width: 0; color: var(--text-3); font-size: 11px; font-weight: 500; line-height: 14px; }
-.folder-repo > img { flex: none; width: 11px; height: 11px; }
+.folder-repo { position: absolute; left: 18px; right: 18px; bottom: 12px; display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--text-3); font-size: 11px; font-weight: 500; line-height: 14px; }
+.folder-repo > img { flex: none; width: 16px; height: 16px; }
 .folder > .menu { position: absolute; right: 8px; top: 40px; }
 .folder .icon-btn { width: 32px; height: 32px; }
 
