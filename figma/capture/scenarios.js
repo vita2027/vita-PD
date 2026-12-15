@@ -82,8 +82,8 @@
   s('D11', '바꾸기 전에 묻기: 허용함', '#/chat/c_e10', '', { prep: (S) => S.setCardPerm('ask'), run: (T) => steps(T, () => say(T, '로그아웃하면 토큰을 바로 지우게 해서 탈취 위험을 0건으로 줄였어요.'), () => T.click('[data-do=cf-ok]')) });
   s('D12', '바꾸기 전에 묻기: 항상 허용', '#/chat/c_e10', '묻기 설정이 꺼지고 알림이 보인다. 입력칸 위에서 다시 켤 수 있다.', { prep: (S) => S.setCardPerm('ask'), run: (T) => steps(T, () => say(T, '로그아웃하면 토큰을 바로 지우게 해서 탈취 위험을 0건으로 줄였어요.'), () => T.click('[data-do=cf-all]')) });
   s('D13', '바꾸기 전에 묻기: 거절함', '#/chat/c_e10', '', { prep: (S) => S.setCardPerm('ask'), run: (T) => steps(T, () => say(T, '로그아웃하면 토큰을 바로 지우게 해서 탈취 위험을 0건으로 줄였어요.'), () => T.click('[data-do=cf-no]')) });
-  s('D14', '말로 카드 지우기: 늘 묻는다', '#/chat/c_e10', '지우기는 되돌릴 수 없어서 묻기 설정과 상관없이 늘 묻는다.', { run: (T) => say(T, '이 카드 지워 줘') });
-  s('D15', '말로 카드 지우기: 지움', '#/chat/c_e10', '', { run: (T) => steps(T, () => say(T, '이 카드 지워 줘'), () => T.click('[data-do=cf-ok]')) });
+  s('D14', '말로 카드 삭제하기: 늘 묻는다', '#/chat/c_e10', '삭제는 되돌릴 수 없어서 묻기 설정과 상관없이 늘 묻는다.', { run: (T) => say(T, '이 카드 지워 줘') });
+  s('D15', '말로 카드 삭제하기: 삭제함', '#/chat/c_e10', '', { run: (T) => steps(T, () => say(T, '이 카드 지워 줘'), () => T.click('[data-do=cf-ok]')) });
   s('D16', '말로 제목 고치기', '#/chat/c_e10', '「제목을 …로 바꿔 줘」, 「역량에 리더십 추가해 줘」, 「결과 지워 줘」처럼 말하면 펼쳐 둔 카드를 고친다.', { run: (T) => say(T, '제목을 로그인 토큰 설계로 바꿔 줘') });
   s('D17', '알림: 바꾸기 전에 묻기를 켬', '#/chat/c_e10', '', { run: (T) => T.click('[data-perm]') });
   s('D18', '알림: 바꾸기 전에 묻기를 끔', '#/chat/c_e10', '', { prep: (S) => S.setCardPerm('ask'), run: (T) => T.click('[data-perm]') });
@@ -122,8 +122,8 @@
   s('D49', '말로 고치기: 칸 비우기', R, '', { run: (T) => say(T, '결과 지워 줘') });
   s('D50', '말로 고치기: 어느 칸인지만 말함', R, '그 칸에 담을 내용을 묻는다.', { run: (T) => say(T, '결과를 고치고 싶어요') });
   s('D51', '말로 고치기: 무엇을 고칠지 모름', R, '말하는 법을 예로 알려 준다.', { run: (T) => say(T, '조금 어색해요') });
-  s('D52', '말로 카드 지우기: 카드를 펼치지 않음', R, '', { run: (T) => steps(T, fold, () => say(T, '이 카드 지워 줘')) });
-  s('D53', '말로 카드 지우기: 거절함', R, '', { run: (T) => steps(T, () => say(T, '이 카드 지워 줘'), () => T.click('[data-do=cf-no]')) });
+  s('D52', '말로 카드 삭제하기: 카드를 펼치지 않음', R, '', { run: (T) => steps(T, fold, () => say(T, '이 카드 지워 줘')) });
+  s('D53', '말로 카드 삭제하기: 거절함', R, '', { run: (T) => steps(T, () => say(T, '이 카드 지워 줘'), () => T.click('[data-do=cf-no]')) });
   s('D54', '인사나 짧은 대답', R, '카드에 담지 않는다.', { run: (T) => say(T, '고마워요') });
   s('D55', '정리해 달라고 함', R, '', { run: (T) => say(T, '정리해 줘') });
   s('D56', '정리해 달라고 함: 담은 이야기가 없음', '#/chat/new', '', { as: 'new', prep: (S) => mine(S), run: (T) => steps(T, () => T.click('[data-do=pick]'), () => say(T, '정리해 줘')) });
@@ -149,7 +149,7 @@
   s('E05', '프로젝트: 폴더 메뉴 (진행 중)', '#/vault', '', { run: menuIn('.folder') });
   s('E06', '프로젝트: 폴더 메뉴 (완료)', '#/vault', '', { run: menuIn('.folder:nth-child(4)') });
   s('E07', '프로젝트가 없음', '#/vault', '', { as: 'new' });
-  s('E08', '경험 카드', '#/vault?view=cards', '최근에 고친 순서. 한 쪽에 8장. 제목으로 찾고 역량으로 거른다.');
+  s('E08', '경험 카드', '#/vault?view=cards', '최근에 바뀐 순서. 한 쪽에 8장. 제목으로 찾고 역량으로 거른다.');
   s('E09', '경험 카드: 마지막 쪽', '#/vault?view=cards&page=3', '');
   s('E10', '경험 카드: 역량으로 거르기', `#/vault?view=cards&kw=${encodeURIComponent('협업능력')}`, '고른 역량이 카드에서 주황으로 보인다. 홈의 「내 역량」에서도 온다.');
   s('E11', '경험 카드: 제목으로 찾기', '#/vault?view=cards&q=API', '적는 대로 바로 걸러진다. 조건은 주소에 남아서 카드를 보고 돌아와도 그대로다.');
@@ -216,6 +216,7 @@
   s('G29', '없는 프로젝트', '#/vault/p/none', '');
 
   s('G30', '프로젝트 삭제 확인 (카드가 없음)', '#/home', '', { as: 'new', prep: (S) => mine(S), run: (T, S) => steps(T, () => toP()(T, S), () => T.click('.page-head [data-act=remove]')) });
+  s('G31', '알림: 답을 삭제했어요', '#/vault/p/p1', '', { run: (T, S) => { const c = S.dailyOf('p1'); S.addMsg(c.id, { who: 'me', text: '배포 순서를 문서로 정리했다.' }); App.rerender(); return T.click('[data-dq=del]'); } });
 
   /* ============================================================ */
   group('GitHub로 카드 만들기');
@@ -266,6 +267,7 @@
   s('I21', '보관함에 있는 카드', '#/card/es1', '');
   s('I22', '보관한 프로젝트 안의 카드', '#/card/ea1', '');
   s('I23', '지워졌거나 없는 카드', '#/card/none', '');
+  s('I24', '알림: 이력서 한 줄을 비움', '#/card/e1', '마스터 이력서에 쓰던 카드일 때만 알린다.', { run: (T) => steps(T, () => T.type('#cd-line', ''), () => T.click('.cd-line [data-wr-save]')) });
 
   /* ============================================================ */
   group('경험 타임라인');
@@ -283,7 +285,7 @@
   s('K02', '기본 정보와 기술', '#/resume', '기술은 누르면 이력서에 넣고 뺀다. 쉼표로 여러 개를 한꺼번에 더할 수 있다.', { run: (T) => steps(T, sec('project'), sec('profile'), sec('skills')) });
   s('K03', '프로젝트 항목 펼침', '#/resume', '체크한 카드만 이력서에 들어간다. 아직 담지 않은 카드도 목록에 보인다.', { run: entry('re1') });
   s('K04', '이력서 한 줄 고치는 중', '#/resume', '여기서 고치면 경험 카드의 이력서 한 줄도 함께 바뀐다. Enter 저장, Esc 취소.', { focus: true, run: (T) => steps(T, entry('re1'), () => T.click('.rs-line-text')) });
-  s('K05', '이름과 기간 고치기', '#/resume', '이력서에 보이는 이름만 바뀐다. 경험 위키의 프로젝트 이름은 그대로다.', { run: (T) => steps(T, entry('re1'), () => T.click('[data-act=form]')) });
+  s('K05', '이름과 기간 수정', '#/resume', '이력서에 보이는 이름만 바뀐다. 경험 위키의 프로젝트 이름은 그대로다.', { run: (T) => steps(T, entry('re1'), () => T.click('[data-act=form]')) });
   s('K06', '기간이 거꾸로 됨', '#/resume', '', { run: (T) => steps(T, entry('re2'), () => T.click('[data-act=form]'), () => T.type('[data-ef=end][data-id=re2]', '2025-01')) });
   s('K07', '항목 메뉴', '#/resume', '', { run: menuIn('[data-entry=re2] .rs-entry-head') });
   s('K08', '카드 줄 메뉴', '#/resume', '', { run: (T) => steps(T, entry('re1'), () => T.click('.rs-lines .rs-line:nth-child(2) [aria-haspopup]')) });
@@ -304,12 +306,12 @@
   s('K22', '버전 비교', '#/resume', '지워진 글은 취소선, 더한 글은 강조.', { prep: changed, run: (T) => steps(T, () => T.click('[data-top=versions]'), () => T.click('[data-v=compare]')) });
   s('K23', '버전 비교: 똑같음', '#/resume', '', { run: (T) => steps(T, () => T.click('[data-top=save]'), () => T.type('#rs-vn', '방금 저장'), () => T.ok(), () => T.click('[data-top=versions]'), () => T.click('[data-v=compare]')) });
   s('K24', '알림: 버전으로 복원했어요', '#/resume', '복원하기 전 이력서는 버전으로 남는다. 경험 카드의 이력서 한 줄도 그때 문장으로 돌아간다.', { prep: changed, run: (T) => steps(T, () => T.click('[data-top=versions]'), () => T.click('[data-v=restore]')) });
-  s('K25', '알림: 버전을 지웠어요', '#/resume', '', { prep: (S) => S.saveResumeVersion('모아페이 지원용'), run: (T) => steps(T, () => T.click('[data-top=versions]'), () => T.click('[data-v=del]')) });
+  s('K25', '알림: 버전을 삭제했어요', '#/resume', '', { prep: (S) => S.saveResumeVersion('모아페이 지원용'), run: (T) => steps(T, () => T.click('[data-top=versions]'), () => T.click('[data-v=del]')) });
   s('K26', '알림: 이력서를 복사했어요', '#/resume', '', { run: (T) => T.click('[data-top=copy]') });
   s('K27', '알림: 복사하지 못했어요', '#/resume', '', { run: (T) => { CAP.noCopy = true; return T.click('[data-top=copy]'); } });
   s('K28', '알림: 이력서에서 뺐어요', '#/resume', '', { run: (T) => T.click('[data-act=entry-del][data-id=re2]') });
-  s('K29', '알림: 한 줄을 지웠어요', '#/resume', '', { run: (T) => steps(T, sec('project'), sec('education'), entry('re6'), () => T.click('[data-act=line-del][data-e=re6]')) });
-  s('K30', '알림: 기술을 지웠어요', '#/resume', '', { run: (T) => steps(T, sec('project'), sec('skills'), () => T.click('[data-act=skill-del]')) });
+  s('K29', '알림: 한 줄을 삭제했어요', '#/resume', '', { run: (T) => steps(T, sec('project'), sec('education'), entry('re6'), () => T.click('[data-act=line-del][data-e=re6]')) });
+  s('K30', '알림: 기술을 삭제했어요', '#/resume', '', { run: (T) => steps(T, sec('project'), sec('skills'), () => T.click('[data-act=skill-del]')) });
   s('K31', '보관하거나 지운 프로젝트의 항목', '#/resume', '다른 탭에서 프로젝트를 지운 경우처럼 연결이 끊긴 항목. 이력서에는 나오지 않는다.', { prep: (S) => { S.resume().entries.forEach((e) => { if (e.id === 're2') e.projectId = 'pa1'; if (e.id === 're3') e.projectId = 'gone'; }); } });
   s('K32', '빈 이력서', '#/resume', '채우지 않은 자리는 종이에 옅은 글로 보인다.', { as: 'new' });
 
@@ -334,14 +336,15 @@
   s('L14', '공고 탭: 링크가 없음', '#/apply/a3', '');
   s('L15', '공고 탭: 링크 주소가 틀림', '#/apply/a3', '', { run: (T) => steps(T, () => T.type('[name=url]', '채용 공고'), () => T.click('[data-ap-urlform] .btn')) });
   s('L16', '알림: 링크를 저장했어요', '#/apply/a3', '', { run: (T) => steps(T, () => T.type('[name=url]', 'example.com/fitplan'), () => T.click('[data-ap-urlform] .btn')) });
-  s('L17', '링크 고치기', '#/apply/a1', '', { run: (T) => T.click('[data-act=url-add]') });
+  s('L17', '링크 수정', '#/apply/a1', '', { run: (T) => T.click('[data-act=url-add]') });
   s('L18', '알림: 링크를 지웠어요', '#/apply/a1', '빈칸으로 저장하면 링크가 지워진다.', { run: (T) => steps(T, () => T.click('[data-act=url-add]'), () => T.type('[name=url]', ''), () => T.click('[data-ap-urlform] .btn')) });
-  s('L19', '공고 내용 고치기', '#/apply/a1', '글머리표가 있는 줄은 목록으로 보인다.', { run: (T) => T.click('[data-ov=jd-edit]') });
+  s('L19', '공고 내용 수정', '#/apply/a1', '글머리표가 있는 줄은 목록으로 보인다.', { run: (T) => T.click('[data-ov=jd-edit]') });
   s('L20', '알림: 공고 내용을 저장했어요', '#/apply/a1', '', { run: (T) => steps(T, () => T.click('[data-ov=jd-edit]'), () => T.click('[data-ov=jd-save]')) });
   s('L21', '공고 내용이 없음', '#/apply/a1', '', { prep: (S) => { S.getApp('a1').jdText = ''; } });
-  s('L22', '정보 수정', '#/apply/a1', '', { run: (T) => T.click('[data-act=edit]') });
+  s('L22', '지원 기업 수정', '#/apply/a1', '', { run: (T) => T.click('[data-act=edit]') });
   s('L23', '기업 메뉴', '#/apply/a1', '', { run: menuIn('.ap-head') });
   s('L24', '없는 지원 기업', '#/apply/none', '');
+  s('L25', '알림: 공고 내용을 지웠어요', '#/apply/a1', '비운 채 저장하면 지워진다. 되돌릴 수 있다.', { run: (T) => steps(T, () => T.click('[data-ov=jd-edit]'), () => T.type('#ap-jd', ''), () => T.click('[data-ov=jd-save]')) });
 
   /* ============================================================ */
   group('자소서');
@@ -374,11 +377,12 @@
   s('M25', '문항 추가: 역량을 찾아 줌', E, '문항을 적으면 어떤 역량을 묻는지 골라 준다. 직접 바꿀 수 있다.', { run: (T) => steps(T, () => T.click('[data-ae=add]'), () => T.type('#ae-f-text', '팀 프로젝트에서 갈등을 해결한 경험을 구체적으로 서술해 주세요.')) });
   s('M26', '문항 추가: 문항이 빔', E, '', { run: (T) => steps(T, () => T.click('[data-ae=add]'), () => T.ok()) });
   s('M27', '알림: 역량은 3개까지', E, '', { run: (T) => steps(T, () => T.click('[data-ae=add]'), async () => { for (const k of ['문제 해결력', '리더십', '추진력', '학습능력']) await T.click('[data-kwpick-k]', k); }) });
-  s('M28', '문항 고치기', E, '', { run: (T) => steps(T, q('aq2'), () => T.click('[data-ae=edit]')) });
-  s('M29', '알림: 문항을 지웠어요', E, '', { run: (T) => T.click('[data-ae=del]') });
+  s('M28', '문항 수정', E, '', { run: (T) => steps(T, q('aq2'), () => T.click('[data-ae=edit]')) });
+  s('M29', '알림: 문항을 삭제했어요', E, '', { run: (T) => T.click('[data-ae=del]') });
   s('M30', '문항이 없음', '#/apply/a3/essay', '');
 
   s('M31', '맞는 카드가 없는 역량이 둘', E, '', { prep: (S) => { S.state.experiences.forEach((e) => { e.keywords = e.keywords.filter((k) => k !== '창의력' && k !== '리더십'); }); S.addAppItem('a1', 'essays', { id: 'aqx', text: '새로운 방식으로 팀을 이끈 경험을 작성해 주세요.', limit: 600, keywords: ['창의력', '리더십'], expIds: [], answer: '', note: '' }); }, run: async (T, S) => { const l = S.getApp('a1').essays; await q(l[l.length - 1].id)(T); } });
+  s('M32', '문항 삭제 확인', E, '쓴 글이나 메모가 있을 때만 묻는다.', { run: (T) => steps(T, q('aq2'), () => T.click('[data-ae=del]')) });
 
   /* ============================================================ */
   group('면접 준비');
@@ -395,9 +399,10 @@
   s('N10', '질문 직접 추가', V, '', { run: (T) => T.click('[data-iv=add]') });
   s('N11', '질문 추가: 빔', V, '', { run: (T) => steps(T, () => T.click('[data-iv=add]'), () => T.ok()) });
   s('N12', '질문 추가: 이미 있음', V, '', { run: (T) => steps(T, () => T.click('[data-iv=add]'), () => T.type('#iv-f', '1분 자기소개를 해 주세요.'), () => T.ok()) });
-  s('N13', '질문 고치기', V, '', { run: (T) => steps(T, () => T.click('[data-iv-item=bi3] .iv-main'), () => T.click('[data-iv=edit]')) });
-  s('N14', '알림: 질문을 지웠어요', V, '', { run: (T) => steps(T, () => T.click('[data-iv-item=bi3] .iv-main'), () => T.click('[data-iv=del]')) });
+  s('N13', '질문 수정', V, '', { run: (T) => steps(T, () => T.click('[data-iv-item=bi3] .iv-main'), () => T.click('[data-iv=edit]')) });
+  s('N14', '알림: 질문을 삭제했어요', V, '', { prep: (S) => { S.getApp('a2').interview.find((q) => q.id === 'bi3').note = ''; }, run: (T) => steps(T, () => T.click('[data-iv-item=bi3] .iv-main'), () => T.click('[data-iv=del]')) });
   s('N15', '경험 카드가 하나도 없음', '#/home', '', { as: 'new', prep: (S) => S.createApp({ id: 'n1', company: '누리마켓', job: '백엔드 개발자', interview: [{ id: 'nv1', text: '문제를 해결한 경험을 말씀해 주세요.', keywords: ['문제 해결력'], source: 'user', expId: null, note: '', checked: false }] }), run: (T) => steps(T, () => T.go('#/apply/n1/interview'), () => T.click('.iv-main')) });
+  s('N16', '질문 삭제 확인', V, '답변 메모가 있을 때만 묻는다.', { prep: (S) => { S.getApp('a2').interview.find((q) => q.id === 'bi3').note = '처음 맡은 일부터 말하기'; }, run: (T) => steps(T, () => T.click('[data-iv-item=bi3] .iv-main'), () => T.click('[data-iv=del]')) });
 
   /* ============================================================ */
   group('보관함');
@@ -453,8 +458,9 @@
   s('Q07', '회원 탈퇴: 비밀번호가 빔', '#/settings', '', { as: 'new', run: (T) => steps(T, () => T.click('[data-act=leave]'), () => T.ok()) });
   s('Q08', '회원 탈퇴: 비밀번호가 틀림', '#/settings', '', { as: 'new', run: (T) => steps(T, () => T.click('[data-act=leave]'), () => T.type('#set-pw', 'wrongpass'), () => T.ok(), () => T.wait(400)) });
   s('Q09', '알림: 탈퇴했어요', '#/settings', '', { as: 'new', run: (T, S, App) => { App.auth.remove = async () => App.auth.logout(); return steps(T, () => T.click('[data-act=leave]'), () => T.type('#set-pw', 'vita2026!'), () => T.ok(), () => T.wait(250)); } });
-  s('Q10', '회원 탈퇴: 예시 계정', '#/settings', '', { run: (T) => T.click('[data-act=leave]') });
+  s('Q10', '예시 데이터 처음으로 되돌리기', '#/settings', '', { run: (T) => T.click('[data-act=leave]') });
   s('Q11', '알림: 예시 데이터를 되돌렸어요', '#/settings', '', { run: (T) => steps(T, () => T.click('[data-act=leave]'), () => T.ok(), () => T.wait(250)) });
+  s('Q12', '알림: 이름이 비어 있음', '#/settings', '이름을 비우고 다른 화면으로 가면 저장하지 않는다.', { run: (T) => steps(T, () => T.type('#set-name', ''), () => T.go('#/home')) });
 
   /* ============================================================ */
   group('중간 너비 (1100)');
