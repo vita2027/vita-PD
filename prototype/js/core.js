@@ -27,12 +27,12 @@ window.App = window.App || {};
     if (!me) return blank(null);
     let s = null;
     try { const raw = localStorage.getItem(dataKey(me.id)); if (raw) s = JSON.parse(raw); } catch (e) { /* ignore */ }
-    if (!s && me.demo) { const d = clone(window.SEED); s = { user: Object.assign(d.user, { email: me.email }), projects: d.projects, experiences: d.experiences, chats: d.chats, github: d.github || null, applications: d.applications, resume: d.resume || EMPTY_RESUME(), archive: d.archive || [] }; }
+    if (!s && me.demo) { const d = clone(window.SEED); s = { user: Object.assign(d.user, { email: me.email }), projects: d.projects, experiences: d.experiences, chats: d.chats, github: d.github || null, applications: d.applications, resume: d.resume || EMPTY_RESUME() }; }
     if (!s) s = blank(me);
     if (me.demo) addLaterSeed(s);
     // 휴지통이 있던 때의 데이터: 버려 둔 프로젝트는 보관함으로 옮기고, 따로 버린 채팅·카드·지원 기업은 지운다
     s.archive = (s.archive || []).concat((s.trash || []).filter((t) => t.type === 'project').map((t) => ({ project: t.data.projects[0], chats: t.data.chats || [], experiences: t.data.experiences || [], archivedAt: t.deletedAt }))); delete s.trash;
-    s.shelf = s.shelf || [];
+    s.shelf = s.shelf || []; if (me.demo) addArchiveSeed(s);
     s.projects.concat(s.archive.map((a) => a.project)).forEach((p) => fixProject(p, me.demo));
     s.experiences.concat(s.archive.flatMap((a) => a.experiences)).forEach((e) => { delete e.period; }); // 기간은 프로젝트에만 있다
     dropRefs(s);
@@ -60,6 +60,12 @@ window.App = window.App || {};
     });
     // 예시 대화방에 남은 휴지통 이야기는 지금 문구로
     s.chats.forEach((c) => { const from = window.SEED.chats.find((y) => y.id === c.id); if (from) c.msgs.forEach((m) => { const n = /휴지통/.test(m.text) && from.msgs.find((y) => y.id === m.id); if (n) m.text = n.text; }); });
+  }
+  // 보관함 예시도 한 번만 넣는다. 꺼내거나 지운 뒤에 다시 생기지 않는다
+  function addArchiveSeed(s) {
+    if (s.seeded.includes('archive')) return; s.seeded.push('archive');
+    s.archive.push(...clone(window.SEED.archive));
+    s.shelf.push(...clone(window.SEED.shelf).filter((x) => s.projects.concat(s.archive.map((a) => a.project)).some((p) => p.id === x.card.projectId)));
   }
   function EMPTY_RESUME() { return { profile: { name: '', headline: '', email: '', phone: '', github: '', blog: '', intro: '' }, skills: [], entries: [], versions: [] }; }
   function persist() { const me = App.auth.current(); if (!me || me.id !== owner) return; try { localStorage.setItem(dataKey(me.id), JSON.stringify(state)); } catch (e) { /* ignore */ } }
