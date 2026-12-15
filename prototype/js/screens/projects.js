@@ -44,9 +44,9 @@
   /* ---------- 머리 ---------- */
   const infoHTML = (p) => { const rows = App.projectForm.info(p); return rows.length ? `<dl class="pj-info">${rows.map(([l, v]) => `<div><dt>${esc(l)}</dt><dd>${v}</dd></div>`).join('')}</dl>` : ''; };
   function headHTML(p) {
-    const period = App.ui.projectPeriod(p);
+    const period = (p.period || {}).start ? App.ui.period(p.period) : '';
     return `<header class="page-head pj-head"><div><h1>${esc(p.title)}</h1>
-        <div class="meta pj-meta"><span class="tag tag-cat">${esc(p.category || '기타')}</span>${App.ui.statusTag(p.status)}${period ? `<span>${App.icon('calendar', 15)}${esc(period)}</span>` : ''}</div>
+        <div class="meta pj-meta"><span class="tag tag-cat">${esc(p.category || '기타')}</span>${period ? `<span>${App.icon('calendar', 15)}${esc(period)}</span>` : ''}</div>
         ${p.summary ? `<p class="pj-summary">${esc(p.summary)}</p>` : ''}${infoHTML(p)}</div>
       <div class="page-head-actions">${p.status === 'done' ? `<button type="button" class="btn btn-ghost" data-act="reopen">${App.icon('restore', 16)}다시 진행하기</button>` : `<button type="button" class="btn" data-act="done">${App.icon('check', 16)}프로젝트 완료</button>`}
         <div class="menu"><button type="button" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-label="프로젝트 메뉴">${App.icon('more')}</button>

@@ -30,10 +30,11 @@
 
   /* ---------------- 데이터 ---------------- */
   const ym = (s) => String(s || '').replace('-', '.');
-  function fmtPeriod(p) {
-    if (!p || (!p.start && !p.end)) return '';
-    if (!p.start) return ym(p.end);
-    return p.start === p.end ? ym(p.start) : `${ym(p.start)} – ${p.end ? ym(p.end) : '현재'}`;
+  // 프로젝트 기간(App.ui.period)과 같은 모양, 달까지만: 「2026.09 ~」 「2025.03 ~ 2025.06」. 수상·자격증은 취득한 달 하나
+  function fmtPeriod(e) {
+    const p = e.period; if (!p || (!p.start && !p.end)) return '';
+    if (e.section === 'award' || !p.start) return ym(p.start || p.end);
+    return `${ym(p.start)} ~${p.end ? ` ${ym(p.end)}` : ''}`;
   }
   const sorted = () => S.resume().entries.slice().sort((a, b) => (a.order || 0) - (b.order || 0));
   const ofSection = (sec) => sorted().filter((e) => e.section === sec);
@@ -75,7 +76,7 @@
     const contact = [['이메일', 'email'], ['연락처', 'phone'], ['GitHub', 'github'], ['블로그', 'blog']].filter(([, k]) => clean(pr[k]));
     const sec = (label, body) => `<section class="rs-p-sec"><h3>${label}</h3><div class="rs-p-body">${body}</div></section>`;
     const entry = ({ e, lines }) => {
-      const sub = [['org', e.org], ['role', e.role]].filter(([, v]) => clean(v)); const date = fmtPeriod(e.period);
+      const sub = [['org', e.org], ['role', e.role]].filter(([, v]) => clean(v)); const date = fmtPeriod(e);
       return `<div class="rs-p-entry"><div class="rs-p-row"><h4>${clean(e.title) ? K(`e.${e.id}.title`, e.title) : ghost('제목')}</h4>${date ? `<span class="rs-p-date">${K(`e.${e.id}.date`, date)}</span>` : ''}</div>
         ${sub.length ? `<div class="rs-p-sub">${sub.map(([k, v]) => K(`e.${e.id}.${k}`, v)).join('')}</div>` : ''}
         ${lines.length ? `<ul>${lines.map((l) => `<li>${K(`b.${l.key}`, l.text)}</li>`).join('')}</ul>` : ''}</div>`;
@@ -102,7 +103,7 @@
     c.sections.forEach((s) => {
       L.push('', `[${s.label}]`);
       s.items.forEach(({ e, lines }, i) => {
-        const d = fmtPeriod(e.period); if (i && lines.length) L.push('');
+        const d = fmtPeriod(e); if (i && lines.length) L.push('');
         push(`${clean(e.title)}${d ? ` (${d})` : ''}`, [e.org, e.role].map(clean).filter(Boolean).join(' | '));
         lines.forEach((l) => L.push(`- ${l.text}`));
       });
@@ -133,7 +134,7 @@
   function diff(v) {
     const a = flat(v.snapshot), b = flatNow(); const out = [];
     const add = (group, before, after) => { if (clean(before) !== clean(after)) out.push({ group, before: clean(before), after: clean(after) }); };
-    const head = (e) => (e ? [e.title, e.org, e.role].map(clean).filter(Boolean).join(', ') + (fmtPeriod(e.period) ? ` (${fmtPeriod(e.period)})` : '') : '');
+    const head = (e) => (e ? [e.title, e.org, e.role].map(clean).filter(Boolean).join(', ') + (fmtPeriod(e) ? ` (${fmtPeriod(e)})` : '') : '');
     PROFILE.forEach(([k, l]) => add(l, a.profile[k], b.profile[k]));
     b.skills.filter((n) => !a.skills.includes(n)).forEach((n) => add('기술', '', n)); a.skills.filter((n) => !b.skills.includes(n)).forEach((n) => add('기술', n, ''));
     SECTIONS.forEach(([key, label]) => {
@@ -245,7 +246,7 @@
     const F = FIELDS[e.section]; const ph = PLACEHOLDER[e.section] || {}; const id = esc(e.id); const p = e.period || {};
     const f = (k, wide) => (F[k] ? `<div class="${wide ? 'rs-wide' : ''}"><label class="label" for="rs-${id}-${k}">${F[k]}</label><input class="input" id="rs-${id}-${k}" data-ef="${k}" data-id="${id}" value="${esc(e[k])}" placeholder="${esc(ph[k] || '')}" autocomplete="off"></div>` : '');
     const m = (k, label) => `<div><label class="label" for="rs-${id}-${k}">${label}</label><input class="input" type="month" id="rs-${id}-${k}" data-ef="${k}" data-id="${id}" value="${esc(p[k])}" placeholder="2026-03" max="2099-12"></div>`;
-    return `<div class="rs-grid rs-form">${f('title', true)}${f('org')}${f('role')}${e.section === 'award' ? m('start', '취득한 달') : `${m('start', '시작')}${m('end', '끝 (비우면 현재)')}`}<p class="field-error rs-wide" data-perr="${id}" role="alert" hidden>${I('warning', 15)}끝나는 달이 시작보다 빨라요.</p></div>`;
+    return `<div class="rs-grid rs-form">${f('title', true)}${f('org')}${f('role')}${e.section === 'award' ? m('start', '취득한 달') : `${m('start', '시작')}${m('end', '끝 (비우면 진행 중)')}`}<p class="field-error rs-wide" data-perr="${id}" role="alert" hidden>${I('warning', 15)}끝나는 달이 시작보다 빨라요.</p></div>`;
   }
   function cardRowHTML(e, r, i, n) {
     const a = `data-e="${esc(e.id)}" data-key="${esc(r.key)}"`;
@@ -275,7 +276,7 @@
     const title = clean(e.title) || (e.section === 'education' ? '새 학력' : e.section === 'award' ? '새 수상·자격' : '제목 없음');
     const rows = wiki && !off ? rowsOf(e).filter((r) => r.kind === 'card') : [];
     const meta = off ? [S.getArchived(e.projectId) ? '보관함에 있는 프로젝트' : '지워진 프로젝트']
-      : [fmtPeriod(e.period), wiki ? (rows.length ? `경험 카드 ${rows.length}개 중 ${rows.filter((r) => r.on).length}개` : '경험 카드 없음') : clean(e.org)].filter(Boolean);
+      : [fmtPeriod(e), wiki ? (rows.length ? `경험 카드 ${rows.length}개 중 ${rows.filter((r) => r.on).length}개` : '경험 카드 없음') : clean(e.org)].filter(Boolean);
     return `<article class="rs-entry ${e.included && !off ? '' : 'is-off'}" data-entry="${id}">
       <div class="rs-entry-head"><input type="checkbox" data-act="entry-on" data-id="${id}" data-fk="o.${id}" ${e.included && !off ? 'checked' : ''} ${off ? 'disabled' : ''} aria-label="${esc(title)} 이력서에 넣기">
         <button type="button" class="rs-entry-t" data-act="entry" data-id="${id}" data-fk="e.${id}" aria-expanded="${open}" ${off ? 'disabled' : ''}><span class="rs-entry-name" data-title="${id}">${esc(title)}</span><span class="meta">${meta.map((x) => `<span>${esc(x)}</span>`).join('')}</span></button>

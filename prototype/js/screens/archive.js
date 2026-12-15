@@ -4,7 +4,7 @@
   const inside = (a) => [[a.experiences.length, '경험 카드', '장'], [a.chats.filter((c) => !c.daily).length, '대화방', '개']].filter(([n]) => n).map(([n, l, u]) => `${l} ${n}${u}`);
 
   function rowHTML(a) {
-    const p = a.project; const period = App.ui.projectPeriod(p); const name = esc(p.title);
+    const p = a.project; const period = (p.period || {}).start ? App.ui.period(p.period) : ''; const name = esc(p.title);
     return `<li class="list-row ar-row" data-id="${esc(p.id)}">${App.icon('folder')}
       <div class="list-row-main"><div class="list-row-title">${name}</div>
         <div class="list-row-sub ar-sub"><span>${esc(p.category)}</span>${[period].concat(inside(a)).filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join('')}<span>${esc(App.ui.date(a.archivedAt))} 보관</span></div></div>

@@ -2,7 +2,6 @@
               #/vault?view=cards 경험 카드 (?q=<제목>&kw=<역량>&project=<프로젝트 id>&page=<쪽>) */
 (function (App) {
   const esc = (s) => App.ui.esc(s); const S = App.store;
-  const ym = (v) => String(v || '').replace(/-/g, '.');
   const PER = { projects: 12, cards: 8 };
 
   function readState(params) {
@@ -11,12 +10,6 @@
     return { view: params.view === 'cards' || kw || q || project ? 'cards' : 'projects', kw, q, project, cat: App.categories.includes(params.cat) ? params.cat : '', page: Math.max(1, parseInt(params.page, 10) || 1) };
   }
 
-  // 진행중 태그가 따로 있으므로 기간에 "~ 진행중"을 되풀이하지 않는다. 프로젝트 화면에서 쓴다
-  App.ui.projectPeriod = (p) => {
-    const { start = '', end = '' } = p.period || {}; if (!start) return '';
-    if (end) return start === end ? ym(start) : `${ym(start)} ~ ${ym(end)}`;
-    return p.status === 'ongoing' ? `${ym(start)}부터` : ym(start);
-  };
   // 한 쪽만큼 자른다. 지운 뒤 쪽이 줄었으면 마지막 쪽으로
   function paged(st, list, draw, cls) {
     const per = PER[st.view]; const total = Math.ceil(list.length / per); st.page = Math.min(st.page, Math.max(1, total));

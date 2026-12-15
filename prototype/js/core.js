@@ -542,13 +542,12 @@ window.App = window.App || {};
 
   /* ---------------- UI helpers ---------------- */
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  // 프로젝트 상태 태그 (진행중 / 완료)
-  
+
   App.ui = {
     esc,
     keywordChip(name, matched) { return `<span class="kw${matched ? ' is-match' : ''}" data-kw="${esc(name)}">${esc(name)}</span>`; },
-    statusTag(status) { return status === 'done' ? '<span class="tag tag-done">완료</span>' : '<span class="tag tag-ongoing">진행중</span>'; },
-    period(p) { if (!p || !p.start) return '기간 미입력'; const f = (s) => s.replace(/-/g, '.'); return p.end === p.start ? f(p.start) : `${f(p.start)} ~ ${p.end ? f(p.end) : '진행중'}`; },
+    // 프로젝트 기간은 어디서나 이 모양: 진행 중이면 「2026.09.07 ~」, 끝났으면 「2026.09.07 ~ 2026.12.15」. 상태 배지는 따로 두지 않는다
+    period(p) { if (!p || !p.start) return '기간 미입력'; const f = (s) => s.replace(/-/g, '.'); return `${f(p.start)} ~${p.end ? ` ${f(p.end)}` : ''}`; },
     date(s) { const d = parseDay(String(s || '').slice(0, 10)); return s ? `${d.getMonth() + 1}월 ${d.getDate()}일` : ''; },
     // 어느 프로젝트의 카드인지 — 경험 카드가 보이는 모든 곳에 붙인다. opts.link 면 프로젝트로 가는 링크
     projChip(projectId, opts = {}) {
@@ -564,7 +563,7 @@ window.App = window.App || {};
         <div class="exp-card-face"><a class="exp-card-title${e.title.length <= 7 ? ' is-short' : ''}" href="#/card/${e.id}">${esc(e.title)}</a>
           ${e.source === 'github' ? '<span class="exp-src"><img src="assets/figma/github-fill-16.svg" width="16" height="15.6" alt="GitHub에서 만든 카드" /></span>' : ''}
           ${this.character(e.keywords, 'exp-card-char')}<div class="exp-card-kws">${rows}</div></div>
-        <div class="exp-card-top"><span class="proj-chip"><img src="assets/figma/folder-orange.svg" width="11" height="10" alt="" /><span>${esc(p ? p.title : '지워진 프로젝트')}</span></span>${opts.period === false || !p || !(p.period || {}).start ? '' : `<span class="exp-card-period" title="프로젝트 기간">${esc(this.period(p.period).replace(' ~ ', '~'))}</span>`}</div>
+        <div class="exp-card-top"><span class="proj-chip"><img src="assets/figma/folder-orange.svg" width="11" height="10" alt="" /><span>${esc(p ? p.title : '지워진 프로젝트')}</span></span>${opts.period === false || !p || !(p.period || {}).start ? '' : `<span class="exp-card-period" title="프로젝트 기간">${esc(this.period(p.period))}</span>`}</div>
         <p class="exp-card-sum">${esc(e.resumeLine || e.summary)}</p>
       </article>`;
     },

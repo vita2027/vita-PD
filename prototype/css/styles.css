@@ -336,10 +336,8 @@ button.kw[aria-pressed="true"] { background: var(--primary); border-color: var(-
 .chip-x:hover { background: var(--border-strong); color: var(--text); }
 /* 상태 */
 .tag { display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px; border-radius: var(--radius-pill); background: var(--surface-3); color: var(--text-2); font-size: var(--fs-xs); font-weight: 600; line-height: 1.6; white-space: nowrap; }
-.tag-ongoing { background: var(--primary-tint); color: var(--primary-deep); }
 .tag-cat { padding: 4px 8px; background: var(--category); color: var(--on-primary); font-weight: 500; line-height: 1.2; } /* 프로젝트 유형 */
 .tag-danger { background: var(--danger-soft); color: var(--danger); }
-.tag-done { background: var(--surface-3); color: var(--text-2); }
 .tag-warn { background: var(--warn-soft); color: var(--warn); }
 .dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--text-3); }
 .dot[data-status="preparing"] { background: none; border: 2px solid var(--primary-strong); }

@@ -64,7 +64,7 @@
 <button class="icon-btn" aria-label="더 보기">${I('more')}</button>
 
 <!-- 페이지 머리 -->
-<header class="page-head"><div><h1>모여봄</h1><div class="meta"><span>${I('calendar',15)}2026.03 ~ 진행중</span><span>4인 팀</span></div></div>
+<header class="page-head"><div><h1>모여봄</h1><div class="meta"><span>${I('calendar',15)}2026.03.02 ~</span><span>4인 팀</span></div></div>
   <div class="page-head-actions">…</div></header>
 <h2 class="section-title">최근 채팅 <span class="count">3</span><a class="more" href="#">전체 보기</a></h2>
 
@@ -96,7 +96,7 @@ ${App.ui.pillRow([{ v: '', label: '전체' }, { v: '학업', label: '학업' }],
 <label class="switch"><input type="checkbox" aria-label="이력서에 포함"><span></span></label>
 
 <span class="chip"><span>Spring Boot</span><button class="chip-x" aria-label="Spring Boot 지우기">${I('close',14)}</button></span>
-<span class="tag tag-ongoing">진행중</span> <!-- 목록에서는 진행중만 태그로, 완료는 오른쪽에 조용히. tag-done tag-warn tag-danger --> <span class="dot" data-status="preparing"></span> <!-- applied passed failed -->
+<span class="tag tag-warn">확인 필요</span> <!-- tag-danger. 프로젝트의 진행 중·완료는 배지로 표시하지 않고 기간으로 안다: 「2026.09.07 ~」 / 「2026.09.07 ~ 2026.12.15」 --> <span class="dot" data-status="preparing"></span> <!-- applied passed failed -->
 <div class="banner banner-warn" role="status">${I('warning')}<span>저장하지 않은 문장이 있어요.</span><button class="btn btn-sm">저장</button></div>
 <ol class="steps"><li class="is-done">커밋 읽기</li><li class="is-now">STAR 초안 쓰기</li><li>역량 고르기</li></ol>
 <div class="empty"><div class="empty-title">아직 경험 카드가 없어요</div><p>AI와 이야기하면 첫 카드가 만들어져요.</p><button class="btn btn-primary">대화 시작하기</button></div>
