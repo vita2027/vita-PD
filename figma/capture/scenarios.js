@@ -416,7 +416,7 @@
   const auth = (T) => T.click('[data-act=auth]'); const login = (v) => (T) => steps(T, auth, () => T.type('#gl-id', v), () => T.ok(), () => T.wait(250));
   const off = { prep: (S) => S.setGithub(null) };
   s('P01', '연결 전', '#/github', 'GitHub 계정을 연결하는 곳은 여기 하나다. 다른 화면에서는 여기로 보내고, 연결하면 하던 일로 돌아간다.', off);
-  s('P02', '연결됨', '#/github', '');
+  s('P02', '연결됨', '#/github', '불러온 레포를 최근에 푸시한 것부터 보여 준다. 실제 계정이면 주소를 눌러 GitHub에서 연다.');
   s('P03', '연결 전: 하던 일이 있음', '#/vault', '새 프로젝트 창에서 계정을 연결하러 온 경우. 「돌아가기」로 하던 일로 돌아간다.', { prep: off.prep, run: (T, S, App) => steps(T, () => T.click('[data-act=new]'), () => T.click('[data-rf=link]'), () => T.wait(150)) });
   s('P04', '연결됨: 일부를 가져오지 못함', '#/github', '', { prep: (S) => { S.github().warnings = ['조직은 10개까지만 가져왔어요.', 'campus-hack: 레포를 가져오지 못했어요.']; } });
   s('P05', '연결됨: 공개 레포가 없음', '#/github', '', { prep: (S) => S.github().owners.forEach((o) => { o.repos = []; }) });
@@ -434,6 +434,9 @@
   s('P17', '알림: 연결을 해제했어요', '#/github', '', { run: (T) => T.click('[data-act=off]') });
 
   s('P18', '연결하면 하던 일로 돌아감', '#/vault', '새 프로젝트 창에서 연결하러 왔으면, 연결하자마자 그 창이 다시 열린다.', { prep: off.prep, run: (T) => steps(T, () => T.click('[data-act=new]'), () => T.click('[data-rf=link]'), () => T.wait(150), auth, () => T.click('[data-sample]'), () => T.until('.toast')) });
+  const many = (S) => { const g = S.github(); const o = g.owners[0]; g.source = 'github'; for (let i = 1; i <= 12; i++) o.repos.push(Object.assign({}, o.repos[0], { name: `study-${String(i).padStart(2, '0')}`, pushedAt: '2025-01-01' })); };
+  s('P19', '연결됨: 레포가 많음', '#/github', '10개까지 먼저 보이고, 「더 보기」를 누르면 모두 보인다.', { prep: many });
+  s('P20', '연결됨: 레포 모두 보기', '#/github', '', { prep: many, run: (T) => T.click('[data-act=more]') });
 
   /* ============================================================ */
   group('설정');

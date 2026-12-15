@@ -52,7 +52,14 @@
   function fail(m, msg) { const e = m.querySelector('#gl-e'); e.hidden = !msg; e.innerHTML = msg ? `${I('warning', 15)}<span>${esc(msg)}</span>` : ''; m.querySelector('#gl-id').toggleAttribute('aria-invalid', !!msg); }
 
   /* ---------- 화면 ---------- */
-  const reposOf = (g) => new Set((g.owners || []).flatMap((o) => o.repos.map((r) => App.github.keyOf(r.owner, r.name)))).size;
+  // 불러온 레포 (같은 레포는 한 번만, 최근에 푸시한 것부터)
+  const reposOf = (g) => { const seen = new Set(); return (g.owners || []).flatMap((o) => o.repos).filter((r) => { const k = App.github.keyOf(r.owner, r.name); return !seen.has(k) && seen.add(k); }).sort((a, b) => String(b.pushedAt || '').localeCompare(String(a.pushedAt || ''))); };
+  const SHOW = 10; let all = false; // 레포가 많으면 10개까지만 먼저 보인다
+  function reposHTML(g) {
+    const list = reposOf(g); const shown = all ? list : list.slice(0, SHOW);
+    const row = (r) => { const name = `${esc(r.owner)}/${esc(r.name)}`; return `<li><img src="assets/figma/github-fill.svg" width="20" height="20" alt="" />${g.source === 'sample' ? `<span>${name}</span>` : `<a href="https://github.com/${encodeURIComponent(r.owner)}/${encodeURIComponent(r.name)}" target="_blank" rel="noopener">${name}</a>`}</li>`; };
+    return `<div class="card gl-repos">${list.length ? `<ul>${shown.map(row).join('')}</ul>` : '<p class="subtle">공개 레포가 없어요</p>'}${list.length > shown.length ? `<button type="button" class="btn btn-ghost btn-sm" data-act="more">${list.length - shown.length}개 더 보기</button>` : ''}</div>`;
+  }
   function offHTML() {
     return `<section class="card gl-off">${I('github', 40)}<h2>GitHub 계정을 연결해 주세요</h2>
       <button type="button" class="btn btn-primary btn-lg" data-act="auth">${I('github', 18)}GitHub로 인증하기</button>
@@ -60,9 +67,9 @@
   }
   function onHTML(g) {
     return `${(g.warnings || []).map((w) => `<p class="banner banner-warn gl-warn">${I('warning')}<span>${esc(w)}</span></p>`).join('')}
-      <section class="card gl-on"><div class="gl-who">${I('github', 28)}<div><b>${esc(g.login)}</b>${g.source === 'sample' ? '<span class="tag">예시</span>' : ''}<p class="subtle">레포 ${reposOf(g)}개를 불러왔어요${g.fetchedAt ? ` (${esc(App.ui.date(g.fetchedAt))})` : ''}</p></div></div>
+      <section class="card gl-on"><div class="gl-who">${I('github', 28)}<div><b>${esc(g.login)}</b>${g.source === 'sample' ? '<span class="tag">예시</span>' : ''}<p class="subtle">레포 ${reposOf(g).length}개를 불러왔어요${g.fetchedAt ? ` (${esc(App.ui.date(g.fetchedAt))})` : ''}</p></div></div>
         <div class="gl-acts"><button type="button" class="btn btn-sm" data-act="reload">${I('refresh', 15)}레포 다시 불러오기</button><button type="button" class="btn btn-sm btn-ghost" data-act="auth">다른 계정으로 인증</button><button type="button" class="btn btn-sm btn-ghost btn-danger" data-act="off">연결 해제</button></div></section>
-      <section class="section"><h2 class="section-title">불러온 레포</h2><ul class="card gl-owners">${(g.owners || []).filter((o) => o.repos.length).map((o) => `<li><span>${esc(o.name || o.login)}</span><span class="subtle">${o.login === g.login ? '내 레포' : o.source === 'contributed' ? '기여한 레포' : '소속 조직'} ${o.repos.length}개</span></li>`).join('') || '<li class="subtle">공개 레포가 없어요</li>'}</ul>
+      <section class="section"><h2 class="section-title">불러온 레포</h2>${reposHTML(g)}
         ${S.state.user.onboarded ? `<button type="button" class="btn btn-primary gl-new" data-act="new">${I('plus', 16)}레포로 새 프로젝트 만들기</button>` : ''}</section>`;
   }
   function bodyHTML() {
@@ -79,6 +86,7 @@
       const box = root.querySelector('.gl'); const draw = () => { if (box.isConnected) box.innerHTML = bodyHTML(); }; const me = meId();
       const acts = {
         auth: () => authModal((a) => { const p = waiting(); App.ui.toast(`${a.login} 계정을 연결했어요`); if (p) goBack(p, true); else draw(); }),
+        more() { all = true; draw(); const next = box.querySelectorAll('.gl-repos a')[SHOW]; if (next) next.focus(); },
         back: () => goBack(waiting(), !!S.github()),
         async reload(b) {
           const g = S.github(); b.disabled = true; b.innerHTML = '<span class="spinner"></span>불러오는 중';
@@ -92,7 +100,7 @@
         new: () => App.repoFlow.openNewProject((p) => App.navigate('#/vault/p/' + encodeURIComponent(p.id))),
       };
       root.onclick = (ev) => { const b = ev.target.closest('[data-act]'); if (b && box.contains(b)) acts[b.dataset.act](b); };
-      return () => { root.onclick = null; pending = null; };
+      return () => { root.onclick = null; pending = null; all = false; };
     },
   };
 })(window.App);

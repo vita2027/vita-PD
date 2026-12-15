@@ -9,10 +9,14 @@
 .gl-who > svg { flex: none; }
 .gl-who b { margin-right: 8px; font-size: var(--fs-lg); overflow-wrap: anywhere; }
 .gl-acts { display: flex; flex-wrap: wrap; gap: 8px; }
-.gl-owners { margin: 0; padding: 8px 24px; list-style: none; }
-.gl-owners > li { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; }
-.gl-owners > li > :first-child { min-width: 0; overflow-wrap: anywhere; }
-.gl-owners > li > .subtle:last-child { flex: none; }
+.gl-repos { padding: 12px 24px; }
+.gl-repos ul { margin: 0; padding: 0; list-style: none; }
+.gl-repos li { display: flex; align-items: center; gap: 12px; padding: 12px 0; }
+.gl-repos li > img { flex: none; }
+.gl-repos li > :last-child { min-width: 0; overflow-wrap: anywhere; }
+.gl-repos a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.gl-repos > p { padding: 12px 0; }
+.gl-repos > .btn { margin: 4px 0 8px -13px; }
 .gl-new { margin-top: 20px; }
 .gl-warn { margin-bottom: 12px; }
 .gl-mock { margin-bottom: 20px; }
