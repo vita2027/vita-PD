@@ -1,4 +1,4 @@
-/* ===== 경험 타임라인 (.tl-*): 왼쪽에서 오른쪽으로 시간, 프로젝트는 가지, 카드는 잔가지 ===== */
+/* ===== 경험 타임라인 (.tl-*): 가운데 가로줄이 시간, 위아래로 뻗은 가지가 프로젝트, 잔가지가 카드 ===== */
 .tl { position: relative; display: flex; flex-direction: column; height: calc(100vh - var(--topbar-h)); height: calc(100dvh - var(--topbar-h)); min-height: 420px; max-width: var(--page-w); margin: 0 auto; }
 .tl-title { flex: none; padding: 48px var(--gutter) 0; line-height: 26px; }
 .tl-bar { flex: none; display: flex; align-items: center; gap: 12px; padding: 32px var(--gutter) 20px; }
@@ -11,29 +11,32 @@
 .tl-stage:focus-visible { outline-offset: -2px; }
 .tl-svg { display: block; font-family: var(--font); }
 
-/* 눈금 */
-.tl-grid { stroke: var(--border); stroke-width: 1; }
+/* 가운데 가로줄. 주황은 프로젝트를 하던 때 */
+.tl-axis { fill: none; stroke: var(--border-strong); stroke-width: 4; stroke-linecap: round; }
+.tl-span { fill: none; stroke: var(--primary); stroke-width: 4; stroke-linecap: round; transition: stroke-width .15s; }
+.tl-span.is-on { stroke: var(--primary-strong); stroke-width: 9; }
+.tl-tail { fill: none; stroke: var(--primary); stroke-width: 4; stroke-dasharray: 1 9; stroke-linecap: round; opacity: .7; }
+.tl-grid { stroke: var(--text-3); stroke-width: 1.5; }
 .tl-year { fill: var(--text-3); font-size: 12px; font-weight: 600; }
-.tl-now { stroke: var(--primary-light); stroke-width: 1.5; stroke-dasharray: 3 4; }
-.tl-now-t { fill: var(--primary-ink); font-size: 12px; font-weight: 600; }
+.tl-now circle { fill: var(--surface); stroke: var(--primary-strong); stroke-width: 3.5; }
+.tl-now text { fill: var(--primary-ink); font-size: 12px; font-weight: 600; }
 
 /* 프로젝트 가지: 주황 */
-.tl-lane { fill: none; stroke: var(--primary-strong); stroke-width: 3.5; stroke-linecap: round; }
-.tl-tail { fill: none; stroke: var(--primary-strong); stroke-width: 3.5; stroke-dasharray: 2 6; stroke-linecap: round; opacity: .6; }
-.tl-end { fill: var(--primary-strong); }
+.tl-stem { fill: none; stroke: var(--primary-strong); stroke-width: 3; stroke-linecap: round; }
+.tl-foot { fill: var(--primary-strong); stroke: var(--surface); stroke-width: 2; }
 .tl-start { fill: var(--primary-strong); stroke: var(--surface); stroke-width: 2; }
-.tl-proj text { fill: var(--text); font-size: 13.5px; font-weight: 700; }
-.tl-proj:hover text, .tl-proj:focus-visible text { text-decoration: underline; }
+.tl-proj text { fill: var(--text); font-size: 14px; font-weight: 700; }
+.tl-proj .tl-when { fill: var(--text-3); font-size: 12px; font-weight: 500; }
+.tl-proj:hover text:not(.tl-when), .tl-proj:focus-visible text:not(.tl-when) { text-decoration: underline; }
 .tl-proj:focus-visible { outline: none; }
 .tl-proj:focus-visible .tl-start { stroke: var(--text); }
 
 /* 카드 잔가지: 경험 카드의 파랑 */
 .tl-twig { fill: none; stroke: color-mix(in srgb, var(--card-kw) 35%, var(--surface)); stroke-width: 1.8; stroke-linecap: round; }
-.tl-fork { fill: var(--card-kw); }
 .tl-hit { fill: transparent; }
 .tl-dot { fill: var(--surface); stroke: var(--card-kw); stroke-width: 2; }
 .tl-name { fill: var(--text); font-size: 13px; font-weight: 500; }
-.tl-name, .tl-proj text { paint-order: stroke; stroke: var(--surface); stroke-width: 4; stroke-linejoin: round; } /* 눈금이 글자를 지나지 않게 */
+.tl-name, .tl-proj text, .tl-year, .tl-now text { paint-order: stroke; stroke: var(--surface); stroke-width: 4; stroke-linejoin: round; } /* 선이 글자를 지나지 않게 */
 .tl-card a:hover .tl-name, .tl-card a:focus-visible .tl-name { stroke: none; }
 .tl-card:not(.is-hit) a:hover .tl-hit, .tl-card:not(.is-hit) a:focus-visible .tl-hit { fill: var(--card-sky); }
 .tl-card a:hover .tl-dot, .tl-card a:focus-visible .tl-dot { fill: var(--card-kw); }
@@ -48,10 +51,11 @@
 .tl-card.is-hit .tl-dot { fill: var(--card-kw); stroke: var(--on-ink); }
 
 /* 들어올 때 한 번: 가지가 시간 순서대로 자란다 */
-.tl-svg.is-grow :is(.tl-lane, .tl-twig) { stroke-dasharray: 1; stroke-dashoffset: 1; animation: tl-draw var(--t, .3s) ease-out var(--d, 0s) forwards; }
-.tl-svg.is-grow .tl-twig { animation-duration: .35s; animation-delay: calc(var(--d) + .05s); }
-.tl-svg.is-grow .tl-card :is(.tl-fork, a), .tl-svg.is-grow :is(.tl-proj, .tl-end, .tl-tail) { opacity: 0; animation: tl-in .3s ease-out var(--d, 0s) forwards; }
-.tl-svg.is-grow .tl-card a { animation-delay: calc(var(--d) + .3s); }
+.tl-svg.is-grow :is(.tl-axis, .tl-span, .tl-stem, .tl-twig) { stroke-dasharray: 1; stroke-dashoffset: 1; animation: tl-draw var(--t, .3s) ease-out var(--d, 0s) forwards; }
+.tl-svg.is-grow .tl-axis { animation-timing-function: linear; }
+.tl-svg.is-grow .tl-twig { animation-duration: .35s; animation-delay: var(--d); }
+.tl-svg.is-grow .tl-card a, .tl-svg.is-grow :is(.tl-proj, .tl-foot, .tl-tail, .tl-now) { opacity: 0; animation: tl-in .3s ease-out var(--d, 0s) forwards; }
+.tl-svg.is-grow .tl-card a { animation-delay: calc(var(--d) + .2s); }
 @keyframes tl-draw { to { stroke-dashoffset: 0; } }
 @keyframes tl-in { to { opacity: 1; } }
 
@@ -81,6 +85,4 @@
 .tl-fold:hover path { stroke: var(--text); }
 .tl-fold:focus-visible { outline: none; }
 .tl-fold:focus-visible rect { stroke: var(--primary-strong); stroke-width: 1.5; }
-.tl-fork.is-hit { fill: var(--card-kw); stroke: var(--surface); stroke-width: 1.5; }
-.tl-more { fill: var(--text-3); font-size: 12.5px; font-weight: 500; }
-.tl-svg.is-grow :is(.tl-fold, .tl-more, .tl-fork) { opacity: 0; animation: tl-in .3s ease-out var(--d, 0s) forwards; }
+.tl-svg.is-grow .tl-fold { opacity: 0; animation: tl-in .3s ease-out var(--d, 0s) forwards; }
