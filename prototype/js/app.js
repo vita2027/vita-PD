@@ -109,6 +109,13 @@
     const el = ev.target.closest('[data-href]');
     if (el && !ev.target.closest('button, a, input, textarea, select, label, .menu')) App.navigate(el.getAttribute('data-href'));
   });
+  // 역량 고르기 (App.ui.kwPicker)
+  document.addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-kwpick-k]'); if (!b) return;
+    const on = b.getAttribute('aria-pressed') === 'true';
+    if (!on && b.parentElement.querySelectorAll('[aria-pressed="true"]').length >= App.ui.MAX_KW) { App.ui.toast(`역량은 ${App.ui.MAX_KW}개까지 고를 수 있어요`); return; }
+    b.setAttribute('aria-pressed', String(!on)); b.dispatchEvent(new CustomEvent('kwpick', { bubbles: true }));
+  });
   // 공통 메뉴: .menu > button[aria-haspopup] + .menu-list
   const closeMenus = (except, focusBack) => document.querySelectorAll('.menu.is-open').forEach((m) => { if (m !== except) { m.classList.remove('is-open'); const b = m.querySelector('[aria-haspopup]'); b.setAttribute('aria-expanded', 'false'); if (focusBack && m.contains(document.activeElement)) b.focus(); } });
   document.addEventListener('click', (ev) => {

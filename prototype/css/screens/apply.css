@@ -69,7 +69,6 @@
 .ap-side a.list-row:focus-visible { outline-offset: 2px; border-radius: var(--radius); }
 
 /* 자소서·면접 공용 */
-.ap-kws { display: flex; flex-wrap: wrap; gap: 6px; }
 /* 고른 경험 카드: 검은 면을 줄인 알약 */
 .ap-ref { display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; padding: 4px 14px 4px 12px; border-radius: var(--radius-pill); background: var(--ink); color: var(--on-ink); }
 .ap-ref .proj-chip { flex: 0 1 auto; max-width: 220px; color: var(--primary-light); }

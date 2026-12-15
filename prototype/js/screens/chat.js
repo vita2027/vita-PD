@@ -42,7 +42,6 @@
     });
   }
   const hasRepos = (p) => !!(p && (p.repos || []).length);
-  const projectsForList = () => S.projects().sort((a, b) => (a.status === b.status ? 0 : a.status === 'ongoing' ? -1 : 1));
 
   /* ---------------- 왼쪽: 프로젝트 › 채팅 ---------------- */
   const menu = (label, items, size = 18) => `<div class="menu"><button type="button" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(label)}">${I('more', size)}</button><div class="menu-list">${items}</div></div>`;
@@ -51,7 +50,7 @@
   const projectMenu = (p) => menu(`「${p.title}」 프로젝트 메뉴`, `<a href="#/vault/p/${p.id}">${I('folder', 16)}프로젝트 열기</a>${hasRepos(p) ? act('find', p.id, 'github', 'GitHub에서 찾기') : act('connect', p.id, 'github', 'GitHub 연결')}${act('put-project', p.id, 'archive', '보관함으로 옮기기')}<hr>${act('del-project', p.id, 'trash', '삭제하기', true)}`);
 
   function treeHTML(cur) {
-    const u = U(); const list = projectsForList();
+    const u = U(); const list = S.projects();
     const tag = !cur.isNew && !cur.chat && !cur.missing ? 'h1' : 'p'; // 대화방을 열면 그 방의 제목이 h1
     return `<${tag} class="chat-tree-title">AI 채팅</${tag}><div class="chat-tree-head">${list.length ? `<button type="button" class="btn btn-primary" data-do="new-chat">${I('plus', 16)}새 채팅</button><button type="button" class="btn" data-do="new-project">새 프로젝트</button>` : `<button type="button" class="btn btn-primary" data-do="new-project">${I('plus', 16)}새 프로젝트</button>`}</div>
       <nav class="chat-tree-list" aria-label="프로젝트별 채팅" data-tree>${list.map((p) => {
@@ -286,7 +285,7 @@
   function newHTML(params, cur) {
     const p = S.getProject(cur.projectId);
     if (!p) {
-      const list = projectsForList();
+      const list = S.projects();
       return `${headHTML({ title: '새 채팅' })}<div class="chat-body"><div class="chat-pick"><h2>${list.length ? '어떤 프로젝트 이야기인가요?' : '먼저 프로젝트를 만들어 주세요'}</h2>
         ${list.length ? `<div class="list">${list.map((x) => `<button type="button" class="list-row" data-do="pick" data-id="${x.id}">${I('folder')}<span class="list-row-main"><span class="list-row-title">${esc(x.title)}</span></span>${hasRepos(x) ? `<span class="list-row-actions" title="GitHub 연결됨">${I('github', 16)}<span class="sr-only">GitHub 연결됨</span></span>` : ''}</button>`).join('')}</div>` : ''}
         <button type="button" class="btn ${list.length ? '' : 'btn-primary'}" data-do="new-project">${I('plus', 16)}새 프로젝트</button></div></div>`;

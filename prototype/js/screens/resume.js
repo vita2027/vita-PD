@@ -160,7 +160,7 @@
     const vs = S.resume().versions;
     App.ui.modal({
       title: '지난 버전', cancelText: '닫기', hideConfirm: true,
-      body: vs.length ? `<ul class="list list-flush">${vs.map((v) => `<li class="list-row rs-v"><span class="list-row-main"><span class="list-row-title">${esc(v.name)}</span><span class="list-row-sub">${esc(App.ui.date(v.savedAt))}</span></span>
+      body: vs.length ? `<ul class="list list-flush">${vs.map((v) => `<li class="list-row rs-v"><span class="list-row-main"><span class="list-row-title">${esc(v.name)}</span><span class="list-row-sub">${esc(App.ui.date(v.savedAt))}${esc(String(v.savedAt).slice(10))}</span></span>
         <span class="list-row-actions"><button type="button" class="btn btn-ghost btn-sm" data-v="compare" data-id="${esc(v.id)}">비교</button><button type="button" class="btn btn-sm" data-v="restore" data-id="${esc(v.id)}">복원</button><button type="button" class="icon-btn" data-v="del" data-id="${esc(v.id)}" aria-label="${esc(v.name)} 지우기">${I('trash')}</button></span></li>`).join('')}</ul>`
         : '<div class="empty"><div class="empty-title">아직 저장한 버전이 없어요</div><button type="button" class="btn" data-v="save">버전 저장</button></div>',
       onOpen(root, close) {
@@ -252,7 +252,7 @@
     const a = `data-e="${esc(e.id)}" data-key="${esc(r.key)}"`;
     const editing = r.kind === 'card' && ui.draft && ui.draft.expId === r.key; const id = `rs-b-${esc(e.id)}-${esc(r.key)}`;
     const title = r.kind === 'card' ? r.c.title : r.text;
-    const body = r.kind !== 'card' ? '' : editing ? `<div class="rs-edit"><textarea class="textarea" data-draft rows="2" aria-label="이력서 한 줄" aria-describedby="${id}-h">${esc(ui.draft.text)}</textarea>
+    const body = r.kind !== 'card' ? '' : editing ? `<div class="rs-edit"><textarea class="textarea" data-draft rows="2" maxlength="200" aria-label="이력서 한 줄" aria-describedby="${id}-h">${esc(ui.draft.text)}</textarea>
         <div class="rs-edit-foot"><span class="field-hint" id="${id}-h">경험 카드의 이력서 한 줄도 함께 바뀌어요</span><button type="button" class="btn btn-ghost btn-sm" data-act="draft-cancel">취소</button><button type="button" class="btn btn-sm" data-act="draft-save">저장</button></div></div>`
       : r.text ? `<button type="button" class="rs-line-text" data-act="edit" ${a} data-fk="t.${esc(r.key)}" aria-label="이력서 한 줄 고치기: ${esc(r.text)}">${esc(r.text)}${I('edit', 14)}</button>`
         : `<button type="button" class="link rs-line-new" data-act="edit" ${a} data-fk="t.${esc(r.key)}">이력서 한 줄 쓰기</button>`;
@@ -276,7 +276,7 @@
     const title = clean(e.title) || (e.section === 'education' ? '새 학력' : e.section === 'award' ? '새 수상·자격' : '제목 없음');
     const rows = wiki && !off ? rowsOf(e).filter((r) => r.kind === 'card') : [];
     const meta = off ? [S.getArchived(e.projectId) ? '보관함에 있는 프로젝트' : '지워진 프로젝트']
-      : [fmtPeriod(e), wiki ? (rows.length ? `경험 카드 ${rows.length}개 중 ${rows.filter((r) => r.on).length}개` : '경험 카드 없음') : clean(e.org)].filter(Boolean);
+      : [fmtPeriod(e), wiki ? (!rows.length ? '경험 카드 없음' : e.included ? `경험 카드 ${rows.length}장 중 ${rows.filter((r) => r.on).length}장` : `경험 카드 ${rows.length}장`) : clean(e.org)].filter(Boolean);
     return `<article class="rs-entry ${e.included && !off ? '' : 'is-off'}" data-entry="${id}">
       <div class="rs-entry-head"><input type="checkbox" data-act="entry-on" data-id="${id}" data-fk="o.${id}" ${e.included && !off ? 'checked' : ''} ${off ? 'disabled' : ''} aria-label="${esc(title)} 이력서에 넣기">
         <button type="button" class="rs-entry-t" data-act="entry" data-id="${id}" data-fk="e.${id}" aria-expanded="${open}" ${off ? 'disabled' : ''}><span class="rs-entry-name" data-title="${id}">${esc(title)}</span><span class="meta">${meta.map((x) => `<span>${esc(x)}</span>`).join('')}</span></button>
@@ -390,12 +390,12 @@
           case 'edit': { const c = S.get(key); if (!c) break; ui.draft = { expId: key, eid, text: c.resumeLine || '' }; draw({ focus: '-', sel: '[data-draft]', caret: true }); break; }
           case 'entry-add': { const e = S.addResumeEntry({ section: sec, order: Math.max(-1, ...S.resume().entries.map((x) => x.order || 0)) + 1 }); ui.entry[e.id] = true; draw({ focus: '-', sel: `[data-ef=title][data-id="${CSS.escape(e.id)}"]` }); break; }
           case 'entry-move': if (en) moveEntry(id, +a.dataset.dir); draw({ focus: 'e.' + id }); break;
-          case 'entry-del': { if (!en) break; const i = S.resume().entries.indexOf(en); S.removeResumeEntry(id); draw(); undoToast(`「${clean(en.title) || LABEL[en.section]}」${en.projectId ? ' 이력서에서 뺐어요' : ' 지웠어요'}`, () => putBack(S.resume().entries, i, en)); break; }
+          case 'entry-del': { if (!en) break; const i = S.resume().entries.indexOf(en); S.removeResumeEntry(id); draw(); undoToast(en.projectId ? `「${clean(en.title)}」 프로젝트를 이력서에서 뺐어요` : `「${clean(en.title) || LABEL[en.section]}」 항목을 지웠어요`, () => putBack(S.resume().entries, i, en)); break; }
           case 'line-move': if (en) moveLine(en, key, +a.dataset.dir); draw({ focus: 'c.' + key }); break;
           case 'line-add': { S.addResumeBullets(id, [{ text: '', source: { type: 'manual' } }]); const b = en.bullets[en.bullets.length - 1]; draw({ focus: 'l.' + b.id }); break; }
           case 'line-del': { const b = en && bulletBy(en, key); if (!b) break; const i = en.bullets.indexOf(b); S.removeResumeBullet(en.id, b.id); draw(); if (clean(b.text)) undoToast('한 줄을 지웠어요', () => putBack(en.bullets, i, b)); break; }
           case 'skill': { const s = S.resume().skills.find((x) => x.id === id); if (s) S.updateSkill(id, { included: !s.included }); draw(); break; }
-          case 'skill-del': { const l = S.resume().skills; const i = l.findIndex((x) => x.id === id); const s = l[i]; if (!s) break; S.removeSkill(id); draw({ focus: 'skill-new' }); undoToast(`「${s.name}」 지웠어요`, () => putBack(S.resume().skills, i, s)); break; }
+          case 'skill-del': { const l = S.resume().skills; const i = l.findIndex((x) => x.id === id); const s = l[i]; if (!s) break; S.removeSkill(id); draw({ focus: 'skill-new' }); undoToast(`「${s.name}」 기술을 지웠어요`, () => putBack(S.resume().skills, i, s)); break; }
           case 'skill-add': addSkills(); break;
           default: break;
         }

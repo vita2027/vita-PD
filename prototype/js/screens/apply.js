@@ -291,8 +291,6 @@
       const kws = App.ai.questionKeywords(t);
       return OPEN_Q.test(t) && !App.ai.extractKeywords(t).length && kws.join() === App.ai.questionKeywords('').join() ? [] : kws;
     },
-    kwPicker(sel) { return `<div class="ap-kws" data-kwpick>${App.keywords.all().map((k) => `<button type="button" class="kw" data-kwpick-k="${esc(k.name)}" aria-pressed="${(sel || []).includes(k.name)}" title="${esc(k.desc)}">${esc(k.name)}</button>`).join('')}</div>`; },
-    kwPicked(root) { return [...root.querySelectorAll('[data-kwpick-k][aria-pressed="true"]')].map((b) => b.dataset.kwpickK); },
     // 프로젝트 + 카드 제목 (경험 카드의 검은 면을 줄인 알약). 지워졌으면 회색
     cardRef(id) {
       const e = App.store.get(id);
@@ -300,12 +298,6 @@
         : `<span class="ap-ref is-gone">${I('trash', 15)}<span>지워진 카드</span></span>`;
     },
   };
-  document.addEventListener('click', (ev) => {
-    const b = ev.target.closest('[data-kwpick-k]'); if (!b) return;
-    const on = b.getAttribute('aria-pressed') === 'true';
-    if (!on && b.parentElement.querySelectorAll('[aria-pressed="true"]').length >= 3) { App.ui.toast('역량은 3개까지 고를 수 있어요'); return; }
-    b.setAttribute('aria-pressed', String(!on)); b.dispatchEvent(new CustomEvent('kwpick', { bubbles: true }));
-  });
 
   /* ---------- 화면 등록 ---------- */
   App.screens.apply = {

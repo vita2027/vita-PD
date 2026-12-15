@@ -28,7 +28,7 @@
   const blank = () => ({ category: '', title: '', start: '', end: '', ongoing: false, summary: '', stack: '', details: {} });
   function draftOf(p) {
     const per = p.period || {};
-    return { category: p.category, title: p.title, start: toDay(per.start), end: toDay(per.end, true), ongoing: p.status !== 'done', summary: p.summary || '', stack: (p.stack || []).join(', '), details: Object.assign({}, p.details) };
+    return { category: p.category, title: p.title, start: toDay(per.start), end: toDay(per.end, true), ongoing: p.status !== 'done' && !per.end, summary: p.summary || '', stack: (p.stack || []).join(', '), details: Object.assign({}, p.details) };
   }
 
   const REQ = '<span class="pf-req" aria-hidden="true">*</span>';
@@ -118,7 +118,7 @@
         if (v !== '') details[k] = v;
       });
       if (errors.length) { errors.forEach(([id, m]) => setError(id, m)); $('#' + errors[0][0]).focus(); return null; }
-      return { category: d.category, title, period: { start: d.start, end }, status: d.ongoing ? 'ongoing' : 'done', summary: d.summary.trim(), stack: splitStack(d.stack), details };
+      return { category: d.category, title, period: { start: d.start, end }, status: d.ongoing || end > App.store.localDay() ? 'ongoing' : 'done', summary: d.summary.trim(), stack: splitStack(d.stack), details };
     }
     return { read, draft: () => Object.assign({}, d, { details: Object.assign({}, d.details) }) };
   }

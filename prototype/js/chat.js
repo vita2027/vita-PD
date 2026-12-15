@@ -7,7 +7,7 @@
   const josa = (w, a, b) => App.ui.josa(w, a, b);
   const STAGES = ['situation', 'task', 'action', 'result'];
   const LABEL = { situation: '상황', task: '과제', action: '행동', result: '결과', title: '제목', resumeLine: '이력서 한 줄' };
-  const MAX_KW = 3;
+  const MAX_KW = App.ui.MAX_KW;
   const STOP = new Set(['그리고', '그래서', '했어요', '있어요', '없어요', '같은', '하는', '하고', '해서', '에서', '으로', '이번', '최근', '정말', '그냥', '프로젝트', '경험', '문제', '처음', '다시', '먼저', '위해']);
 
   // ---------- 텍스트 ----------

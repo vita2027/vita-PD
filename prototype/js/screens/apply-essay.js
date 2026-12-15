@@ -225,17 +225,17 @@
               <p class="field-error" data-err role="alert" hidden>${I('warning', 15)}문항을 적어 주세요.</p></div>
             ${q ? '' : `<select class="select ae-sample" aria-label="예시 문항"><option value="">예시 문항에서 고르기</option>${samples.map((s) => `<option>${esc(s)}</option>`).join('')}</select>`}
             <div class="field"><label class="label" for="ae-f-limit">글자 수 제한 <span class="subtle">비워 두면 제한 없음</span></label><input class="input" id="ae-f-limit" type="number" min="0" step="50" inputmode="numeric" value="${esc(q ? q.limit || '' : 800)}"></div>
-            <div class="field"><div class="label" id="ae-f-kw">핵심 역량 <span class="subtle">3개까지</span></div><div role="group" aria-labelledby="ae-f-kw" data-kwbox>${U().kwPicker(q ? q.keywords : [])}</div></div>`,
+            <div class="field"><div class="label" id="ae-f-kw">핵심 역량 <span class="subtle">${App.ui.MAX_KW}개까지</span></div><div role="group" aria-labelledby="ae-f-kw" data-kwbox>${App.ui.kwPicker(q ? q.keywords : [])}</div></div>`,
           onOpen(root) {
             const ta = root.querySelector('#ae-f-text'); const box = root.querySelector('[data-kwbox]');
-            const detect = () => { if (!touched) box.innerHTML = U().kwPicker(U().detectKw(ta.value)); };
+            const detect = () => { if (!touched) box.innerHTML = App.ui.kwPicker(U().detectKw(ta.value)); };
             ta.addEventListener('input', detect); box.addEventListener('kwpick', () => { touched = true; });
             const sm = root.querySelector('.ae-sample'); if (sm) sm.onchange = () => { if (sm.value) { ta.value = sm.value; detect(); } };
           },
           onConfirm(root) {
             const ta = root.querySelector('#ae-f-text'); const text = ta.value.trim(); const lim = parseInt(root.querySelector('#ae-f-limit').value, 10);
             root.querySelector('[data-err]').hidden = !!text; ta.setAttribute('aria-invalid', String(!text)); if (!text) { ta.focus(); return false; }
-            const data = { text, limit: lim > 0 ? lim : null, keywords: U().kwPicked(root) };
+            const data = { text, limit: lim > 0 ? lim : null, keywords: App.ui.kwPicked(root) };
             if (q) { leave(); put(q.id, data); ui.q[q.id] = null; drawNav(); drawDetail(); return true; }
             leave(); const it = App.store.addAppItem(appId, 'essays', Object.assign(data, { expIds: [], answer: '', note: '' })); if (!it) return true;
             ui.sel = it.id; ui.inside = true; ctx.refresh(); return true;

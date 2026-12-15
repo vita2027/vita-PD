@@ -256,7 +256,7 @@
   s('I11', '제목 바꾸기: 비움', '#/card/e1', '', { run: (T) => steps(T, () => T.click('[data-act=title]'), () => T.type('#rn-v', ''), () => T.ok()) });
   s('I12', '알림: 제목을 바꿨어요', '#/card/e1', '', { run: (T) => steps(T, () => T.click('[data-act=title]'), () => T.type('#rn-v', '모임 검색 API 빠르게 만들기'), () => T.ok()) });
   s('I13', '역량 고르기', '#/card/e1', '정해 둔 12개에서 고른다. 올리면 설명이 보인다.', { run: (T) => T.click('[data-act=keywords]') });
-  s('I14', '알림: 역량을 저장했어요', '#/card/e1', '', { run: (T) => steps(T, () => T.click('[data-act=keywords]'), () => T.click('[data-kw-pick]', '학습능력'), () => T.ok()) });
+  s('I14', '알림: 역량을 저장했어요', '#/card/e1', '', { run: (T) => steps(T, () => T.click('[data-act=keywords]'), () => T.click('[data-kwpick-k]', '학습능력'), () => T.ok()) });
   s('I15', '역량이 없는 카드', '#/card/e1', '', { prep: (S) => { S.get('e1').keywords = []; } });
   s('I16', '보관함으로 옮기기 확인', '#/card/e1', '이력서나 지원 기업에 쓰인 카드일 때만 묻는다.', { run: (T) => T.click('.cd-acts [data-act=archive]') });
   s('I17', '알림: 카드를 보관함으로 옮겼어요', '#/card/e1', '', { run: (T) => steps(T, () => T.click('.cd-acts [data-act=archive]'), () => T.ok(), () => T.wait(150)) });

@@ -30,7 +30,7 @@
   function askToday(chat) {
     const day = S.localDay(); if (!chat || !chat.daily) return; const text = questionOf(chat.projectId, day);
     const q = chat.msgs.find((m) => m.daily === day); if (!q) { S.addMsg(chat.id, { who: 'ai', daily: day, text }); return; }
-    if (q.card && !answeredToday(chat)) S.updateMsg(chat.id, q.id, { text, card: null, stage: null }); // 예전에 남긴 「카드의 빈칸」 질문은 바꾼다
+    if ((q.card || q.text !== text) && !answeredToday(chat)) S.updateMsg(chat.id, q.id, { text, card: null, stage: null }); // 프로젝트를 완료하거나 다시 진행하면 질문도 바뀐다
   }
   // 오늘의 질문에 답했는가 (오늘 그 방에 말을 남겼는가)
   const answeredToday = (chat) => !!chat && chat.msgs.some((m) => m.who === 'me' && String(m.at || '').startsWith(S.localDay()));

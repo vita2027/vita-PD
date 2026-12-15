@@ -23,15 +23,17 @@
   App.ui.setProjectDone = function (id, done) {
     const p = S.getProject(id); if (!p) return; const who = me(); const before = { status: p.status, period: Object.assign({}, p.period) };
     S.setProjectDone(id, done); App.rerender();
-    App.ui.toast(done ? `「${p.title}」 프로젝트를 완료했어요` : `「${p.title}」 프로젝트를 다시 진행해요`, { action: '되돌리기', onAction: () => { if (me() !== who || !S.getProject(id)) return; S.updateProject(id, before); App.rerender(); App.ui.toast('되돌렸어요'); } });
+    const late = done && (p.period || {}).start > S.localDay() ? '. 종료일은 시작일로 적었어요' : '';
+    App.ui.toast(done ? `「${p.title}」 프로젝트를 완료했어요${late}` : `「${p.title}」 프로젝트를 다시 진행해요${before.period.end ? '. 종료일은 지웠어요' : ''}`, { action: '되돌리기', onAction: () => { if (me() !== who || !S.getProject(id)) return; S.updateProject(id, before); App.rerender(); App.ui.toast('되돌렸어요'); } });
   };
 
   // 지우기·보관하기. 프로젝트 화면, 경험 위키의 폴더 메뉴, AI 채팅의 프로젝트 메뉴에서 쓴다. after: 끝난 뒤 (기본은 경험 위키로)
   const toVault = () => App.navigate('#/vault');
   App.ui.removeProject = function (p, after = toVault) {
-    const n = [[S.cardsOf(p.id).length, '경험 카드', '장'], [S.shelf(p.id).length, '보관한 카드', '장'], [S.chatsOf(p.id).length, '대화방', '개']].filter(([c]) => c).map(([c, l, u]) => `${l} ${c}${u}`).join(', ');
+    const cards = S.cardsOf(p.id); const used = S.linkCount(cards.map((e) => e.id), p.id);
+    const n = [[cards.length, '경험 카드', '장'], [S.shelf(p.id).length, '보관한 카드', '장'], [S.chatsOf(p.id).length, '대화방', '개'], [((S.dailyOf(p.id) || {}).msgs || []).filter((m) => m.who === 'me').length, '오늘의 질문 답', '개']].filter(([c]) => c).map(([c, l, u]) => `${l} ${c}${u}`).join(', ');
     App.ui.confirmRemove({
-      title: '프로젝트를 삭제할까요?', body: `<p>「${esc(p.title)}」${n ? ` 안의 ${n}도 함께 지워져요.` : ' 프로젝트를 지워요.'} 다시 쓸 수도 있다면 보관함으로 옮겨 두세요.</p>`,
+      title: '프로젝트를 삭제할까요?', body: `<p>「${esc(p.title)}」${n ? ` 안의 ${n}도 함께 삭제돼요.` : ' 프로젝트를 삭제해요.'}${used ? ' 이력서와 지원 기업에서도 빠져요.' : ''} 다시 쓸 수도 있다면 보관함으로 옮겨 두세요.</p>`,
       onConfirm() { S.removeProject(p.id); after(); App.ui.toast(`「${p.title}」 프로젝트를 삭제했어요`); },
     });
   };
@@ -109,7 +111,7 @@
       const acts = {
         done: () => App.ui.setProjectDone(id, true),
         reopen: () => App.ui.setProjectDone(id, false),
-        edit: () => App.ui.openProjectModal(S.getProject(id), () => { App.rerender(); App.ui.toast('저장했어요'); }),
+        edit: () => App.ui.openProjectModal(S.getProject(id), () => { App.rerender(); App.ui.toast('프로젝트를 저장했어요'); }),
         archive: () => App.ui.archiveProject(S.getProject(id)),
         remove: () => App.ui.removeProject(S.getProject(id)),
         connect: () => App.repoFlow.connect(id, () => App.rerender()),
@@ -117,7 +119,7 @@
         unlink: (b) => {
           const r = Object.assign({}, S.getProject(id).repos[Number(b.dataset.i)]); const who = me();
           S.unlinkRepo(id, r.owner, r.name); App.rerender();
-          App.ui.toast(`${r.name} 연결을 해제했어요`, { action: '되돌리기', onAction: () => { if (me() !== who || !S.getProject(id) || S.projectOfRepo(r.owner, r.name)) return; S.linkRepo(id, r); App.rerender(); App.ui.toast('되돌렸어요'); } });
+          App.ui.toast(`「${r.name}」 레포 연결을 해제했어요`, { action: '되돌리기', onAction: () => { if (me() !== who || !S.getProject(id) || S.projectOfRepo(r.owner, r.name)) return; S.linkRepo(id, r); App.rerender(); App.ui.toast('되돌렸어요'); } });
         },
       };
       root.onclick = (ev) => {

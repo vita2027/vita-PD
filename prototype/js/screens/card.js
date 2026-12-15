@@ -40,13 +40,11 @@
     App.ui.renameModal({ title: '제목 바꾸기', label: '제목', value: e.title, onSave(v) { if (!S.get(e.id)) return; S.edit(e.id, { title: v }); App.rerender(); App.ui.toast('제목을 바꿨어요'); } });
   }
   function keywordModal(e) {
-    const on = new Set(e.keywords);
     App.ui.modal({
       title: '역량 고르기', confirmText: '저장',
-      body: `<div class="cd-kw-pick">${window.SEED.keywords.map((k) => `<button type="button" class="kw" data-kw-pick="${esc(k.name)}" aria-pressed="${on.has(k.name)}" title="${esc(k.desc)}">${esc(k.name)}</button>`).join('')}</div>`,
-      onOpen(r) { r.querySelector('.cd-kw-pick').onclick = (ev) => { const b = ev.target.closest('[data-kw-pick]'); if (b) b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); }; },
+      body: `<p class="field-hint">${App.ui.MAX_KW}개까지 고를 수 있어요</p>${App.ui.kwPicker(e.keywords)}`,
       onConfirm(r) {
-        const list = [...r.querySelectorAll('[data-kw-pick][aria-pressed="true"]')].map((b) => b.dataset.kwPick);
+        const list = App.ui.kwPicked(r);
         if (S.get(e.id)) { S.edit(e.id, { keywords: list }); App.rerender(); App.ui.toast('역량을 저장했어요'); } return true;
       },
     });
@@ -60,7 +58,7 @@
   /* ---------- 쓰인 곳 ---------- */
   function usedHTML(e) {
     const rows = []; const add = (icon, href, title, sub) => rows.push(`<a class="list-row" href="${href}">${App.icon(icon)}<span class="list-row-main"><span class="list-row-title">${esc(title)}</span>${sub ? `<span class="list-row-sub">${esc(sub)}</span>` : ''}</span></a>`);
-    if (S.resumeBullets().some((b) => b.source && b.source.expId === e.id)) add('resume', '#/resume', '마스터 이력서');
+    if (S.inResume(e.id)) add('resume', '#/resume', '마스터 이력서');
     S.apps().forEach((a) => {
       (a.essays || []).filter((q) => (q.expIds || []).includes(e.id)).forEach((q) => add('building', `#/apply/${encodeURIComponent(a.id)}/essay`, `${a.company} 자소서`, q.text));
       (a.interview || []).filter((q) => q.expId === e.id).forEach((q) => add('building', `#/apply/${encodeURIComponent(a.id)}/interview`, `${a.company} 면접`, q.text));
@@ -96,9 +94,10 @@
       const grow = (t) => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
       const fit = () => { grow(line); stars.forEach(grow); count.textContent = one(line.value).length; };
       const setLine = (v) => { line.value = line.defaultValue = v; App.ui.wrSync(line); fit(); };
+      const cleared = (before) => App.ui.toast('한 줄을 비워서 마스터 이력서에서도 빠졌어요', { action: '되돌리기', onAction: () => { if (!S.get(e.id)) return; S.setResumeLine(e.id, before); if (line.isConnected) setLine(before); } });
       const save = (t) => {
         if (t.value === t.defaultValue || !S.get(e.id)) return;
-        if (t === line) { line.value = one(line.value); if (line.value !== line.defaultValue) { S.setResumeLine(e.id, line.value); reset.hidden = false; } fit(); }
+        if (t === line) { line.value = one(line.value); if (line.value !== line.defaultValue) { const before = line.defaultValue; const used = S.inResume(e.id); S.setResumeLine(e.id, line.value); reset.hidden = e.source === 'manual'; if (!line.value && used) cleared(before); } fit(); }
         else if (t.dataset.star) { t.value = t.value.trim(); S.edit(e.id, { star: { [t.dataset.star]: t.value } }); grow(t); }
         else S.setRetrospect(e.id, t.value);
         App.ui.wrSaved(t);
@@ -111,7 +110,7 @@
         const cur = S.get(e.id); if (!cur) return; const before = cur.resumeLine;
         S.setResumeLine(cur.id, cur.aiLine || App.ai.resumeLine(cur)); cur.resumeLineEdited = false; S.touch();
         setLine(cur.resumeLine); reset.hidden = true; line.focus();
-        App.ui.toast('AI 문장으로 되돌렸어요', { action: '취소', onAction: () => { if (S.get(cur.id) !== cur) return; S.setResumeLine(cur.id, before); if (line.isConnected) { setLine(before); reset.hidden = false; } } });
+        App.ui.toast('AI 문장으로 되돌렸어요', { action: '되돌리기', onAction: () => { if (S.get(cur.id) !== cur) return; S.setResumeLine(cur.id, before); if (line.isConnected) { setLine(before); reset.hidden = false; } } });
       };
       q('[data-act=title]').onclick = () => { flush(); titleModal(S.get(e.id)); };
       q('[data-act=keywords]').onclick = () => { flush(); keywordModal(S.get(e.id)); };
@@ -122,7 +121,7 @@
       };
       q('[data-act=remove]').onclick = () => {
         flush(); const used = S.linkCount([e.id]);
-        App.ui.confirmRemove({ title: '경험 카드를 삭제할까요?', body: `<p>「${esc(S.get(e.id).title)}」${used ? ' 카드를 쓰고 있는 이력서와 지원 기업에서도 빠져요.' : ' 카드를 지워요.'} 대화방은 그대로 남아요.</p>`, onConfirm() { S.remove(e.id); App.navigate('#/vault/p/' + encodeURIComponent(e.projectId)); App.ui.toast('경험 카드를 삭제했어요'); } });
+        App.ui.confirmRemove({ title: '경험 카드를 삭제할까요?', body: `<p>「${esc(S.get(e.id).title)}」${used ? ' 카드를 쓰고 있는 이력서와 지원 기업에서도 빠져요.' : ' 카드를 삭제해요.'} 대화방은 그대로 남아요.</p>`, onConfirm() { S.remove(e.id); App.navigate('#/vault/p/' + encodeURIComponent(e.projectId)); App.ui.toast('경험 카드를 삭제했어요'); } });
       };
       fit(); window.addEventListener('resize', fit); window.addEventListener('beforeunload', flush);
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (line.isConnected) fit(); });

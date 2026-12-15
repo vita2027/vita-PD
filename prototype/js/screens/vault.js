@@ -18,9 +18,7 @@
 
   /* ---------- 프로젝트 ---------- */
   function projectsHTML(st) {
-    // 진행중 먼저(최근에 고친 순), 끝난 것은 최근에 끝난 순
-    const list = S.projects().filter((p) => !st.cat || p.category === st.cat); const last = (p) => (p.period && p.period.end) || String(p.updatedAt || '');
-    const sorted = list.filter((p) => p.status === 'ongoing').concat(list.filter((p) => p.status !== 'ongoing').sort((a, b) => last(b).localeCompare(last(a))));
+    const sorted = S.projects().filter((p) => !st.cat || p.category === st.cat);
     if (sorted.length) return paged(st, sorted, (p) => App.ui.projectFolder(p), 'folder-grid');
     return `<div class="empty"><div class="empty-title">${esc(st.cat)} 프로젝트가 아직 없어요</div><button type="button" class="btn" data-act="clear">전체 보기</button></div>`;
   }
@@ -35,15 +33,15 @@
   function cardsHTML(st) {
     const list = findCards(st);
     if (list.length) return paged(st, list, (e) => App.ui.expCard(e, { matched: st.kw ? [st.kw] : [] }), 'exp-grid');
-    const on = st.q || st.kw || st.project;
-    return `<div class="empty"><div class="empty-title">${on ? '조건에 맞는 경험 카드가 없어요' : '아직 경험 카드가 없어요'}</div>
-      <div class="vt-empty-acts">${on ? '<button type="button" class="btn" data-act="clear">전체 보기</button>' : ''}${!on || st.kw ? `<button type="button" class="btn" data-chat data-chat-project="${esc(st.project)}" data-chat-kw="${esc(st.kw)}">${App.icon('chat', 16)}AI 채팅으로 만들기</button>` : ''}</div></div>`;
+    const on = st.q || st.kw; const only = !on && st.project;
+    return `<div class="empty"><div class="empty-title">${on ? '조건에 맞는 경험 카드가 없어요' : only ? '이 프로젝트에는 아직 경험 카드가 없어요' : '아직 경험 카드가 없어요'}</div>
+      <div class="vt-empty-acts">${on || only ? '<button type="button" class="btn" data-act="clear">전체 보기</button>' : ''}${!on || st.kw ? `<button type="button" class="btn" data-chat data-chat-project="${esc(st.project)}" data-chat-kw="${esc(st.kw)}">${App.icon('chat', 16)}AI 채팅으로 만들기</button>` : ''}</div></div>`;
   }
   // 새 경험 카드: 카드는 반드시 프로젝트 안에 있으므로 프로젝트를 먼저 고른다
-  function openNewCard() {
+  function openNewCard(project) {
     App.ui.modal({
       title: '새 경험 카드', confirmText: '다음',
-      body: `<div class="field"><label class="label" for="nc-project">프로젝트</label><select class="select" id="nc-project">${S.projects().map((p) => `<option value="${esc(p.id)}">${esc(p.title)}</option>`).join('')}</select></div>
+      body: `<div class="field"><label class="label" for="nc-project">프로젝트</label><select class="select" id="nc-project">${S.projects().map((p) => `<option value="${esc(p.id)}" ${p.id === project ? 'selected' : ''}>${esc(p.title)}</option>`).join('')}</select></div>
         <div class="field" role="radiogroup" aria-label="만드는 방법"><label class="choice"><input type="radio" name="nc-how" value="chat" checked /><span class="choice-main"><span class="choice-title">AI 채팅으로 만들기</span></span></label>
         <label class="choice"><input type="radio" name="nc-how" value="manual" /><span class="choice-main"><span class="choice-title">직접 만들기</span></span></label></div>`,
       onConfirm(r) {
@@ -91,7 +89,7 @@
           edit: () => App.ui.openProjectModal(S.getProject(id), () => { App.rerender(); App.ui.toast('저장했어요'); }),
           archive: () => App.ui.archiveProject(S.getProject(id), App.rerender), remove: () => App.ui.removeProject(S.getProject(id), App.rerender),
           new: () => App.repoFlow.openNewProject((p) => App.navigate('#/vault/p/' + encodeURIComponent(p.id)), { category: st.cat }),
-          'new-card': openNewCard,
+          'new-card': () => openNewCard(st.project),
           clear: () => App.navigate(st.view === 'cards' ? '#/vault?view=cards' : '#/vault'),
           unproject: () => { st.project = ''; b.closest('.vt-in').remove(); refresh(); },
         };

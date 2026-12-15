@@ -39,17 +39,17 @@
     },
     mount(root) {
       // 다시 그려도 보던 자리에 그대로
-      const redraw = () => { const y = window.scrollY; App.rerender(); window.scrollTo(0, y); const b = document.querySelector('.ar-list [data-act=out]'); if (b) b.focus({ preventScroll: true }); };
+      const redraw = () => App.rerender();
       function project(a, act) {
         const p = a.project; const n = S.shelf(p.id).length; const all = inside(a).concat(n ? [`보관한 카드 ${n}장`] : []);
-        if (act === 'out') { S.unarchive(p.id); redraw(); App.ui.toast(`「${p.title}」 프로젝트를 꺼냈어요`, { action: '프로젝트 보기', onAction: () => App.navigate('#/vault/p/' + encodeURIComponent(p.id)) }); return; }
-        App.ui.confirmRemove({ title: '프로젝트를 삭제할까요?', body: `<p>「${esc(p.title)}」${all.length ? ` 안의 ${all.join(', ')}도 함께 지워져요.` : ' 프로젝트를 지워요.'}</p>`, onConfirm() { S.removeArchived(p.id); redraw(); App.ui.toast('프로젝트를 삭제했어요'); } });
+        if (act === 'out') { const had = (p.repos || []).length; S.unarchive(p.id); redraw(); App.ui.toast(`「${p.title}」 프로젝트를 꺼냈어요${(p.repos || []).length < had ? '. 다른 프로젝트에 연결된 레포는 뺐어요' : ''}`, { action: '프로젝트 보기', onAction: () => App.navigate('#/vault/p/' + encodeURIComponent(p.id)) }); return; }
+        App.ui.confirmRemove({ title: '프로젝트를 삭제할까요?', body: `<p>「${esc(p.title)}」${all.length ? ` 안의 ${all.join(', ')}도 함께 삭제돼요.` : ' 프로젝트를 삭제해요.'}</p>`, onConfirm() { S.removeArchived(p.id); redraw(); App.ui.toast(`「${p.title}」 프로젝트를 삭제했어요`); } });
       }
       function card(e, act) {
         const out = () => { if (!S.unarchiveCard(e.id)) return; redraw(); App.ui.toast('경험 카드를 꺼냈어요', { action: '카드 보기', onAction: () => App.navigate('#/card/' + e.id) }); };
-        if (act === 'remove') { App.ui.confirmRemove({ title: '경험 카드를 삭제할까요?', body: `<p>「${esc(e.title)}」 카드를 지워요.</p>`, onConfirm() { S.removeShelved(e.id); redraw(); App.ui.toast('경험 카드를 삭제했어요'); } }); return; }
+        if (act === 'remove') { App.ui.confirmRemove({ title: '경험 카드를 삭제할까요?', body: `<p>「${esc(e.title)}」 카드를 삭제해요.</p>`, onConfirm() { S.removeShelved(e.id); redraw(); App.ui.toast('경험 카드를 삭제했어요'); } }); return; }
         const a = S.getArchived(e.projectId); if (!a) { out(); return; }
-        App.ui.modal({ title: '프로젝트도 함께 꺼낼까요?', confirmText: '함께 꺼내기', body: `<p>이 카드가 들어 있던 「${esc(a.project.title)}」 프로젝트도 보관함에 있어요.</p>`, onConfirm() { setTimeout(() => { S.unarchive(a.project.id); out(); }, 0); return true; } });
+        App.ui.modal({ title: '프로젝트도 함께 꺼낼까요?', confirmText: '함께 꺼내기', body: `<p>이 카드가 들어 있던 「${esc(a.project.title)}」 프로젝트도 보관함에 있어요. 카드는 프로젝트와 함께 꺼낼 수 있어요.</p>`, onConfirm() { setTimeout(() => { S.unarchive(a.project.id); out(); }, 0); return true; } });
       }
       root.onclick = (ev) => {
         const b = ev.target.closest('[data-act]'); const row = b && b.closest('.ar-row'); if (!row) return;
