@@ -411,7 +411,7 @@
         },
         'del-chat': (id) => {
           const c = S.getChat(id); if (!c) return;
-          App.ui.confirmRemove({ title: '대화방을 삭제할까요?', body: `<p>「${esc(c.title)}」 대화가 모두 지워져요. 경험 카드는 그대로 남아요.</p>`, onConfirm() { S.removeChat(id); left(id === cur.chatId); App.ui.toast('대화방을 삭제했어요'); } });
+          App.ui.confirmRemove({ title: '대화방을 삭제할까요?', body: `<p>「${esc(c.title)}」 대화가 모두 삭제돼요. 경험 카드는 그대로 남아요.</p>`, onConfirm() { S.removeChat(id); left(id === cur.chatId); App.ui.toast('대화방을 삭제했어요'); } });
         },
         'put-project': (id) => App.ui.archiveProject(S.getProject(id), () => left(id === cur.projectId)),
         'del-project': (id) => App.ui.removeProject(S.getProject(id), () => left(id === cur.projectId)),

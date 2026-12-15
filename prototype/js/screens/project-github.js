@@ -107,7 +107,7 @@
       view = { key: keyOf(id), root, pid: id }; const mine = view;
       const back = () => App.navigate('#/vault/p/' + encodeURIComponent(id));
       const acts = {
-        again() { if (!S.github()) { paint(); return; } start(S.getProject(id)); paint(); window.scrollTo(0, 0); },
+        again() { if (!S.github()) { paint(); return; } start(S.getProject(id)); paint(); const h = root.querySelector('h1'); h.tabIndex = -1; h.focus(); window.scrollTo(0, 0); },
         link: () => App.githubLink.go(),
         connect() { App.repoFlow.connect(id, () => App.rerender()); },
         save() {

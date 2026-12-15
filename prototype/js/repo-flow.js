@@ -32,14 +32,14 @@
     function listHTML() {
       const q = st.q.trim().toLowerCase();
       const list = repos().filter((r) => !q || keyOf(r) === st.picked || [r.name, r.description, r.language, r.owner, r.ownerName].join(' ').toLowerCase().includes(q));
-      if (!list.length) return `<p class="rf-none">${q ? '찾는 레포가 없어요.' : '레포가 없어요. 설정의 GitHub 연결에서 레포를 다시 불러올 수 있어요.'}</p>`;
+      if (!list.length) return `<p class="rf-none">${q ? '찾는 레포가 없어요.' : '레포가 없어요. <a class="link" href="#/github">GitHub 연결</a>에서 다시 불러올 수 있어요.'}</p>`;
       const shown = st.all || q ? list : list.filter((r, i) => i < PAGE || keyOf(r) === st.picked);
       return shown.map(rowHTML).join('') + (list.length > shown.length ? `<button type="button" class="btn btn-ghost btn-sm rf-more" data-rf="all">${list.length - shown.length}개 더 보기</button>` : '');
     }
     const drawList = () => { el.querySelector('[data-rf-list]').innerHTML = listHTML(); };
     function paint() {
       const g = S.github();
-      if (!g) { el.innerHTML = `<div class="rf-gate">${App.icon('github', 28)}<button type="button" class="btn btn-primary" data-rf="link">GitHub 계정 연결하기</button></div>`; return; }
+      if (!g) { el.innerHTML = `<div class="rf-gate">${App.icon('github', 28)}<p>연결하면 레포를 골라 프로젝트를 만들 수 있어요</p><button type="button" class="btn btn-primary" data-rf="link">GitHub 계정 연결하기</button></div>`; return; }
       el.innerHTML = `<div class="rf-bar"><span class="rf-who">${App.icon('github', 16)}<b>${esc(g.login)}</b>${g.source === 'sample' ? '<span class="tag">예시</span>' : ''}</span></div>
         <div class="input-icon rf-search">${App.icon('search', 16)}<input class="input" type="search" data-rf-q value="${esc(st.q)}" placeholder="레포 검색" aria-label="레포 검색" /></div>
         <div class="rf-list" data-rf-list role="radiogroup" aria-label="GitHub 레포">${listHTML()}</div>`;

@@ -35,15 +35,15 @@
     if (list.length) return paged(st, list, (e) => App.ui.expCard(e, { matched: st.kw ? [st.kw] : [] }), 'exp-grid');
     const on = st.q || st.kw; const only = !on && st.project;
     return `<div class="empty"><div class="empty-title">${on ? '조건에 맞는 경험 카드가 없어요' : only ? '이 프로젝트에는 아직 경험 카드가 없어요' : '아직 경험 카드가 없어요'}</div>
-      <div class="vt-empty-acts">${on || only ? '<button type="button" class="btn" data-act="clear">전체 보기</button>' : ''}${!on || st.kw ? `<button type="button" class="btn" data-chat data-chat-project="${esc(st.project)}" data-chat-kw="${esc(st.kw)}">${App.icon('chat', 16)}AI 채팅으로 만들기</button>` : ''}</div></div>`;
+      <div class="vt-empty-acts">${on || only ? '<button type="button" class="btn" data-act="clear">전체 보기</button>' : ''}${!on || st.kw ? App.ui.makeCard({ project: st.project, kw: st.kw }) + (S.projects().length ? `<button type="button" class="btn" data-act="new-manual">${App.icon('edit', 16)}직접 만들기</button>` : '') : ''}</div></div>`;
   }
   // 새 경험 카드: 카드는 반드시 프로젝트 안에 있으므로 프로젝트를 먼저 고른다
-  function openNewCard(project) {
+  function openNewCard(project, how = 'chat') {
     App.ui.modal({
       title: '새 경험 카드', confirmText: '다음',
       body: `<div class="field"><label class="label" for="nc-project">프로젝트</label><select class="select" id="nc-project">${S.projects().map((p) => `<option value="${esc(p.id)}" ${p.id === project ? 'selected' : ''}>${esc(p.title)}</option>`).join('')}</select></div>
-        <div class="field" role="radiogroup" aria-label="만드는 방법"><label class="choice"><input type="radio" name="nc-how" value="chat" checked /><span class="choice-main"><span class="choice-title">AI 채팅으로 만들기</span></span></label>
-        <label class="choice"><input type="radio" name="nc-how" value="manual" /><span class="choice-main"><span class="choice-title">직접 만들기</span></span></label></div>`,
+        <div class="field" role="radiogroup" aria-label="만드는 방법"><label class="choice"><input type="radio" name="nc-how" value="chat" ${how === 'chat' ? 'checked' : ''} /><span class="choice-main"><span class="choice-title">AI 채팅으로 만들기</span></span></label>
+        <label class="choice"><input type="radio" name="nc-how" value="manual" ${how === 'manual' ? 'checked' : ''} /><span class="choice-main"><span class="choice-title">직접 만들기</span></span></label></div>`,
       onConfirm(r) {
         const id = r.querySelector('#nc-project').value; const how = r.querySelector('[name=nc-how]:checked').value;
         setTimeout(() => (how === 'chat' ? App.startChat({ projectId: id, cardId: '', keyword: '', github: false }) : App.ui.openManualCard(id)), 0); return true;
@@ -86,10 +86,11 @@
         const b = ev.target.closest('[data-act]'); if (!b) return; const id = b.dataset.id;
         const acts = {
           done: () => App.ui.setProjectDone(id, true), reopen: () => App.ui.setProjectDone(id, false),
-          edit: () => App.ui.openProjectModal(S.getProject(id), () => { App.rerender(); App.ui.toast('저장했어요'); }),
+          edit: () => App.ui.openProjectModal(S.getProject(id), () => { App.rerender(); App.ui.toast('프로젝트를 저장했어요'); }),
           archive: () => App.ui.archiveProject(S.getProject(id), App.rerender), remove: () => App.ui.removeProject(S.getProject(id), App.rerender),
           new: () => App.repoFlow.openNewProject((p) => App.navigate('#/vault/p/' + encodeURIComponent(p.id)), { category: st.cat }),
           'new-card': () => openNewCard(st.project),
+          'new-manual': () => (st.project ? App.ui.openManualCard(st.project) : openNewCard('', 'manual')),
           clear: () => App.navigate(st.view === 'cards' ? '#/vault?view=cards' : '#/vault'),
           unproject: () => { st.project = ''; b.closest('.vt-in').remove(); refresh(); },
         };

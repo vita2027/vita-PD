@@ -20,8 +20,9 @@
       </div></section>
       <section class="section"><h2 class="section-title">GitHub 연결</h2><div class="set-rows">${githubHTML()}</div></section>
       <section class="section"><h2 class="section-title">계정</h2><div class="set-rows">
-        ${row('이메일', `<span class="set-value">${esc(me.email)}</span><button type="button" class="btn btn-sm" data-logout>로그아웃</button>`)}
-        ${row('회원 탈퇴', '<span class="set-value"></span><button type="button" class="btn btn-sm btn-ghost btn-danger" data-act="leave">탈퇴하기</button>')}
+        ${row('이메일', `<span class="set-value">${esc(me.email)}</span>`)}
+        ${row('로그아웃', '<span class="set-value"></span><button type="button" class="btn btn-sm" data-logout>로그아웃</button>')}
+        ${row(me.demo ? '예시 데이터' : '회원 탈퇴', `<span class="set-value"></span><button type="button" class="btn btn-sm btn-ghost btn-danger" data-act="leave">${me.demo ? '처음으로 되돌리기' : '탈퇴하기'}</button>`)}
       </div></section></div>`;
   }
 
@@ -41,9 +42,9 @@
       function leave() {
         const me = App.auth.current(); if (!me) return;
         App.ui.modal({
-          title: '회원 탈퇴', confirmText: '탈퇴하기', danger: true,
-          body: me.demo ? '<p>예시 계정이라 계정은 남고, 데이터만 처음 상태로 돌아가요. 되돌릴 수 없어요.</p>'
-            : '<p class="set-leave">프로젝트, AI 채팅, 경험 카드, 지원 기업, 이력서가 모두 지워지고 되돌릴 수 없어요.</p><div class="field"><label class="label" for="set-pw">비밀번호 확인</label><input class="input" id="set-pw" type="password" autocomplete="current-password" /></div>',
+          title: me.demo ? '예시 데이터를 처음으로 되돌릴까요?' : '회원 탈퇴', confirmText: me.demo ? '되돌리기' : '탈퇴하기', danger: true,
+          body: me.demo ? '<p>지금까지 바꾼 내용이 모두 사라져요.</p>'
+            : '<p class="set-leave">프로젝트, AI 채팅, 경험 카드, 지원 기업, 이력서가 모두 삭제되고 되돌릴 수 없어요.</p><div class="field"><label class="label" for="set-pw">비밀번호 확인</label><input class="input" id="set-pw" type="password" autocomplete="current-password" /></div>',
           onOpen(m) { const i = m.querySelector('#set-pw'); if (i) i.oninput = () => fieldError(i.closest('.field'), ''); },
           async onConfirm(m) {
             const i = m.querySelector('#set-pw');
@@ -52,7 +53,8 @@
               if (i && i.isConnected) { fieldError(i.closest('.field'), e.field ? e.message : '문제가 생겼어요. 다시 시도해 주세요.'); i.select(); }
               return false;
             }
-            App.ui.closeModal(); App.navigate('#/login'); App.ui.toast(me.demo ? '예시 데이터를 처음 상태로 되돌렸어요' : '탈퇴했어요');
+            App.ui.closeModal(); root.querySelectorAll('[data-user]').forEach((x) => { x.value = x.defaultValue; }); if (me.demo) await App.auth.loginDemo();
+            App.navigate(me.demo ? '#/home' : '#/login'); App.ui.toast(me.demo ? '예시 데이터를 처음으로 되돌렸어요' : '탈퇴했어요');
             return true;
           },
         });
@@ -74,7 +76,7 @@
       const onInput = (ev) => { if (ev.target.matches('[data-user][aria-invalid]')) fieldError(ev.target.parentElement, ''); };
 
       root.addEventListener('click', onClick); root.addEventListener('wr-save', onSave); root.addEventListener('input', onInput);
-      return () => { root.removeEventListener('click', onClick); root.removeEventListener('wr-save', onSave); root.removeEventListener('input', onInput); if (meId() === mine) root.querySelectorAll('[data-user]').forEach((i) => { const v = i.value.trim(); if (v !== i.defaultValue && (v || i.dataset.user !== 'name')) S.updateUser({ [i.dataset.user]: v }); }); };
+      return () => { root.removeEventListener('click', onClick); root.removeEventListener('wr-save', onSave); root.removeEventListener('input', onInput); if (meId() !== mine) return; if (!root.querySelector('#set-name').value.trim()) App.ui.toast('이름이 비어 있어서 저장하지 않았어요'); root.querySelectorAll('[data-user]').forEach((i) => { const v = i.value.trim(); if (v !== i.defaultValue && (v || i.dataset.user !== 'name')) S.updateUser({ [i.dataset.user]: v }); }); };
     },
   };
 })(window.App);

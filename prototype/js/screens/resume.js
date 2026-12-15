@@ -161,7 +161,7 @@
     App.ui.modal({
       title: '지난 버전', cancelText: '닫기', hideConfirm: true,
       body: vs.length ? `<ul class="list list-flush">${vs.map((v) => `<li class="list-row rs-v"><span class="list-row-main"><span class="list-row-title">${esc(v.name)}</span><span class="list-row-sub">${esc(App.ui.date(v.savedAt))}${esc(String(v.savedAt).slice(10))}</span></span>
-        <span class="list-row-actions"><button type="button" class="btn btn-ghost btn-sm" data-v="compare" data-id="${esc(v.id)}">비교</button><button type="button" class="btn btn-sm" data-v="restore" data-id="${esc(v.id)}">복원</button><button type="button" class="icon-btn" data-v="del" data-id="${esc(v.id)}" aria-label="${esc(v.name)} 지우기">${I('trash')}</button></span></li>`).join('')}</ul>`
+        <span class="list-row-actions"><button type="button" class="btn btn-ghost btn-sm" data-v="compare" data-id="${esc(v.id)}">비교</button><button type="button" class="btn btn-sm" data-v="restore" data-id="${esc(v.id)}">복원</button><button type="button" class="icon-btn" data-v="del" data-id="${esc(v.id)}" aria-label="${esc(v.name)} 삭제">${I('trash')}</button></span></li>`).join('')}</ul>`
         : '<div class="empty"><div class="empty-title">아직 저장한 버전이 없어요</div><button type="button" class="btn" data-v="save">버전 저장</button></div>',
       onOpen(root, close) {
         root.querySelector('.modal-body').onclick = (ev) => {
@@ -169,7 +169,7 @@
           const v = vs.find((x) => x.id === b.dataset.id); if (!v) return;
           if (act === 'compare') compareModal(v);
           if (act === 'restore') { close(); restore(v); }
-          if (act === 'del') { const i = S.resume().versions.indexOf(v); S.removeResumeVersion(v.id); versionsModal(); undoToast(`「${v.name}」 버전을 지웠어요`, () => { S.resume().versions.splice(i, 0, v); S.touch(); App.ui.closeModal(); }); if (redraw) redraw(); }
+          if (act === 'del') { const i = S.resume().versions.indexOf(v); S.removeResumeVersion(v.id); versionsModal(); undoToast(`「${v.name}」 버전을 삭제했어요`, () => { S.resume().versions.splice(i, 0, v); S.touch(); App.ui.closeModal(); }); if (redraw) redraw(); }
         };
       },
     });
@@ -215,7 +215,7 @@
     App.ui.modal({
       title: '경험 위키에서 가져오기', size: 'lg', confirmText: '가져오기', hideConfirm: !list.length, cancelText: list.length ? '취소' : '닫기',
       body: list.length ? list.map((p) => { const n = S.cardsOf(p.id).length; return `<label class="choice"><input type="checkbox" value="${esc(p.id)}"><span class="choice-main"><span class="choice-title">${esc(p.title)}</span>
-          <span class="choice-sub meta"><span>${esc(App.ui.period(p.period))}</span>${S.projectRole(p) ? `<span>${esc(S.projectRole(p))}</span>` : ''}<span>경험 카드 ${n}개</span></span></span></label>`; }).join('')
+          <span class="choice-sub meta"><span>${esc(App.ui.period(p.period))}</span>${S.projectRole(p) ? `<span>${esc(S.projectRole(p))}</span>` : ''}<span>경험 카드 ${n}장</span></span></span></label>`; }).join('')
         : `<div class="empty"><div class="empty-title">${any ? '모든 프로젝트가 이력서에 있어요' : '경험 위키에 프로젝트가 없어요'}</div><button type="button" class="btn btn-primary" data-new>${I('plus', 16)}새 프로젝트</button></div>`,
       onOpen(root) {
         const ok = root.querySelector('[data-m=ok]'); const nb = root.querySelector('[data-new]');
@@ -239,7 +239,7 @@
   }
   function skillsBody() {
     const sk = S.resume().skills;
-    return `${sk.length ? `<div class="rs-skills">${sk.map((s) => `<span class="chip rs-skill ${s.included ? 'is-in' : ''}"><button type="button" class="rs-skill-t" data-act="skill" data-id="${esc(s.id)}" data-fk="s.${esc(s.id)}" aria-pressed="${!!s.included}">${I(s.included ? 'check' : 'plus', 14)}<span>${esc(s.name)}</span></button><button type="button" class="chip-x" data-act="skill-del" data-id="${esc(s.id)}" aria-label="${esc(s.name)} 지우기">${I('close', 14)}</button></span>`).join('')}</div>` : ''}
+    return `${sk.length ? `<div class="rs-skills">${sk.map((s) => `<span class="chip rs-skill ${s.included ? 'is-in' : ''}"><button type="button" class="rs-skill-t" data-act="skill" data-id="${esc(s.id)}" data-fk="s.${esc(s.id)}" aria-pressed="${!!s.included}">${I(s.included ? 'check' : 'plus', 14)}<span>${esc(s.name)}</span></button><button type="button" class="chip-x" data-act="skill-del" data-id="${esc(s.id)}" aria-label="${esc(s.name)} 삭제">${I('close', 14)}</button></span>`).join('')}</div>` : ''}
       <div class="rs-inline"><input class="input" data-skill data-fk="skill-new" aria-label="기술 추가" placeholder="Kafka, React" maxlength="40" autocomplete="off"><button type="button" class="btn" data-act="skill-add">추가</button></div>`;
   }
   function formHTML(e) {
@@ -254,7 +254,7 @@
     const title = r.kind === 'card' ? r.c.title : r.text;
     const body = r.kind !== 'card' ? '' : editing ? `<div class="rs-edit"><textarea class="textarea" data-draft rows="2" maxlength="200" aria-label="이력서 한 줄" aria-describedby="${id}-h">${esc(ui.draft.text)}</textarea>
         <div class="rs-edit-foot"><span class="field-hint" id="${id}-h">경험 카드의 이력서 한 줄도 함께 바뀌어요</span><button type="button" class="btn btn-ghost btn-sm" data-act="draft-cancel">취소</button><button type="button" class="btn btn-sm" data-act="draft-save">저장</button></div></div>`
-      : r.text ? `<button type="button" class="rs-line-text" data-act="edit" ${a} data-fk="t.${esc(r.key)}" aria-label="이력서 한 줄 고치기: ${esc(r.text)}">${esc(r.text)}${I('edit', 14)}</button>`
+      : r.text ? `<button type="button" class="rs-line-text" data-act="edit" ${a} data-fk="t.${esc(r.key)}" aria-label="이력서 한 줄 수정: ${esc(r.text)}">${esc(r.text)}${I('edit', 14)}</button>`
         : `<button type="button" class="link rs-line-new" data-act="edit" ${a} data-fk="t.${esc(r.key)}">이력서 한 줄 쓰기</button>`;
     return `<li class="rs-line ${r.on ? 'is-in' : ''}"><input type="checkbox" id="${id}" data-act="line" ${a} data-fk="c.${esc(r.key)}" ${r.on ? 'checked' : ''} ${r.text ? '' : 'disabled'}>
       <div class="rs-line-main"><label class="rs-line-title" for="${id}">${esc(title)}</label>${body}</div>
@@ -268,7 +268,7 @@
       ${cards.length ? '' : `<div class="rs-none"><span>아직 경험 카드가 없어요.</span><button type="button" class="btn btn-sm" data-chat data-chat-project="${esc(e.projectId)}">${I('chat', 16)}AI 채팅으로 만들기</button></div>`}`;
   }
   function manualBody(e) {
-    return `${formHTML(e)}<div class="rs-manual">${e.bullets.map((b, i) => `<div class="rs-inline"><input class="input" data-line="${esc(b.id)}" data-e="${esc(e.id)}" data-fk="l.${esc(b.id)}" value="${esc(b.text)}" aria-label="내용 ${i + 1}" placeholder="주요 과목, 활동, 성과" autocomplete="off"><button type="button" class="icon-btn" data-act="line-del" data-e="${esc(e.id)}" data-key="${esc(b.id)}" aria-label="이 줄 지우기">${I('close', 16)}</button></div>`).join('')}
+    return `${formHTML(e)}<div class="rs-manual">${e.bullets.map((b, i) => `<div class="rs-inline"><input class="input" data-line="${esc(b.id)}" data-e="${esc(e.id)}" data-fk="l.${esc(b.id)}" value="${esc(b.text)}" aria-label="내용 ${i + 1}" placeholder="주요 과목, 활동, 성과" autocomplete="off"><button type="button" class="icon-btn" data-act="line-del" data-e="${esc(e.id)}" data-key="${esc(b.id)}" aria-label="이 줄 삭제">${I('close', 16)}</button></div>`).join('')}
       <button type="button" class="btn btn-ghost btn-sm rs-add" data-act="line-add" data-id="${esc(e.id)}">${I('plus', 16)}내용 한 줄 추가</button></div>`;
   }
   function entryHTML(e, i, n) {
@@ -281,7 +281,7 @@
       <div class="rs-entry-head"><input type="checkbox" data-act="entry-on" data-id="${id}" data-fk="o.${id}" ${e.included && !off ? 'checked' : ''} ${off ? 'disabled' : ''} aria-label="${esc(title)} 이력서에 넣기">
         <button type="button" class="rs-entry-t" data-act="entry" data-id="${id}" data-fk="e.${id}" aria-expanded="${open}" ${off ? 'disabled' : ''}><span class="rs-entry-name" data-title="${id}">${esc(title)}</span><span class="meta">${meta.map((x) => `<span>${esc(x)}</span>`).join('')}</span></button>
         ${off ? '' : `<span class="rs-chev" aria-hidden="true">${I('chevron-down', 16)}</span>`}
-        ${menu(title, [...moves('entry-move', `data-id="${id}"`, i, n), item('entry-del', I(wiki ? 'close' : 'trash', 16), wiki ? '이력서에서 빼기' : '지우기', `data-id="${id}"`)])}</div>
+        ${menu(title, [...moves('entry-move', `data-id="${id}"`, i, n), item('entry-del', I(wiki ? 'close' : 'trash', 16), wiki ? '이력서에서 빼기' : '삭제하기', `data-id="${id}"`)])}</div>
       ${open ? `<div class="rs-entry-body">${wiki ? wikiBody(e) : manualBody(e)}</div>` : ''}</article>`;
   }
   function sectionHTML(key, label, count, body) {
@@ -347,7 +347,7 @@
       const fit = () => { const w = preview.clientWidth - 2 * parseFloat(getComputedStyle(preview).paddingLeft); if (w <= 0) return; const flow = w < 480 || (w < 680 && window.innerWidth <= 1100); paper.classList.toggle('is-flow', flow); paper.style.setProperty('--zoom', flow ? 1 : Math.min(1, w / SHEET)); };
       const ro = new ResizeObserver(fit); ro.observe(preview); fit();
 
-      /* ----- 이력서 한 줄 고치기 ----- */
+      /* ----- 이력서 한 줄 수정 ----- */
       function commit() {
         const d = ui.draft; if (!d) return; ui.draft = null;
         const c = S.get(d.expId); const text = clean(d.text); if (!c || !text || meId() !== me) return;
@@ -390,12 +390,12 @@
           case 'edit': { const c = S.get(key); if (!c) break; ui.draft = { expId: key, eid, text: c.resumeLine || '' }; draw({ focus: '-', sel: '[data-draft]', caret: true }); break; }
           case 'entry-add': { const e = S.addResumeEntry({ section: sec, order: Math.max(-1, ...S.resume().entries.map((x) => x.order || 0)) + 1 }); ui.entry[e.id] = true; draw({ focus: '-', sel: `[data-ef=title][data-id="${CSS.escape(e.id)}"]` }); break; }
           case 'entry-move': if (en) moveEntry(id, +a.dataset.dir); draw({ focus: 'e.' + id }); break;
-          case 'entry-del': { if (!en) break; const i = S.resume().entries.indexOf(en); S.removeResumeEntry(id); draw(); undoToast(en.projectId ? `「${clean(en.title)}」 프로젝트를 이력서에서 뺐어요` : `「${clean(en.title) || LABEL[en.section]}」 항목을 지웠어요`, () => putBack(S.resume().entries, i, en)); break; }
+          case 'entry-del': { if (!en) break; const i = S.resume().entries.indexOf(en); S.removeResumeEntry(id); draw(); undoToast(en.projectId ? `「${clean(en.title)}」 프로젝트를 이력서에서 뺐어요` : `「${clean(en.title) || LABEL[en.section]}」 항목을 삭제했어요`, () => putBack(S.resume().entries, i, en)); break; }
           case 'line-move': if (en) moveLine(en, key, +a.dataset.dir); draw({ focus: 'c.' + key }); break;
           case 'line-add': { S.addResumeBullets(id, [{ text: '', source: { type: 'manual' } }]); const b = en.bullets[en.bullets.length - 1]; draw({ focus: 'l.' + b.id }); break; }
-          case 'line-del': { const b = en && bulletBy(en, key); if (!b) break; const i = en.bullets.indexOf(b); S.removeResumeBullet(en.id, b.id); draw(); if (clean(b.text)) undoToast('한 줄을 지웠어요', () => putBack(en.bullets, i, b)); break; }
+          case 'line-del': { const b = en && bulletBy(en, key); if (!b) break; const i = en.bullets.indexOf(b); S.removeResumeBullet(en.id, b.id); draw(); if (clean(b.text)) undoToast('한 줄을 삭제했어요', () => putBack(en.bullets, i, b)); break; }
           case 'skill': { const s = S.resume().skills.find((x) => x.id === id); if (s) S.updateSkill(id, { included: !s.included }); draw(); break; }
-          case 'skill-del': { const l = S.resume().skills; const i = l.findIndex((x) => x.id === id); const s = l[i]; if (!s) break; S.removeSkill(id); draw({ focus: 'skill-new' }); undoToast(`「${s.name}」 기술을 지웠어요`, () => putBack(S.resume().skills, i, s)); break; }
+          case 'skill-del': { const l = S.resume().skills; const i = l.findIndex((x) => x.id === id); const s = l[i]; if (!s) break; S.removeSkill(id); draw({ focus: 'skill-new' }); undoToast(`「${s.name}」 기술을 삭제했어요`, () => putBack(S.resume().skills, i, s)); break; }
           case 'skill-add': addSkills(); break;
           default: break;
         }

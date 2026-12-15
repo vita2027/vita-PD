@@ -50,15 +50,15 @@
   function pastHTML(days) {
     const list = days.filter((d) => d.answer).reverse(); if (!list.length) return '';
     return `<details class="dq-past"><summary>${I('chevron-right', 16)}지난 질문 <span class="count">${list.length}</span></summary>
-      <div class="dq-past-list" tabindex="0" aria-label="지난 질문과 답">${list.map((d) => `<article><h3><time>${App.ui.date(d.day)}</time>${esc(d.q.text)}</h3>${answerHTML(d.answer)}</article>`).join('')}</div></details>`;
+      <div class="dq-past-list" tabindex="0" aria-label="지난 질문과 답">${list.map((d) => `<article><h3><time>${App.ui.date(d.day)}</time> ${esc(d.q.text)}</h3>${answerHTML(d.answer)}</article>`).join('')}</div></details>`;
   }
   function innerHTML(p) {
     const days = daysOf(room(p.id)); const now = days[days.length - 1];
     const a = now.answer; const edit = a && editing === a.id;
-    const form = `<form class="dq-form" data-dq-form><textarea class="textarea" rows="1" data-dq-text aria-label="${edit ? '답 수정하기' : '오늘의 질문에 답하기'}" aria-describedby="dq-q" placeholder="한 줄이어도 괜찮아요"></textarea>${edit ? '' : `<button type="submit" class="icon-btn chat-send" data-dq-save aria-label="답 남기기">${I('send', 20)}</button>`}
+    const form = `<form class="dq-form" data-dq-form><textarea class="textarea" rows="1" data-dq-text maxlength="1000" aria-label="${edit ? '답 수정' : '오늘의 질문에 답하기'}" aria-describedby="dq-q" placeholder="한 줄이어도 괜찮아요"></textarea>${edit ? '' : `<button type="submit" class="icon-btn chat-send" data-dq-save aria-label="답 남기기">${I('send', 20)}</button>`}
         ${edit ? '<div class="dq-acts"><button type="button" class="btn btn-sm btn-ghost" data-dq="cancel">취소</button><button type="submit" class="btn btn-sm btn-primary" data-dq-save>저장</button></div>' : ''}</form>`;
     return `<div class="dq-card"><p class="dq-q" id="dq-q">${esc(now.q.text)}</p>
-        ${a && !edit ? `<div class="dq-mine">${answerHTML(a)}<button type="button" class="btn btn-sm btn-ghost" data-dq="edit" aria-label="답 수정하기">${I('edit', 15)}수정</button></div>` : form}</div>
+        ${a && !edit ? `<div class="dq-mine">${answerHTML(a)}<button type="button" class="btn btn-sm btn-ghost" data-dq="edit" aria-label="답 수정">${I('edit', 15)}수정</button><button type="button" class="btn btn-sm btn-ghost" data-dq="del" aria-label="답 삭제">${I('trash', 15)}삭제</button></div>` : form}</div>
       ${pastHTML(days.slice(0, -1))}`;
   }
   const headHTML = (p) => `<h2 class="section-title">오늘의 질문<span role="status">${answeredToday(S.dailyOf(p.id)) ? `<span class="dq-done">${I('check', 15)}오늘 답했어요</span>` : ''}</span></h2>`;
@@ -84,8 +84,13 @@
         if (editing) S.updateMsg(c.id, editing, { text }); else { askToday(c); S.addMsg(c.id, { who: 'me', text }); } // 자정을 넘겼으면 새 질문에 답한 것으로
         close();
       }
+      function del() {
+        const c = chat(); const d = daysOf(c); const m = d[d.length - 1].answer; const who = (App.auth.current() || {}).id; const at = c.msgs.indexOf(m);
+        c.msgs.splice(at, 1); S.touch(); draw();
+        App.ui.toast('답을 삭제했어요', { action: '되돌리기', onAction: () => { const x = chat(); if ((App.auth.current() || {}).id !== who || !x || answeredToday(x)) return; x.msgs.splice(at, 0, m); S.touch(); if (box.isConnected) draw(); } });
+      }
       box.addEventListener('submit', (ev) => { ev.preventDefault(); submit(); });
-      box.addEventListener('click', (ev) => { const b = ev.target.closest('[data-dq]'); if (!b || b === box) return; if (b.dataset.dq === 'cancel') close(); else { const d = daysOf(chat()); editing = d[d.length - 1].answer.id; draw(); } });
+      box.addEventListener('click', (ev) => { const b = ev.target.closest('[data-dq]'); if (!b || b === box) return; if (b.dataset.dq === 'cancel') close(); else if (b.dataset.dq === 'del') del(); else { const d = daysOf(chat()); editing = d[d.length - 1].answer.id; draw(); } });
       box.addEventListener('keydown', (ev) => {
         if (!ev.target.matches('[data-dq-text]') || ev.isComposing || ev.keyCode === 229) return;
         if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); submit(); } else if (ev.key === 'Escape' && editing) close();
@@ -93,7 +98,10 @@
       box.addEventListener('input', (ev) => { if (ev.target.matches('[data-dq-text]')) { drafts.set(keyOf(chat()), ev.target.value); grow(); } });
       fill();
       if (focus) { box.scrollIntoView({ block: 'center' }); (field() || $('[data-dq=edit]')).focus({ preventScroll: true }); }
-      return () => { if (editing) { drafts.delete(keyOf(chat() || { id: '' })); editing = null; } }; // 고치다 떠나면 원래 글 그대로
+      return () => { // 고치다 떠나도 쓴 글은 저장한다 (다른 화면과 같다)
+        const c = chat(); const t = field(); const v = t && t.value.trim(); if (editing && c && v) S.updateMsg(c.id, editing, { text: v });
+        if (editing) { drafts.delete(keyOf(c || { id: '' })); editing = null; }
+      };
     },
   };
 })(window.App);

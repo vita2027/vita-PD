@@ -85,8 +85,8 @@
     mount(root) {
       const box = root.querySelector('.gl'); const draw = () => { if (box.isConnected) box.innerHTML = bodyHTML(); }; const me = meId();
       const acts = {
-        auth: () => authModal((a) => { const p = waiting(); App.ui.toast(`${a.login} 계정을 연결했어요`); if (p) goBack(p, true); else draw(); }),
-        more() { all = true; draw(); const next = box.querySelectorAll('.gl-repos a')[SHOW]; if (next) next.focus(); },
+        auth: () => authModal((a) => { const p = waiting(); App.ui.toast(`「${a.login}」 계정을 연결했어요`); if (p) goBack(p, true); else draw(); }),
+        more() { all = true; draw(); const next = box.querySelectorAll('.gl-repos li')[SHOW]; const f = next && (next.querySelector('a') || next); if (f) { if (f === next) f.tabIndex = -1; f.focus(); } },
         back: () => goBack(waiting(), !!S.github()),
         async reload(b) {
           const g = S.github(); b.disabled = true; b.innerHTML = '<span class="spinner"></span>불러오는 중';

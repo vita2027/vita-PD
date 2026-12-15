@@ -53,10 +53,10 @@
     const hhmm = resetAt ? `${String(resetAt.getHours()).padStart(2, '0')}:${String(resetAt.getMinutes()).padStart(2, '0')}` : '';
     const MSG = {
       invalid: 'GitHub 레포 주소 형식이 아니에요. 예) https://github.com/owner/repo',
-      invalid_account: 'GitHub 주소 형식이 아니에요. 예) https://github.com/octocat',
+      invalid_account: 'GitHub 아이디를 확인해 주세요. 예) octocat',
       not_found: '레포를 찾을 수 없어요. 공개(public) 레포인지 확인해 주세요. 비공개 레포는 아직 분석할 수 없어요.',
-      account_not_found: 'GitHub 계정을 찾을 수 없어요. 주소가 맞는지 확인해 주세요.',
-      rate_limit: `GitHub API 호출 한도에 걸렸어요. 로그인 없이 쓰면 1시간에 60회까지만 부를 수 있어요.${hhmm ? ` ${hhmm} 이후에 다시 시도해 주세요.` : ' 잠시 뒤 다시 시도해 주세요.'}`,
+      account_not_found: 'GitHub 계정을 찾을 수 없어요. 아이디를 확인해 주세요.',
+      rate_limit: `GitHub 요청 한도를 넘었어요.${hhmm ? ` ${hhmm} 이후에 다시 시도해 주세요.` : ' 잠시 뒤 다시 시도해 주세요.'}`,
       network: '네트워크에 연결할 수 없어요. 인터넷 연결을 확인하고 다시 시도해 주세요.',
       empty: '아직 커밋이 없는 빈 레포예요. 코드를 올린 뒤 다시 분석해 주세요.',
       http: `GitHub에서 응답을 받지 못했어요 (${extra.status || '?'}). 잠시 뒤 다시 시도해 주세요.`,

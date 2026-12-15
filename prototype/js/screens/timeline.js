@@ -93,18 +93,21 @@
     for (let m = first; m <= now; m++) if (m % 12 === 0 || m === first) { const gx = x(m) - MW / 2; const up = bs.some((b) => b.side > 0 && b.foot > gx - 6 && b.foot < gx + 42); /* 아래로 뻗는 가지와 겹치면 줄 위에 */ years += `<line class="tl-grid" x1="${gx}" y1="${Y - 6}" x2="${gx}" y2="${Y + 6}"/><text class="tl-year" x="${gx + (m === first ? 0 : 5)}" y="${up ? Y - 12 : Y + 20}">${Math.floor(m / 12)}년</text>`; }
     const axis = `<path class="tl-axis" d="M${G.left} ${Y}H${nx}" pathLength="1" style="--d:0s;--t:${GROW}s"/><path class="tl-tail" d="M${nx + 10} ${Y}H${nx + 46}" style="--d:${GROW}s"/>`;
     const nowDot = `<g class="tl-now" style="--d:${GROW}s"><circle cx="${nx}" cy="${Y}" r="6"/><text x="${nx + 12}" y="${Y - 10}">지금</text></g>`;
-    return { W, H, svg: `<svg class="tl-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="프로젝트와 경험 카드의 시간 흐름">${axis}${spans}${parts}${years}${nowDot}</svg>` };
+    return { W, H, svg: `<svg class="tl-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="group" aria-label="프로젝트와 경험 카드의 시간 흐름">${axis}${spans}${parts}${years}${nowDot}</svg>` };
   }
 
   function listHTML(list) {
     // 화면 읽기용: 같은 내용을 시간 순서 목록으로
-    return `<ol class="sr-only">${list.map((b) => `<li>${esc(S.projectName(b.p))}, ${label(b.start)}부터 ${b.ongoing ? '지금까지' : label(b.end) + '까지'}<ol>${b.cards.map((e) => `<li><a href="#/card/${esc(e.id)}">${esc(e.title)}</a></li>`).join('')}</ol></li>`).join('')}</ol>`;
+    return `<ol class="sr-only">${list.map((b) => `<li>${esc(S.projectName(b.p))}, ${label(b.start)}부터 ${b.ongoing ? '지금까지' : label(b.end) + '까지'}<ol>${b.cards.map((e) => `<li>${esc(e.title)}</li>`).join('')}</ol></li>`).join('')}</ol>`;
   }
+
+  const allShut = () => branches().every((b) => !b.cards.length || ui.fold.has(b.p.id));
+  const foldText = () => (allShut() ? '모두 펴기' : '모두 접기');
 
   App.screens.timeline = {
     title: '경험 타임라인',
     render() {
-      if (!S.list().length) return `<div class="page"><h1 class="page-title">경험 타임라인</h1><div class="empty"><div class="empty-title">아직 경험 카드가 없어요</div><button type="button" class="btn btn-primary" data-chat>${I('chat', 16)}AI 채팅 시작</button></div></div>`;
+      if (!S.list().length) return `<div class="page"><h1 class="page-title">경험 타임라인</h1><div class="empty"><div class="empty-title">아직 경험 카드가 없어요</div>${App.ui.makeCard()}</div></div>`;
       const me = (App.auth.current() || {}).id;
       if (ui.me !== me) { ui.me = me; ui.kw = ''; let f = []; try { f = JSON.parse(localStorage.getItem(foldKey(me)) || '[]'); } catch (e) { /* ignore */ } ui.fold = new Set(f); }
       ui.fold.forEach((id) => { if (!S.getProject(id)) ui.fold.delete(id); });
@@ -114,7 +117,7 @@
         <div class="tl-bar">
           <select class="select tl-select" data-kw aria-label="역량"><option value="">모든 역량</option>${App.keywords.names().map((k) => `<option value="${esc(k)}" ${k === ui.kw ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select>
           <span class="tl-count" role="status">${ui.kw ? `「${esc(ui.kw)}」 역량이 담긴 카드 ${n}장` : ''}</span>
-          <button type="button" class="btn btn-sm" data-fold-all>${ui.fold.size ? '모두 펴기' : '모두 접기'}</button>
+          <button type="button" class="btn btn-sm" data-fold-all>${foldText()}</button>
           <button type="button" class="btn btn-sm" data-replay>${I('restore', 15)}다시 보기</button>
         </div>
         <div class="tl-stage" data-stage tabindex="0" aria-label="경험 타임라인. 옆으로 스크롤해요"></div>
@@ -158,12 +161,12 @@
       wrap.querySelector('[data-replay]').onclick = () => { draw(true); center(); };
       // 접고 펴기: 보던 자리 그대로 다시 그리고, 누른 단추에 포커스를 돌려준다
       const allBtn = wrap.querySelector('[data-fold-all]');
-      const syncAll = () => { allBtn.textContent = ui.fold.size ? '모두 펴기' : '모두 접기'; };
+      const syncAll = () => { allBtn.textContent = foldText(); };
       const redraw = (focusId) => { const x = stage.scrollLeft; const y = stage.scrollTop - stage.scrollHeight / 2; show(null); draw(false); stage.scrollTop = y + stage.scrollHeight / 2; stage.scrollLeft = x; syncAll(); if (focusId) { const b = stage.querySelector(`[data-fold="${CSS.escape(focusId)}"]`); if (b) b.focus({ preventScroll: true }); } };
       const toggle = (id) => { if (ui.fold.has(id)) ui.fold.delete(id); else ui.fold.add(id); saveFold(); redraw(id); };
       stage.addEventListener('click', (e) => { const b = e.target.closest('[data-fold]'); if (b) toggle(b.dataset.fold); });
       stage.addEventListener('keydown', (e) => { const b = e.target.closest('[data-fold]'); if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(b.dataset.fold); } });
-      allBtn.onclick = () => { if (ui.fold.size) ui.fold.clear(); else branches().forEach((b) => { if (b.cards.length) ui.fold.add(b.p.id); }); saveFold(); redraw(); };
+      allBtn.onclick = () => { if (allShut()) ui.fold.clear(); else branches().forEach((b) => { if (b.cards.length) ui.fold.add(b.p.id); }); saveFold(); redraw(); };
       const ro = new ResizeObserver(() => { if (Math.abs(stage.clientWidth - lastW) > 40 || Math.abs(stage.clientHeight - lastH) > 40) { draw(false); center(); } });
       draw(!ui.seen); center(); ui.seen = true; ro.observe(stage);
       return () => ro.disconnect();
