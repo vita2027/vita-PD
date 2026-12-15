@@ -9,14 +9,11 @@
 .ob-char { display: block; width: 128px; height: 116px; margin: 0 0 16px -8px; object-fit: contain; }
 .ob-body h1 { font-size: var(--fs-xl); letter-spacing: -0.025em; margin-bottom: 28px; }
 .ob-body h1:focus-visible { outline: none; }
-.ob-pane { margin-top: 24px; min-height: 148px; }
-.ob-body .field > .input { min-height: 48px; padding-left: 16px; padding-right: 16px; }
+.ob-body .field > .input[data-ob] { min-height: 48px; padding-left: 16px; padding-right: 16px; }
 .ob-foot { position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; gap: 8px; margin-top: 16px; padding: 12px 0; background: var(--bg); } /* 레포 목록이 길어도 늘 보인다 */
 .ob-foot [data-act="prev"] { margin-right: auto; margin-left: -19px; }
 .ob-foot > .btn-primary:first-child { width: 100%; min-height: 50px; }
 
 @media (max-width: 600px) {
   .ob-body { padding-top: 20px; }
-  .ob-body > .seg { display: flex; }
-  .ob-body > .seg > .seg-btn { flex: 1; padding: 3px 6px; }
 }

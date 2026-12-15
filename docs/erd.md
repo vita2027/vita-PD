@@ -159,11 +159,12 @@ erDiagram
 |---|---|---|
 | id | uuid **PK** | |
 | user_id | uuid FK→users CASCADE | |
-| category_id | smallint **NOT NULL** FK→project_categories | 만들 때 고른다. 「GitHub에서 가져오기」는 기본값 「사이드 프로젝트」 |
-| title | varchar(50) | 레포로 만들면 레포 이름 |
-| summary | varchar(200) default '' | 한 줄 소개. 직접 만들면 비어 있다. 레포를 연결하면 **비어 있을 때만** AI가 쓴다. 이후 사용자가 고친다 |
-| involvement | text default '' | **참여 정보** — 맡은 일·기술·인원 등을 자유롭게. 레포를 연결하면 AI가 기술 스택을 넣는다: 비어 있으면 그대로 채우고, 내용이 있으면 끝에 `기술 스택: …` 한 줄을 **덧붙인다**. 이후 사용자가 고친다 |
-| period_start | date **NOT NULL** | 시작 달(1일). 직접 만들기 기본값은 이번 달, GitHub에서 가져오면 첫 커밋 달 |
+| category_id | smallint **NOT NULL** FK→project_categories | 만들 때 직접 고른다(자동 기본값 없음). 바꿔 저장하면 새 카테고리에 없는 `details` 키는 지운다 |
+| title | varchar(50) | 프로젝트명. 레포로 만들면 레포 이름이 미리 들어가고 고칠 수 있다 |
+| summary | varchar(200) default '' | 프로젝트 개요(선택). 레포를 읽은 AI가 **비어 있을 때만** 채운다. 이후 사용자가 고친다 |
+| details | jsonb **NOT NULL** default '{}' | 카테고리별 추가 항목(모두 선택). 키는 아래 표 |
+| tech_stack | text[] **NOT NULL** default '{}' | 기술 스택. 레포를 읽은 AI가 **비어 있을 때만** 채운다. 이후 사용자가 고친다 |
+| period_start | date **NOT NULL** | 시작 달(1일). 직접 입력한다(자동 기본값 없음) |
 | period_end | date? | 끝 달. 비어 있으면 진행 중 |
 | repo_github_id | bigint? | 연결한 GitHub 레포의 **숫자 id** (이름이 바뀌어도 같은 레포) |
 | repo_owner / repo_name | varchar? | 지금 이름. 분석할 때마다 갱신 |
@@ -171,6 +172,28 @@ erDiagram
 | repo_linked_at / repo_analyzed_at | timestamptz? | 연결한 시각 / 마지막 분석 |
 | archived_at | timestamptz? | 값이 있으면 **보관함**에 있다 |
 | created_at / updated_at | timestamptz | `updated_at`은 프로젝트 행 자체를 고칠 때만 (카드·대화가 바뀌어도 건드리지 않는다) |
+
+**`details` 키 — 카테고리별** (앱에서 카테고리에 맞는 키만 받도록 검증한다)
+| 키 | 뜻 | 쓰는 카테고리 |
+|---|---|---|
+| `company` | 회사명 | 직장, 인턴 |
+| `job` | 직무명 | 직장, 인턴 |
+| `workplace` | 근무처 | 아르바이트 |
+| `task` | 담당업무 | 아르바이트 |
+| `host` | 주최 기관 | 공모전 및 대회, 대외활동 |
+| `team` | 개인/팀 (`'solo'` 또는 `'team'`) | 공모전 및 대회, 대외활동, 스터디 및 교육, 사이드 프로젝트, 창업 및 프리랜서 |
+| `teamSize` | 팀 인원 (2 이상, `team`이 `'team'`일 때만 저장) | `team`을 쓰는 카테고리 |
+| `award` | 수상명 | 공모전 및 대회 |
+| `club` | 동아리명 | 동아리 |
+| `school` | 학교명 | 학업 |
+| `major` | 전공 | 학업 |
+| `edu` | 교육 기관 | 스터디 및 교육 |
+| `link` | 결과물 링크 | 사이드 프로젝트 |
+| `place` | 봉사 기관 | 봉사 활동 |
+| `hours` | 봉사 시간 | 봉사 활동 |
+| `country` | 국가 | 해외 경험 |
+
+기타는 추가 항목이 없어 `{}`다.
 
 **상태 — 저장하지 않고 계산한다**
 - **완료 = `period_end`가 있고 이번 달(한국 시간) 이하.** 그 밖에는 진행 중.
@@ -185,7 +208,7 @@ erDiagram
 **GitHub 레포 — 프로젝트당 하나**
 - 연결은 0개 또는 1개. 바꾸려면 끊고 다시 연결한다. 끊으면 레포 열만 비우고, 카드와 근거는 남는다.
 - 레포 고르는 화면에서 이미 다른 프로젝트에 연결된 레포는 **흐리게 보이고 고를 수 없다** — 「모여봄」에 연결됨 / 보관함의 「모여봄」에 연결됨. 「GitHub에서 가져오기」도 같은 목록을 쓴다. DB의 UNIQUE는 안전장치.
-- 「GitHub에서 가져오기」: 제목 = 레포 이름, 카테고리 = 사이드 프로젝트, 시작 달 = 첫 커밋 달, 마지막 커밋이 **2달 넘게** 지났으면 끝 달 = 마지막 커밋 달(완료로 들어온다). 만든 직후 프로젝트 화면에서 기간을 확인하게 보여 준다.
+- 「GitHub에서 가져오기」: 레포 고르기 → 다음 → 입력 폼. 프로젝트명 = 레포 이름(고칠 수 있다), `summary`·`tech_stack`은 AI가 레포를 읽어 채운다(사용자가 고친다). 카테고리·활동 기간·`details`는 직접 입력한다. 분석이 끝나기 전에 만들면 비어 있는 `summary`·`tech_stack`만 뒤이어 채운다. 나중에 레포를 연결할 때도 비어 있는 것만 채운다.
 - 커밋 수·PR 수는 분석 결과라 분석 작업(`github_runs`)에 둔다.
 
 **목록 순서 — 기간순 (계산)**
@@ -219,7 +242,7 @@ erDiagram
 | 7 | `academic` | 학업 | | | |
 
 - 프로젝트 하나에 카테고리 하나. 사용자가 새로 만들 수 없다(목록 밖이면 「기타」).
-- 소속 기관(회사·학교 이름) 열은 두지 않는다.
+- 소속 기관(회사·학교 이름) 전용 열은 두지 않는다. 카테고리별 추가 항목은 `projects.details`에 담는다.
 
 #### `github_connections` — 계정의 GitHub 레포 연결 (1:0..1)
 로그인과 무관하게 **GitHub OAuth로 권한만 받는다**. 프로토타입의 "주소만 넣어 공개 API로 불러오기"는 없어진다.
@@ -609,7 +632,7 @@ erDiagram
 | 프로토타입 (`rewrite-proto-v14`) | 테이블 |
 |---|---|
 | `rewrite-accounts[]`, `state.user` | `users` (+ `auth_sessions`, `push_tokens`, `user_consents` 새로 생김) |
-| `projects[]` / `.repos[]` | `projects` (레포는 `repo_*` 열, 프로젝트당 하나). `status`는 없앰(기간으로 계산), `role` → `involvement`, 카테고리 새로 생김 |
+| `projects[]` / `.repos[]` | `projects` (레포는 `repo_*` 열, 프로젝트당 하나). `status`는 없앰(기간으로 계산), `role` → `details`, `stack` → `tech_stack`, 카테고리 새로 생김 |
 | `experiences[]` | `experience_cards` |
 | `.keywords[]` | `card_competencies` |
 | `.key`, `.evidence.keys[]` | `card_source_keys` |

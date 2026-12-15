@@ -204,7 +204,7 @@
   function importModal(sec) {
     const add = (ps) => {
       const ids = ps.filter((p) => p && !S.resume().entries.some((e) => e.projectId === p.id)).map((p) => {
-        const e = S.addResumeEntry({ section: sec, title: p.title, period: clone(p.period || { start: '', end: '' }), role: p.role || '', projectId: p.id, order: Math.max(-1, ...S.resume().entries.map((x) => x.order || 0)) + 1 });
+        const e = S.addResumeEntry({ section: sec, title: p.title, period: clone(p.period || { start: '', end: '' }), org: S.projectOrg(p), role: S.projectRole(p), projectId: p.id, order: Math.max(-1, ...S.resume().entries.map((x) => x.order || 0)) + 1 });
         ensureBullets(e); return e.id;
       });
       if (!ids.length || !ui) return; ui.open[sec] = true; ids.forEach((id) => { ui.entry[id] = true; });
@@ -216,7 +216,7 @@
     App.ui.modal({
       title: '경험 위키에서 가져오기', size: 'lg', confirmText: '가져오기', hideConfirm: !list.length, cancelText: list.length ? '취소' : '닫기',
       body: list.length ? list.map((p) => { const n = S.cardsOf(p.id).length; return `<label class="choice"><input type="checkbox" value="${esc(p.id)}"><span class="choice-main"><span class="choice-title">${esc(p.title)}</span>
-          <span class="choice-sub meta"><span>${esc(App.ui.period(p.period))}</span>${p.role ? `<span>${esc(p.role)}</span>` : ''}<span>경험 카드 ${n}개</span></span></span></label>`; }).join('')
+          <span class="choice-sub meta"><span>${esc(App.ui.period(p.period))}</span>${S.projectRole(p) ? `<span>${esc(S.projectRole(p))}</span>` : ''}<span>경험 카드 ${n}개</span></span></span></label>`; }).join('')
         : `<div class="empty"><div class="empty-title">${any ? '모든 프로젝트가 이력서에 있어요' : '경험 위키에 프로젝트가 없어요'}</div><button type="button" class="btn btn-primary" data-new>${I('plus', 16)}새 프로젝트</button></div>`,
       onOpen(root) {
         const ok = root.querySelector('[data-m=ok]'); const nb = root.querySelector('[data-new]');

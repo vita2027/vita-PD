@@ -6,6 +6,17 @@ window.App = window.App || {};
   const dataKey = (accountId) => `rewrite-proto-v14:${accountId}`;
   const TRASH_DAYS = 30;
   const clone = (o) => JSON.parse(JSON.stringify(o));
+  // 프로젝트 카테고리 13개 고정 (docs/requirements.md 5.0). 새로 만들 수 없다. 카테고리별 입력 항목은 js/project-form.js
+  App.categories = ['직장', '인턴', '아르바이트', '공모전 및 대회', '대외활동', '동아리', '학업', '스터디 및 교육', '사이드 프로젝트', '봉사 활동', '해외 경험', '창업 및 프리랜서', '기타'];
+  // 예전에 저장한 프로젝트를 지금 모양으로: 목록 밖 카테고리 → 예시는 시드 값, 나머지는 기타 · 맡은 역할(role) → 개요에 옮겨 적는다
+  function fixProject(p, demo) {
+    const seed = (demo && window.SEED.projects.find((x) => x.id === p.id)) || null;
+    if (p.category === '봉사활동') p.category = '봉사 활동';
+    if (!App.categories.includes(p.category)) p.category = (seed && seed.category) || '기타';
+    if (!p.details) { p.details = clone((seed && seed.details) || {}); p.stack = clone((seed && seed.stack) || []); if (p.role && !seed) p.summary = [p.summary, `맡은 역할: ${p.role}`].filter(Boolean).join('\n'); }
+    if (!p.stack) p.stack = [];
+    delete p.role;
+  }
 
   /* ---------------- Store ---------------- */
   const blank = (me) => ({ user: { name: (me && me.name) || '', email: (me && me.email) || '', targetJob: '', onboarded: false }, projects: [], experiences: [], chats: [], github: null, applications: [], resume: Object.assign(EMPTY_RESUME(), { profile: Object.assign(EMPTY_RESUME().profile, { name: (me && me.name) || '', email: (me && me.email) || '' }) }), trash: [] });
@@ -18,8 +29,7 @@ window.App = window.App || {};
     if (!s && me.demo) { const d = clone(window.SEED); s = { user: Object.assign(d.user, { email: me.email }), projects: d.projects, experiences: d.experiences, chats: d.chats, github: d.github || null, applications: d.applications, resume: d.resume || EMPTY_RESUME(), trash: d.trash || [] }; }
     if (!s) s = blank(me);
     if (me.demo) addLaterSeed(s);
-    // 유형이 없던 때 저장한 프로젝트: 예시는 시드의 유형으로, 나머지는 기타
-    s.projects.forEach((p) => { if (!p.category) p.category = ((me.demo && window.SEED.projects.find((x) => x.id === p.id)) || {}).category || '기타'; });
+    s.projects.concat((s.trash || []).flatMap((t) => (t.data && t.data.projects) || [])).forEach((p) => fixProject(p, me.demo));
     s.trash = (s.trash || []).filter((t) => daysLeft(t) > 0); // 기간이 지난 휴지통 항목은 지운다
     return s;
   }
@@ -72,7 +82,7 @@ window.App = window.App || {};
     create(partial = {}) {
       const p = this.getProject(partial.projectId); if (!p) return null; // 카드는 반드시 프로젝트 안에
       const exp = Object.assign({
-        id: uid('e'), projectId: null, title: '제목 없는 카드', period: clone(p.period || { start: '', end: '' }), role: p.role || '', summary: '',
+        id: uid('e'), projectId: null, title: '제목 없는 카드', period: clone(p.period || { start: '', end: '' }), role: this.projectRole(p), summary: '',
         star: EMPTY_STAR(), resumeLine: '', retrospect: '', keywords: [], source: 'chat', evidence: null, createdAt: today(), updatedAt: today(),
       }, clone(partial));
       exp.star = Object.assign(EMPTY_STAR(), exp.star); exp.keywords = cleanKw(exp.keywords);
@@ -151,11 +161,14 @@ window.App = window.App || {};
     emptyTrash() { state.trash = []; this._dropRefs(); emit(); },
 
     // ---------------- 프로젝트 (해커톤·팀과제·알바·스터디도 모두 프로젝트). status: ongoing | done ----------------
+    // details: 카테고리별 추가 항목 · stack: 기술 스택. 항목 이름은 js/project-form.js
+    projectRole(p) { const d = (p && p.details) || {}; return d.job || d.task || ''; },
+    projectOrg(p) { const d = (p && p.details) || {}; return d.company || d.workplace || d.host || d.club || d.school || d.edu || d.place || ''; },
     projects() { return state.projects.slice().sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || '')); },
     getProject(id) { return state.projects.find((p) => p.id === id) || null; },
     createProject(partial = {}) {
       const p = Object.assign({
-        id: uid('p'), title: '', category: '기타', period: { start: '', end: '' }, status: 'ongoing', role: '', summary: '', repos: [], createdAt: today(), updatedAt: today(),
+        id: uid('p'), title: '', category: '기타', period: { start: '', end: '' }, status: 'ongoing', summary: '', details: {}, stack: [], repos: [], createdAt: today(), updatedAt: today(),
       }, clone(partial));
       state.projects.push(p); emit(); return p;
     },
@@ -291,10 +304,10 @@ window.App = window.App || {};
       const p = this.getProject(projectId); if (!p) return null; const k = `${owner}/${name}`.toLowerCase();
       p.repos = (p.repos || []).filter((r) => `${r.owner}/${r.name}`.toLowerCase() !== k); emit(); return p;
     },
-    // GitHub 레포로 프로젝트 만들기: 이름은 레포 이름 그대로. 이미 이 레포를 연결한 프로젝트가 있으면 그 프로젝트를 돌려준다
-    createProjectFromRepo(repo) {
+    // GitHub 레포로 프로젝트 만들기: values 는 입력 폼의 값(이름의 기본값은 레포 이름). 이미 이 레포를 연결한 프로젝트가 있으면 그 프로젝트를 돌려준다
+    createProjectFromRepo(repo, values) {
       const cur = this.projectOfRepo(repo.owner, repo.name); if (cur) return cur;
-      const p = this.createProject({ title: repo.name, summary: repo.description || '' });
+      const p = this.createProject(Object.assign({ title: repo.name }, values));
       this.linkRepo(p.id, { owner: repo.owner, name: repo.name, url: repo.url, branch: repo.branch || '' });
       return this.getProject(p.id);
     },
@@ -431,9 +444,6 @@ window.App = window.App || {};
   };
 
   App.store._dropRefs();
-
-  // 프로젝트 카테고리 13개 (docs/requirements.md 5.0). 경험 위키의 칩
-  App.categories = ['직장', '인턴', '아르바이트', '공모전 및 대회', '대외활동', '동아리', '학업', '스터디 및 교육', '사이드 프로젝트', '봉사활동', '해외 경험', '창업 및 프리랜서', '기타'];
 
   /* ---------------- Keywords ---------------- */
   // 역량 카테고리 12개 고정 (window.SEED.keywords). 새로 만들 수 없다

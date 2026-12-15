@@ -1,7 +1,8 @@
 /* GitHub 연결 흐름 (공용): App.repoFlow — 새 프로젝트 모달 · 레포 고르기 · 레포 분석 · STAR 초안 목록.
    경험 위키·프로젝트·AI 채팅·온보딩이 모두 이것만 쓴다.
    ① mountPicker(el, { onPick })            계정 주소 입력 → 레포 하나 고르기
-   ② openNewProject(done)                   새 프로젝트: GitHub에서 가져오기 | 직접 만들기 → done(project)
+   ② mountCreate(el, { onState })           새 프로젝트: GitHub에서 가져오기(레포 → 입력 폼) | 직접 만들기(입력 폼). 온보딩과 모달이 함께 쓴다
+      openNewProject(done)                  ②를 모달로 → done(project)
    ③ connect(projectId, done)               이 프로젝트에 GitHub 레포 연결 → done(project)
    ④ analyze(projectId, { onProgress, isAlive }) 연결한 레포 분석 → { drafts, made, errors, notes, commits, prs }
    ⑤ draftsHTML(drafts, pickedKeys, opts) · saveDrafts(projectId, drafts)  초안 목록과 저장 */
@@ -12,9 +13,9 @@
   const PAGE = 8;
 
   /* ---------------- ① 레포 고르기 ---------------- */
-  // opts: { onPick(repo|null), projectId(이 프로젝트에 연결하는 중), keepAccount(계정 바꾸기를 숨긴다: AI 채팅) }
+  // opts: { onPick(repo|null), projectId(이 프로젝트에 연결하는 중), keepAccount(계정 바꾸기를 숨긴다: AI 채팅), picked(처음부터 골라 둘 레포 key) }
   function mountPicker(el, opts = {}) {
-    const st = { q: '', all: false, busy: '', error: '', input: '', picked: '', changing: false };
+    const st = { q: '', all: false, busy: '', error: '', input: '', picked: opts.picked || '', changing: false };
     let run = 0;
     const repos = () => {
       const seen = new Set();
@@ -90,36 +91,75 @@
   }
 
   /* ---------------- ② 새 프로젝트 ---------------- */
-  function openNewProject(done, opts = {}) {
-    let mode = 'github'; let repo = null;
-    const manualHTML = `<div class="rf-manual">
-        <div class="field"><label class="label" for="rf-title">프로젝트 이름</label><input class="input" id="rf-title" maxlength="40" placeholder="예: 교내 해커톤, 카페 아르바이트" /><p class="field-hint">팀 과제, 동아리, 아르바이트도 프로젝트예요.</p></div>
-        <div class="field"><label class="label" for="rf-role">맡은 역할 (선택)</label><input class="input" id="rf-role" maxlength="40" /></div>
-      </div>`;
-    const close = App.ui.modal({
-      title: '새 프로젝트', confirmText: '프로젝트 만들기', size: 'lg',
-      body: `<div class="seg rf-seg" role="group" aria-label="만드는 방법"><button type="button" class="seg-btn is-on" data-mode="github" aria-pressed="true">${App.icon('github', 16)}GitHub에서 가져오기</button><button type="button" class="seg-btn" data-mode="manual" aria-pressed="false">직접 만들기</button></div><div class="field rf-cat"><label class="label" for="rf-cat">카테고리</label><select class="select" id="rf-cat">${App.categories.map((c) => `<option${c === (opts.category || '사이드 프로젝트') ? ' selected' : ''}>${c}</option>`).join('')}</select></div><div data-rf-pane class="rf-pane"></div>`,
-      onOpen(root) {
-        const pane = root.querySelector('[data-rf-pane]'); const ok = root.querySelector('[data-m=ok]');
-        const draw = () => {
-          repo = null; const p = pane.cloneNode(false); root.querySelector('[data-rf-pane]').replaceWith(p);
-          root.querySelectorAll('[data-mode]').forEach((b) => { b.classList.toggle('is-on', b.dataset.mode === mode); b.setAttribute('aria-pressed', String(b.dataset.mode === mode)); });
-          if (mode === 'github') { ok.disabled = true; mountPicker(p, { keepAccount: opts.keepAccount, onPick: (r) => { repo = r; ok.disabled = !r; } }); }
-          else { p.innerHTML = manualHTML; const t = p.querySelector('#rf-title'); ok.disabled = true; t.oninput = () => { ok.disabled = !t.value.trim(); }; t.focus(); }
-        };
-        root.querySelectorAll('[data-mode]').forEach((b) => { b.onclick = () => { if (mode === b.dataset.mode) return; mode = b.dataset.mode; draw(); }; });
-        draw();
+  // 레포를 읽은 결과로 비어 있는 개요·기술 스택만 채운다. 실패하면 빈 채로 둔다 (사용자가 수정에서 적는다)
+  function fillBlank(projectId, promise) {
+    const me = (App.auth.current() || {}).id;
+    promise.then((r) => {
+      const p = S.getProject(projectId); if (!p || (App.auth.current() || {}).id !== me) return; const patch = {};
+      if (!p.summary && r.summary) patch.summary = r.summary; if (!(p.stack || []).length && (r.stack || []).length) patch.stack = r.stack;
+      if (!Object.keys(patch).length) return; S.updateProject(projectId, patch);
+      if (location.hash === '#/vault/p/' + encodeURIComponent(projectId) && !document.querySelector('#modal-root > .modal-backdrop')) App.rerender();
+    }).catch(() => {});
+  }
+
+  // opts: { category, keepAccount, onState({ label, ready }) }  → { next() }  next(): 다음 단계로 가거나 만들고, 만든 프로젝트를 돌려준다 (아직이면 null)
+  function mountCreate(el, opts = {}) {
+    const st = { mode: 'github', step: 'pick', repo: null, filledFor: '' }; let form = null;
+    let draft = Object.assign(App.projectForm.blank(), { category: opts.category || '' });
+    const reads = new Map(); // 레포마다 한 번만 읽는다
+    const readRepo = (r) => { const k = keyOf(r); if (!reads.has(k)) { const p = App.github.describeRepo(r).then((v) => { p.value = v; return v; }, (e) => { reads.delete(k); p.failed = true; throw e; }); p.catch(() => {}); reads.set(k, p); } return reads.get(k); };
+    el.innerHTML = `<div class="seg rf-seg" role="group" aria-label="만드는 방법"><button type="button" class="seg-btn" data-mode="github">${App.icon('github', 16)}GitHub에서 가져오기</button><button type="button" class="seg-btn" data-mode="manual">직접 만들기</button></div><div data-rf-pane></div>`;
+    const picking = () => st.mode === 'github' && st.step === 'pick';
+    const state = () => { if (opts.onState) opts.onState({ label: picking() ? '다음' : '프로젝트 만들기', ready: !picking() || !!st.repo }); };
+    const keep = () => { if (form) draft = form.draft(); form = null; };
+    // 레포가 바뀌거나 직접 만들기로 가면 그 레포에서 온 값은 비운다. 사용자가 고친 값은 남긴다
+    function dropFilled() {
+      if (!st.filledFor) return; const v = (reads.get(st.filledFor) || {}).value || {};
+      if (draft.title === st.filledName) draft.title = ''; if (draft.summary === v.summary) draft.summary = ''; if (draft.stack === (v.stack || []).join(', ')) draft.stack = '';
+      st.filledFor = '';
+    }
+    function draw(focus) {
+      const pane = document.createElement('div'); pane.className = 'rf-pane'; pane.setAttribute('data-rf-pane', ''); el.querySelector('[data-rf-pane]').replaceWith(pane);
+      el.querySelectorAll('[data-mode]').forEach((b) => { const on = b.dataset.mode === st.mode; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', String(on)); });
+      if (picking()) mountPicker(pane, { keepAccount: opts.keepAccount, picked: st.repo ? keyOf(st.repo) : '', onPick: (r) => { st.repo = r; state(); } });
+      else {
+        const r = st.mode === 'github' ? st.repo : null;
+        if (r) {
+          if (st.filledFor !== keyOf(r)) { dropFilled(); draft.title = r.name; st.filledFor = keyOf(r); st.filledName = r.name; }
+          pane.innerHTML = `<div class="rf-chosen">${App.icon('github', 18)}<b>${esc(r.owner)}/${esc(r.name)}</b><button type="button" class="btn btn-ghost btn-sm" data-rf-back>레포 바꾸기</button></div><div data-rf-form-box></div>`;
+          pane.querySelector('[data-rf-back]').onclick = () => { keep(); st.step = 'pick'; draw(true); };
+        } else { dropFilled(); draft.stack = ''; }
+        form = App.projectForm.mount(r ? pane.querySelector('[data-rf-form-box]') : pane, { draft, ai: r && readRepo(r), onRetry: r && (() => readRepo(r)) });
+      }
+      state();
+      if (!focus) return; const box = el.closest('.modal-body'); if (box) box.scrollTop = 0; else window.scrollTo(0, 0);
+      const f = picking() ? el.querySelector('[name=rf-repo]:checked, [data-rf-q], #rf-url') : el.querySelector(draft.category ? '#pf-title' : '#pf-category'); if (f) f.focus({ preventScroll: true });
+    }
+    el.addEventListener('click', (ev) => { const b = ev.target.closest('[data-mode]'); if (!b || b.dataset.mode === st.mode) return; keep(); st.mode = b.dataset.mode; draw(st.mode === 'manual'); });
+    draw();
+    return {
+      next() {
+        if (picking()) { if (st.repo) { st.step = 'form'; draw(true); } return null; }
+        const v = form && form.read(); if (!v) return null;
+        if (st.mode === 'manual') return S.createProject(v);
+        const p = S.createProjectFromRepo(st.repo, v); const ai = readRepo(st.repo); if (!ai.value) fillBlank(p.id, ai); // 다 읽기 전에 만들었으면 이어서 채운다
+        return p;
       },
-      onConfirm(root) {
-        let p = null; const category = root.querySelector('#rf-cat').value;
-        if (mode === 'github') { if (!repo) return false; p = S.createProjectFromRepo(repo); S.updateProject(p.id, { category }); }
-        else { const title = root.querySelector('#rf-title').value.trim(); if (!title) return false; p = S.createProject({ title, category, role: root.querySelector('#rf-role').value.trim() }); }
+    };
+  }
+
+  function openNewProject(done, opts = {}) {
+    let create = null;
+    return App.ui.modal({
+      title: '새 프로젝트', confirmText: '다음', size: 'lg', body: '<div data-rf-create></div>',
+      onOpen(root) { const ok = root.querySelector('[data-m=ok]'); create = mountCreate(root.querySelector('[data-rf-create]'), Object.assign({}, opts, { onState: (x) => { ok.disabled = !x.ready; ok.textContent = x.label; } })); },
+      onConfirm() {
+        const p = create.next(); if (!p) return false;
         App.ui.toast(`「${p.title}」 프로젝트를 만들었어요`);
         if (done) setTimeout(() => { const made = S.getProject(p.id); if (made) done(made); }, 0);
         return true;
       },
     });
-    return close;
   }
 
   /* ---------------- ③ 연결 ---------------- */
@@ -131,6 +171,7 @@
       onConfirm() {
         if (!repo) return false;
         S.linkRepo(projectId, { owner: repo.owner, name: repo.name, url: repo.url, branch: repo.branch || 'main' });
+        fillBlank(projectId, App.github.describeRepo(repo));
         App.ui.toast(`${repo.name} 레포를 연결했어요`); if (done) setTimeout(() => done(S.getProject(projectId)), 0);
         return true;
       },
@@ -178,5 +219,5 @@
   // trashed 같은 표시용 값은 카드에 남기지 않는다
   function saveDrafts(projectId, drafts) { return S.addGithubCards(projectId, drafts.map((d) => { const c = Object.assign({}, d); delete c.trashed; return c; })); }
 
-  App.repoFlow = { mountPicker, openNewProject, connect, analyze, stepsHTML, draftsHTML, saveDrafts };
+  App.repoFlow = { mountPicker, mountCreate, openNewProject, connect, analyze, stepsHTML, draftsHTML, saveDrafts };
 })(window.App);

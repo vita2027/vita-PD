@@ -20,7 +20,7 @@ window.SEED = (function () {
 
   const user = { name: '김준호', targetJob: '백엔드 개발자', onboarded: true };
 
-  /* 프로젝트 = 채팅과 경험 카드를 묶는 단위. 해커톤·팀과제·아르바이트·스터디도 모두 하나의 프로젝트다. category 는 App.categories 중 하나
+  /* 프로젝트 = 채팅과 경험 카드를 묶는 단위. 해커톤·팀과제·아르바이트·스터디도 모두 하나의 프로젝트다. category 는 App.categories 중 하나, details 는 카테고리별 항목(js/project-form.js)
      repos: 이 프로젝트에 연결한 GitHub 레포 [{ owner, name, url, branch, analyzedAt, commits, prs }] — seed-repos.js 에서 채운다 */
   const projects = [
     {
@@ -29,7 +29,8 @@ window.SEED = (function () {
       category: '스터디 및 교육',
       period: { start: '2026-09', end: '' },
       status: 'ongoing',
-      role: '백엔드 (Spring Boot), 4인 팀',
+      details: { edu: '○○ 부트캠프', team: 'team', teamSize: 4 },
+      stack: ['Java', 'Spring Boot', 'JPA', 'MySQL', 'Redis', 'Docker'],
       summary: '부트캠프 최종 프로젝트로 4인 팀(프론트 2, 백엔드 2)이 8주간 동네 기반 소모임 매칭 서비스를 개발 중.',
       repos: [],
       createdAt: '2026-09-08',
@@ -41,7 +42,8 @@ window.SEED = (function () {
       category: '사이드 프로젝트',
       period: { start: '2026-10', end: '' },
       status: 'ongoing',
-      role: '1인 개발 (Node.js, PostgreSQL)',
+      details: { team: 'solo' },
+      stack: ['Node.js', 'PostgreSQL'],
       summary: '친구들과 공동 생활비를 관리하려고, 슬랙 메시지로 지출을 기록하고 주간 리포트를 받는 봇을 만들고 있다.',
       repos: [],
       createdAt: '2026-10-21',
@@ -53,7 +55,8 @@ window.SEED = (function () {
       category: '학업',
       period: { start: '2025-03', end: '2025-06' },
       status: 'done',
-      role: '백엔드 + 팀장, 3인 팀',
+      details: { school: '○○대학교', major: '컴퓨터공학과' },
+      stack: ['Java', 'Spring Boot', 'JPA'],
       summary: '학과 캡스톤으로 3인 팀이 빈 강의실을 찾아 예약하는 웹앱을 만들어 학과 공식 서비스로 시범 운영했다.',
       repos: [],
       createdAt: '2025-03-10',
@@ -65,7 +68,8 @@ window.SEED = (function () {
       category: '아르바이트',
       period: { start: '2024-03', end: '2025-02' },
       status: 'done',
-      role: '바리스타 (주말 오픈조)',
+      details: { task: '바리스타 (주말 오픈조)' },
+      stack: [],
       summary: '주말 오픈조 3명이 일하던 카페에서 1년 동안 바리스타로 일했다.',
       repos: [],
       createdAt: '2026-11-02',
@@ -77,7 +81,8 @@ window.SEED = (function () {
       category: '아르바이트',
       period: { start: '2023-07', end: '2023-12' },
       status: 'done',
-      role: '야간 근무자',
+      details: { task: '야간 물류 검수, 매장 운영' },
+      stack: [],
       summary: '새벽 물류 검수와 매장 운영을 맡은 야간 아르바이트.',
       repos: [],
       createdAt: '2026-11-14',
@@ -89,7 +94,8 @@ window.SEED = (function () {
       category: '스터디 및 교육',
       period: { start: '2025-03', end: '2025-12' },
       status: 'done',
-      role: '스터디장, 6명',
+      details: { edu: '○○대학교 컴퓨터공학과', team: 'team', teamSize: 6 },
+      stack: [],
       summary: '학과 알고리즘 스터디를 10개월 동안 이끌었다.',
       repos: [],
       createdAt: '2026-10-20',
@@ -101,7 +107,8 @@ window.SEED = (function () {
       category: '학업',
       period: { start: '2025-09', end: '2025-12' },
       status: 'done',
-      role: '팀원 (ERD 설계), 4인 팀',
+      details: { school: '○○대학교', major: '컴퓨터공학과' },
+      stack: [],
       summary: '데이터베이스 수업에서 4인 팀으로 진행한 팀과제.',
       repos: [],
       createdAt: '2026-11-15',
@@ -113,7 +120,8 @@ window.SEED = (function () {
       category: '공모전 및 대회',
       period: { start: '2025-05', end: '2025-05' },
       status: 'done',
-      role: '백엔드 + 발표, 3인 팀',
+      details: { host: '○○대학교', team: 'team', teamSize: 3, award: '장려상' },
+      stack: [],
       summary: '24시간 교내 해커톤에서 분실물 찾기 서비스를 만들어 장려상을 받았다.',
       repos: [],
       createdAt: '2026-10-28',

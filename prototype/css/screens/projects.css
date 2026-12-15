@@ -21,11 +21,13 @@ a.pj-repo-name:hover { text-decoration: underline; text-underline-offset: 3px; }
 .pj-empty { padding-top: 40px; padding-bottom: 40px; border-radius: var(--radius-lg); background: var(--primary-soft); }
 .pj-make { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 
-/* 수정 모달 */
-.pj-form { padding-top: 6px; }
-.pj-months { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 18px; align-items: start; }
-.pj-months .field + .field { margin-top: 0; }
-.pj-months .input { min-width: 0; }
+/* 카테고리별 정보 · 기술 스택 */
+.pj-summary { white-space: pre-line; overflow-wrap: anywhere; }
+.pj-info { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-top: 14px; font-size: var(--fs-sm); }
+.pj-info > div { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.pj-info dt { flex: none; color: var(--text-3); }
+.pj-info dd { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.pj-info a { color: var(--primary-ink); text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
 
 /* GitHub로 카드 만들기: 분석 → 고르기 */
 .pg-run { display: flex; flex-direction: column; align-items: flex-start; gap: 20px; }
@@ -58,5 +60,4 @@ a.pj-repo-name:hover { text-decoration: underline; text-underline-offset: 3px; }
   .pj-head .page-head-actions { width: 100%; }
   .pj-head .page-head-actions > .btn { flex: 1; }
   .pj-head .page-head-actions > .menu { position: absolute; top: -6px; right: -10px; }
-  .pj-months { grid-template-columns: minmax(0, 1fr); gap: 18px; }
 }

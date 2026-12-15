@@ -1,9 +1,13 @@
 /* ===== GitHub 연결 흐름 (App.repoFlow, .rf-*) — 모달과 화면이 함께 쓴다 ===== */
 /* 새 프로젝트 · 연결 모달 */
 .rf-seg { margin-top: 6px; }
-.rf-cat { margin-top: 24px; color: var(--text); }
 .rf-pane { margin-top: 24px; min-height: 132px; color: var(--text); }
 .modal-body > .rf-pane:first-child { margin-top: 8px; }
+
+/* 고른 레포 */
+.rf-chosen { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; padding: 8px 8px 8px 16px; border-radius: var(--radius); background: var(--primary-soft); }
+.rf-chosen > svg { flex: none; }
+.rf-chosen > b { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
 
 /* 계정 주소 */
 .rf-inline { display: flex; gap: 8px; }

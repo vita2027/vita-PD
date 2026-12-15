@@ -743,5 +743,28 @@
     }
   }
 
-  App.github = { fetchAccount, analyzeRepo, sampleAccount, STEPS, ACCOUNT_STEPS, keyOf };
+  /* ---------------- 프로젝트 개요 · 기술 스택 ---------------- */
+  // README 에서 첫 설명 문단 하나
+  function readmeIntro(md) {
+    const text = String(md || '').replace(/```[\s\S]*?```/g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/!\[[^\]]*\](\([^)]*\)|\[[^\]]*\])/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/<[^>]+>/g, '');
+    const hit = text.split(/\n\s*\n/).map((b) => b.split('\n').filter((l) => !/^\s*(#|[-*+|=]|\d+\.|\[)/.test(l)).join(' ').replace(/^\s*>\s*/, '').replace(/[*_`]/g, '').replace(/\s+/g, ' ').trim()).find((b) => b.length >= 15);
+    return hit || '';
+  }
+  // 레포 → { summary, stack }. 새 프로젝트 폼과 레포 연결에서 빈 칸을 채운다
+  async function describeRepo(repo) {
+    const about = (window.SEED.repoAbout || {})[keyOf(repo.owner, repo.name)];
+    if (about) { await sleep(900); return clone(about); }
+    try {
+      const info = await getJson(`/repos/${repo.owner}/${repo.name}`);
+      const owner = info.owner.login; const branch = info.default_branch || 'main';
+      const tree = (await optional(`/repos/${owner}/${info.name}/git/trees/${encodeURIComponent(branch)}?recursive=1`, {})).tree || [];
+      const files = pickFiles(tree).filter((f) => f.kind === 'build' || f.kind === 'docker' || f.kind === 'conf');
+      const readme = tree.find((t) => /^readme(\.(md|markdown|txt))?$/i.test(t.path));
+      const [intro] = await Promise.all([readme ? getRaw(owner, info.name, branch, readme.path) : '', pool(files, 6, async (f) => { f.text = await getRaw(owner, info.name, branch, f.path); })]);
+      const summary = [info.description || '', readmeIntro(intro)].filter((x, i, a) => x && a.indexOf(x) === i).join(' ');
+      return { summary: cut(summary, 200), stack: deriveStack(files, info.language, tree) };
+    } catch (e) { if (e.code) throw e; console.warn('[github] describe failed', e); throw ghError('http'); }
+  }
+
+  App.github = { fetchAccount, analyzeRepo, describeRepo, sampleAccount, STEPS, ACCOUNT_STEPS, keyOf };
 })(window.App);

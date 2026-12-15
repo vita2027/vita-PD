@@ -7,36 +7,13 @@
   /* ---------- 수정 모달 ---------- */
   App.ui.openProjectModal = function (p, done) {
     if (!p) return App.repoFlow.openNewProject(done);
-    const per = p.period || {};
-    const opt = (v, label) => `<option value="${v}"${p.status === v ? ' selected' : ''}>${label}</option>`;
+    let form = null;
     return App.ui.modal({
-      title: '프로젝트 수정', confirmText: '저장',
-      body: `<div class="pj-form">
-        <div class="field"><label class="label" for="pj-title">프로젝트 이름</label><input class="input" id="pj-title" maxlength="40" value="${esc(p.title)}" /><p class="field-error" id="pj-title-e" role="alert" hidden></p></div>
-        <div class="field"><label class="label" for="pj-cat">카테고리</label><select class="select" id="pj-cat">${App.categories.map((c) => `<option${c === p.category ? ' selected' : ''}>${c}</option>`).join('')}</select></div>
-        <div class="field"><label class="label" for="pj-role">맡은 역할</label><input class="input" id="pj-role" maxlength="40" value="${esc(p.role)}" /></div>
-        <div class="field"><label class="label" for="pj-status">상태</label><select class="select" id="pj-status">${opt('ongoing', '진행중')}${opt('done', '완료')}</select></div>
-        <div class="pj-months">
-          <div class="field"><label class="label" for="pj-start">시작한 달</label><input class="input" type="month" id="pj-start" value="${esc(per.start)}" /><p class="field-error" id="pj-start-e" role="alert" hidden></p></div>
-          <div class="field" data-end><label class="label" for="pj-end">끝난 달</label><input class="input" type="month" id="pj-end" value="${esc(per.end)}" /><p class="field-error" id="pj-end-e" role="alert" hidden></p></div>
-        </div>
-      </div>`,
-      // 진행중이면 끝난 달을 묻지 않는다
-      onOpen(root) {
-        const st = root.querySelector('#pj-status'); const end = root.querySelector('[data-end]');
-        const sync = () => { end.hidden = st.value === 'ongoing'; }; st.onchange = sync; sync(); root.querySelector('#pj-title').focus();
-      },
-      onConfirm(root) {
-        const val = (id) => root.querySelector('#' + id).value.trim();
-        root.querySelectorAll('.field-error').forEach((x) => { x.hidden = true; }); root.querySelectorAll('[aria-invalid]').forEach((x) => x.removeAttribute('aria-invalid'));
-        const fail = (msg, id) => { const i = root.querySelector('#' + id); const e = root.querySelector(`#${id}-e`); e.innerHTML = App.icon('warning', 15) + `<span>${esc(msg)}</span>`; e.hidden = false; i.setAttribute('aria-invalid', 'true'); i.setAttribute('aria-describedby', id + '-e'); i.focus(); return false; };
-        const title = val('pj-title'), role = val('pj-role'), status = val('pj-status'), start = val('pj-start'), end = status === 'done' ? val('pj-end') : '';
-        if (!title) return fail('이름을 적어 주세요.', 'pj-title');
-        if (end && !start) return fail('시작한 달을 골라 주세요.', 'pj-start');
-        if (end && end < start) return fail('끝난 달이 시작한 달보다 빨라요.', 'pj-end');
-        if (status === 'done' && start && !end) return fail('끝난 달을 골라 주세요.', 'pj-end');
-        const saved = S.updateProject(p.id, { title, category: val('pj-cat'), role, status, period: { start, end } });
-        if (done) setTimeout(() => done(saved), 0);
+      title: '프로젝트 수정', confirmText: '저장', body: '<div data-pj-form></div>',
+      onOpen(root) { form = App.projectForm.mount(root.querySelector('[data-pj-form]'), { draft: App.projectForm.draftOf(p), stack: (p.repos || []).length > 0 }); root.querySelector('#pf-title').focus(); },
+      onConfirm() {
+        const v = form.read(); if (!v) return false;
+        const saved = S.updateProject(p.id, v); if (done) setTimeout(() => done(saved), 0);
         return true;
       },
     });
@@ -60,11 +37,12 @@
   App.ui.removeProject = remove; // 경험 위키의 폴더 메뉴에서도 쓴다
 
   /* ---------- 머리 ---------- */
+  const infoHTML = (p) => { const rows = App.projectForm.info(p); return rows.length ? `<dl class="pj-info">${rows.map(([l, v]) => `<div><dt>${esc(l)}</dt><dd>${v}</dd></div>`).join('')}</dl>` : ''; };
   function headHTML(p) {
     const period = App.ui.projectPeriod(p);
     return `<header class="page-head pj-head"><div><h1>${esc(p.title)}</h1>
-        <div class="meta pj-meta"><span class="tag tag-cat">${esc(p.category || '기타')}</span>${App.ui.statusTag(p.status)}${period ? `<span>${App.icon('calendar', 15)}${esc(period)}</span>` : ''}${p.role ? `<span>${esc(p.role)}</span>` : ''}</div>
-        ${p.summary ? `<p>${esc(p.summary)}</p>` : ''}</div>
+        <div class="meta pj-meta"><span class="tag tag-cat">${esc(p.category || '기타')}</span>${App.ui.statusTag(p.status)}${period ? `<span>${App.icon('calendar', 15)}${esc(period)}</span>` : ''}</div>
+        ${p.summary ? `<p class="pj-summary">${esc(p.summary)}</p>` : ''}${infoHTML(p)}</div>
       <div class="page-head-actions">${p.status === 'done' ? `<button type="button" class="btn btn-ghost" data-act="reopen">${App.icon('restore', 16)}다시 진행하기</button>` : `<button type="button" class="btn" data-act="done">${App.icon('check', 16)}프로젝트 완료</button>`}
         <div class="menu"><button type="button" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-label="프로젝트 메뉴">${App.icon('more')}</button>
         <div class="menu-list"><button type="button" data-act="edit">${App.icon('edit', 16)}수정</button><button type="button" class="is-danger" data-act="remove">${App.icon('trash', 16)}휴지통으로 옮기기</button></div></div></div>

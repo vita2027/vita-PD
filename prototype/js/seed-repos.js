@@ -578,6 +578,17 @@ module.exports = function verifySlack(req, res, next) {
   SEED.repoSamples = {};
   [moyeobom, classroom, budgetBot, lostFound].concat(plain).forEach((s) => { SEED.repoSamples[`${s.repo.owner}/${s.repo.name}`.toLowerCase()] = s; });
 
+  // 새 프로젝트를 만들거나 레포를 연결할 때 채우는 개요와 기술 스택
+  SEED.repoAbout = {
+    'moyeobom-team/moyeobom-backend': { summary: '동네 기반 소모임 매칭 서비스 「모여봄」의 백엔드 서버. 모임 검색과 참여 신청, JWT 로그인 API를 제공한다.', stack: ['Java', 'Spring Boot', 'JPA', 'MySQL', 'Redis', 'Docker'] },
+    'moyeobom-team/moyeobom-frontend': { summary: '동네 기반 소모임 매칭 서비스 「모여봄」의 웹 프론트엔드.', stack: ['TypeScript', 'React'] },
+    'cse-capstone/empty-classroom': { summary: '빈 강의실을 찾아 예약하는 캡스톤 디자인 웹앱.', stack: ['Java', 'Spring Boot', 'JPA'] },
+    'campus-hack/lost-found-server': { summary: '24시간 해커톤에서 만든 분실물 찾기 서비스의 서버. 분실물이 등록되면 이메일로 알려 준다.', stack: ['Java', 'Spring Boot'] },
+    'example/budget-bot': { summary: '슬랙 메시지로 공동 생활비를 기록하고 금액을 자동으로 읽어 정리하는 봇.', stack: ['JavaScript', 'Express', 'PostgreSQL', 'Jest'] },
+    'example/algorithm-notes': { summary: '알고리즘 스터디에서 푼 문제와 풀이를 모은 저장소.', stack: ['Java'] },
+    'example/dotfiles': { summary: '셸과 편집기 등 개발 환경 설정 모음.', stack: ['Shell'] },
+  };
+
   /* ---------------- 예시 계정 ---------------- */
   const r = (owner, name, description, language, pushedAt, fork = false) => ({ owner, name, url: `https://github.com/${owner}/${name}`, description, language, pushedAt, fork });
   const board = (org, number, title) => ({ number, title, url: `https://github.com/orgs/${org}/projects/${number}` });
