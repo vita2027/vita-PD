@@ -183,10 +183,10 @@ window.App = window.App || {};
     // msg.card: 그 말이 담긴(me) / 그 말이 묻는(ai) 경험 카드 · ai.touch: { card, created, fields:[...] } 이 답에서 바꾼 카드와 칸
     // me 메시지: done 카드에 담은 말 · command 카드에 담지 않는 말
     rename(chatId, title) { const c = this.getChat(chatId); if (!c || c.daily) return; c.title = title; c.named = true; emit(); },
-    chats() { return state.chats.slice().reverse().sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || '')); },
-    // 프로젝트의 대화방. 「오늘의 질문」 방(daily)이 늘 맨 위
-    chatsOf(projectId) { const l = this.chats().filter((c) => c.projectId === projectId); return l.filter((c) => c.daily).concat(l.filter((c) => !c.daily)); },
-    /* 오늘의 질문: 프로젝트마다 고정된 대화방 하나 (이름을 바꾸거나 지울 수 없다). 날마다 AI 가 질문을 하나 남긴다 (App.chat.askToday) */
+    // AI 채팅에 보이는 대화방 (오늘의 질문 방은 프로젝트 화면에서만 보인다)
+    chats() { return state.chats.filter((c) => !c.daily).reverse().sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || '')); },
+    chatsOf(projectId) { return this.chats().filter((c) => c.projectId === projectId); },
+    /* 오늘의 질문: 프로젝트마다 하나인 숨은 대화방. 프로젝트 화면의 경험 카드 위에서 보고 답한다 (js/screens/project-daily.js). 날마다 AI 가 질문을 하나 남긴다 (App.chat.askToday) */
     dailyOf(projectId) { return state.chats.find((c) => c.daily && c.projectId === projectId) || null; },
     ensureDaily() {
       const miss = state.projects.filter((p) => !this.dailyOf(p.id)); if (!miss.length) return;
@@ -692,7 +692,10 @@ window.App = window.App || {};
     ['#/settings', 'settings'], ['#/resume', 'resume'], ['#/archive', 'archive'],
   ];
   // 옛 주소 → 새 주소
-  App.legacyHash = (hash) => (/^#\/ask(?=\/|\?|$)/.test(hash) ? hash.replace(/^#\/ask/, '#/chat') : /^#\/github/.test(hash) ? '#/vault' : /^#\/apply\/[^/]+\/competency/.test(hash) ? hash.replace(/\/competency.*/, '') : /^#\/trash/.test(hash) ? '#/archive' : null);
+  App.legacyHash = (hash) => {
+    const c = App.store.getChat((/^#\/chat\/([^/?]+)/.exec(hash) || [])[1]); if (c && c.daily) return `#/vault/p/${encodeURIComponent(c.projectId)}?daily=1`; // 오늘의 질문 방은 프로젝트 화면으로
+    return /^#\/ask(?=\/|\?|$)/.test(hash) ? hash.replace(/^#\/ask/, '#/chat') : /^#\/github/.test(hash) ? '#/vault' : /^#\/apply\/[^/]+\/competency/.test(hash) ? hash.replace(/\/competency.*/, '') : /^#\/trash/.test(hash) ? '#/archive' : null;
+  };
   // 채팅 시작: AI 채팅의 새 채팅을 연다. { projectId, cardId(오른쪽에서 이 카드를 펼쳐 두고 시작), keyword(이 역량 경험 찾기), text, github }
   App.startChat = ({ projectId = '', cardId = '', keyword = '', text = '', github = false } = {}) => {
     const card = cardId && App.store.get(cardId); if (card) projectId = card.projectId;

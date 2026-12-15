@@ -42,15 +42,6 @@
 .chat-row-acts { flex: none; display: flex; padding-right: 2px; }
 .chat-row > .chat-row-acts { position: absolute; right: 0; }
 .chat-row-acts .icon-btn { width: 34px; height: 34px; }
-/* 오늘의 질문 방: 프로젝트 맨 위에 고정. 오늘 답하지 않았으면 주황 점 */
-.chat-row.is-daily .chat-row-link { gap: 6px; }
-.chat-row.is-daily .chat-row-link > svg { flex: none; color: var(--text-3); }
-.chat-row.is-daily .chat-row-title { font-weight: 600; color: var(--text); }
-.chat-row.is-daily.is-on :is(.chat-row-title, .chat-row-link > svg) { color: var(--on-primary); }
-.chat-daily-dot { flex: none; width: 7px; height: 7px; margin-left: auto; margin-right: 4px; border-radius: 50%; background: var(--primary-strong); }
-.chat-row.is-on .chat-daily-dot { background: var(--on-primary); }
-/* 오늘의 질문 방의 날짜 줄 */
-.chat-day { margin-top: 8px; text-align: center; font-size: var(--fs-xs); font-weight: 600; color: var(--text-3); }
 .chat-none { padding: 8px 12px 8px 32px; font-size: var(--fs-sm); color: var(--text-3); }
 .chat-none.is-top { padding-left: 6px; }
 .chat-more { align-self: flex-start; min-height: 34px; padding: 4px 14px 4px 32px; border: 0; border-radius: var(--radius-pill); background: none; font-size: var(--fs-sm); color: var(--text-3); }

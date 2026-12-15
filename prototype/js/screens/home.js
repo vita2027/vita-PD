@@ -61,7 +61,7 @@
           <div class="rc-grid" role="img" aria-label="최근 1년 동안 ${days}일 기록, ${st.n}일 연속">${cells}</div>
           <div class="rc-tip" role="tooltip" hidden></div></div></div>
         <div class="rc-foot"><span class="rc-legend" aria-hidden="true">적게${legend}많이</span>
-          <span class="rc-cta">${nudge ? `<span class="rc-nudge">${nudge}</span>` : ''}${go ? `<a class="btn btn-sm" href="#/chat/${go.id}">${I('calendar', 15)}오늘의 질문 답하기</a>` : rooms.all.length ? `<span class="rc-done">${I('check', 15)}오늘의 질문에 모두 답했어요</span>` : ''}</span></div>
+          <span class="rc-cta">${nudge ? `<span class="rc-nudge">${nudge}</span>` : ''}${go ? `<a class="btn btn-sm" href="#/vault/p/${encodeURIComponent(go.projectId)}?daily=1">${I('calendar', 15)}오늘의 질문 답하기</a>` : rooms.all.length ? `<span class="rc-done">${I('check', 15)}오늘의 질문에 모두 답했어요</span>` : ''}</span></div>
       </div></section>`;
   }
 
@@ -95,7 +95,7 @@
 
   /* ---------- 이어서 대화하기 (최근 3개) ---------- */
   function chatsBlock() {
-    const chats = S.chats().filter((c) => !c.daily && S.getProject(c.projectId)).slice(0, 3); // 오늘의 질문 방은 위 「꾸준히 기록하기」에서
+    const chats = S.chats().filter((c) => S.getProject(c.projectId)).slice(0, 3);
     if (!chats.length) return '';
     return `<section class="section"><h2 class="section-title">이어서 대화하기<a class="more" href="#/chat">전체 보기</a></h2>
       <div class="card home-list">${chats.map((c) => `<a class="list-row home-chat" href="#/chat/${esc(c.id)}">

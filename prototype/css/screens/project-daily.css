@@ -1,0 +1,21 @@
+/* ===== 오늘의 질문 (.dq-*): 프로젝트 화면의 경험 카드 위. 말풍선과 카드 칩은 chat.css ===== */
+.dq .section-title { display: flex; align-items: center; gap: 12px; }
+.dq-done { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-sm); font-weight: 500; color: var(--text-2); }
+.dq-card { display: flex; flex-direction: column; gap: 20px; padding: 24px; border: 1px solid var(--surface-3); border-radius: var(--radius-lg); background: var(--primary-soft); }
+.dq-q { max-width: 64ch; font-size: var(--fs-lg); font-weight: 600; line-height: 1.5; color: var(--heading); overflow-wrap: anywhere; }
+.dq-talk { display: flex; flex-direction: column; gap: 16px; }
+.dq-card .chat-t, .dq-card .chat-typing { background: var(--surface); }
+.dq-form { position: relative; }
+.dq-form .textarea { display: block; min-height: 52px; padding: 13px 60px 13px 18px; border-radius: 26px; background: var(--surface); resize: none; }
+.dq-form .chat-send { position: absolute; right: 6px; bottom: 6px; }
+.dq-past { margin-top: 8px; }
+.dq-past > summary { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; font-size: var(--fs-sm); color: var(--text-2); cursor: pointer; list-style: none; border-radius: var(--radius-sm); }
+.dq-past > summary::-webkit-details-marker { display: none; }
+.dq-past > summary > svg { transition: transform .12s; }
+.dq-past[open] > summary > svg { transform: rotate(90deg); }
+.dq-past > summary:hover { color: var(--primary-ink); }
+.dq-past-list { display: flex; flex-direction: column; gap: 32px; max-height: 440px; overflow-y: auto; padding: 20px 24px; border: 1px solid var(--surface-3); border-radius: var(--radius-lg); }
+.dq-past-list article { display: flex; flex-direction: column; gap: 12px; }
+.dq-past-list h3 { font-size: var(--fs-md); font-weight: 600; line-height: 1.5; }
+.dq-past-list time { display: block; font-size: var(--fs-sm); font-weight: 500; color: var(--text-3); }
+@media (max-width: 600px) { .dq-card, .dq-past-list { padding: 16px; } }

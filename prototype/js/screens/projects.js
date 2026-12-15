@@ -29,7 +29,7 @@
   // 지우기·보관하기. 프로젝트 화면, 경험 위키의 폴더 메뉴, AI 채팅의 프로젝트 메뉴에서 쓴다. after: 끝난 뒤 (기본은 경험 위키로)
   const toVault = () => App.navigate('#/vault');
   App.ui.removeProject = function (p, after = toVault) {
-    const n = [[S.cardsOf(p.id).length, '경험 카드', '장'], [S.chatsOf(p.id).filter((c) => !c.daily).length, '대화방', '개']].filter(([c]) => c).map(([c, l, u]) => `${l} ${c}${u}`).join(', ');
+    const n = [[S.cardsOf(p.id).length, '경험 카드', '장'], [S.chatsOf(p.id).length, '대화방', '개']].filter(([c]) => c).map(([c, l, u]) => `${l} ${c}${u}`).join(', ');
     App.ui.confirmRemove({
       title: '프로젝트를 삭제할까요?', body: `<p>「${esc(p.title)}」${n ? ` 안의 ${n}도 함께 지워져요.` : ' 프로젝트를 지워요.'} 다시 쓸 수도 있다면 보관함으로 옮겨 두세요.</p>`,
       onConfirm() { S.removeProject(p.id); after(); App.ui.toast(`「${p.title}」 프로젝트를 삭제했어요`); },
@@ -91,10 +91,11 @@
   };
   function cardsHTML(p, cards, primary) {
     const linked = (p.repos || []).length;
-    return `<section class="section"><div class="pj-sec-head"><h2 class="section-title">경험 카드 ${cards.length ? `<span class="count">${cards.length}</span>` : ''}</h2>${cards.length ? makeBtns(p, primary) : ''}</div>
+    return `<section class="section" data-pj-cards><div class="pj-sec-head"><h2 class="section-title">경험 카드 ${cards.length ? `<span class="count">${cards.length}</span>` : ''}</h2>${cards.length ? makeBtns(p, primary) : ''}</div>
       ${cards.length ? `<div class="exp-grid">${cards.map((e) => App.ui.expCard(e, { period: false })).join('')}</div>`
         : `<div class="empty pj-empty"><div class="empty-title">아직 경험 카드가 없어요</div><p>${linked ? '연결한 GitHub에서 여러 장을 한 번에 만들거나, AI와 이야기하며 한 장씩 만들 수 있어요.' : 'AI와 이야기하면 첫 카드가 만들어져요. GitHub를 연결하면 여러 장을 한 번에 만들 수도 있어요.'} AI 없이 직접 써도 돼요.</p>${makeBtns(p, primary)}</div>`}</section>`;
   }
+  const ghFirstOf = (p) => (p.repos || []).length > 0 && !S.cardsOf(p.id).length; // 주 버튼은 하나만
   function missingHTML(id) {
     const a = S.getArchived(id);
     return `<div class="page"><div class="empty"><div class="empty-title">${a ? '보관함에 있는 프로젝트예요' : '프로젝트를 찾을 수 없어요'}</div>${a ? `<p>「${esc(a.project.title)}」</p><button type="button" class="btn btn-primary" data-out>꺼내기</button>` : '<a class="btn" href="#/vault">경험 위키로</a>'}</div></div>`;
@@ -105,8 +106,7 @@
     crumb: () => [{ label: '경험 위키', href: '#/vault' }],
     render(params) {
       const p = S.getProject(params.id); if (!p) return missingHTML(params.id);
-      const cards = S.cardsOf(p.id); const ghFirst = (p.repos || []).length > 0 && !cards.length; // 주 버튼은 하나만
-      return `<div class="page">${headHTML(p)}${githubHTML(p, ghFirst)}${cardsHTML(p, cards, !ghFirst)}</div>`;
+      const ghFirst = ghFirstOf(p); return `<div class="page">${headHTML(p)}${githubHTML(p, ghFirst)}${App.daily.html(p)}${cardsHTML(p, S.cardsOf(p.id), !ghFirst)}</div>`;
     },
     mount(root, params) {
       const id = params.id;
@@ -128,7 +128,10 @@
         if (ev.target.closest('[data-out]')) { if (S.unarchive(id)) { App.rerender(); App.ui.toast('프로젝트를 꺼냈어요'); } return; }
         const b = ev.target.closest('[data-act]'); if (b && S.getProject(id)) acts[b.dataset.act](b);
       };
-      return () => { root.onclick = null; };
+      // 오늘의 질문에 답하면 아래 카드 목록도 바로 바뀐다
+      const off = S.getProject(id) && App.daily.mount(root, S.getProject(id), { focus: !!params.daily, onChange() { const p = S.getProject(id); root.querySelector('[data-pj-cards]').outerHTML = cardsHTML(p, S.cardsOf(id), !ghFirstOf(p)); } });
+      if (params.daily) history.replaceState(null, '', '#/vault/p/' + encodeURIComponent(id)); // 다시 그릴 때는 자리를 옮기지 않는다
+      return () => { root.onclick = null; if (off) off(); };
     },
   };
 })(window.App);
