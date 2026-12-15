@@ -7,8 +7,9 @@
   const one = (t) => String(t || '').trim().replace(/\s+/g, ' ');
 
   function headHTML(e) {
-    const pj = S.getProject(e.projectId); const period = pj ? App.ui.projectPeriod(pj) : ''; // 기간은 프로젝트의 것
-    const meta = `<div class="meta cd-meta">${App.ui.projChip(e.projectId, { link: true })}${period ? `<span title="프로젝트 기간">${App.icon('calendar', 15)}${esc(period)}</span>` : ''}${e.role ? `<span>${esc(e.role)}</span>` : ''}${e.source === 'github' ? `<span>${App.icon('github', 15)}GitHub</span>` : ''}${e.source === 'manual' ? `<span>${App.icon('edit', 15)}직접 만든 카드</span>` : ''}</div>`;
+    // 프로젝트는 상단 경로에서 보여 준다. 여기에는 카드가 어디서 왔는지만
+    const from = e.source === 'github' ? `<span>${App.icon('github', 15)}GitHub</span>` : e.source === 'manual' ? `<span>${App.icon('edit', 15)}직접 만든 카드</span>` : '';
+    const meta = from ? `<div class="meta cd-meta">${from}</div>` : '';
     return `<header class="cd-hero">
       <div class="cd-face"><h1>${esc(e.title)}</h1>
         <div class="cd-kws">${e.keywords.map((k) => `<span class="exp-kw"># ${esc(k)}</span>`).join('')}<button type="button" class="cd-kw-edit" data-act="keywords">${e.keywords.length ? '역량 바꾸기' : '역량 고르기'}</button></div>
@@ -93,7 +94,10 @@
 
   App.screens.card = {
     title: (params) => { const e = S.get(params.id); return e ? e.title : '경험 카드'; },
-    crumb: () => [{ label: '경험 위키', href: '#/vault' }], // 프로젝트는 제목 위 이름이 링크다
+    crumb(params) { // 경험 위키 / 프로젝트
+      const e = S.get(params.id); const p = e && S.getProject(e.projectId);
+      return [{ label: '경험 위키', href: '#/vault' }].concat(p ? [{ label: S.projectName(p), href: '#/vault/p/' + encodeURIComponent(p.id) }] : []);
+    },
     render(params) {
       const e = S.get(params.id); if (!e) return missingHTML(params.id);
       return `<div class="page page-narrow">${headHTML(e)}${lineHTML(e)}${starHTML(e)}${retroHTML(e)}${usedHTML(e)}${evidenceHTML(e)}</div>`;
