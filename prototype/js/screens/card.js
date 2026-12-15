@@ -14,7 +14,7 @@
       <div class="cd-under">
         <div class="cd-acts"><button type="button" class="btn btn-primary cd-fix" ${chatAttrs(e)}>${App.icon('chat', 16)}AI 채팅으로 채우기</button>
           <div class="menu"><button type="button" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-label="경험 카드 메뉴">${App.icon('more')}</button>
-            <div class="menu-list"><button type="button" data-act="title">${App.icon('edit', 16)}제목 바꾸기</button><hr><button type="button" class="is-danger" data-act="remove">${App.icon('trash', 16)}삭제하기</button></div></div></div></div>
+            <div class="menu-list"><button type="button" data-act="title">${App.icon('edit', 16)}제목 바꾸기</button><button type="button" data-act="archive">${App.icon('archive', 16)}보관함으로 옮기기</button><hr><button type="button" class="is-danger" data-act="remove">${App.icon('trash', 16)}삭제하기</button></div></div></div></div>
     </header>`;
   }
 
@@ -85,7 +85,7 @@
 
   function missingHTML(id) {
     const c = S.archivedCard(id);
-    return `<div class="page"><div class="empty"><div class="empty-title">${c ? '보관함에 있는 카드예요' : '지워진 카드예요'}</div>${c ? `<p>「${esc(S.getArchived(c.projectId).project.title)}」 프로젝트와 함께 들어 있어요.</p><a class="btn btn-primary" href="#/archive">보관함 보기</a>` : '<a class="btn" href="#/vault?view=cards">전체 카드 보기</a>'}</div></div>`;
+    return `<div class="page"><div class="empty"><div class="empty-title">${c ? '보관함에 있는 카드예요' : '지워진 카드예요'}</div>${c ? `${S.shelf().some((x) => x.card === c) ? '' : `<p>「${esc(S.getArchived(c.projectId).project.title)}」 프로젝트와 함께 들어 있어요.</p>`}<a class="btn btn-primary" href="#/archive">보관함 보기</a>` : '<a class="btn" href="#/vault?view=cards">전체 카드 보기</a>'}</div></div>`;
   }
 
   App.screens.card = {
@@ -124,6 +124,11 @@
       };
       q('[data-act=title]').onclick = () => { flush(); titleModal(S.get(e.id)); };
       q('[data-act=keywords]').onclick = () => { flush(); keywordModal(S.get(e.id)); };
+      q('[data-act=archive]').onclick = () => {
+        flush(); const go = () => { const c = S.archiveCard(e.id); if (!c) return; App.navigate('#/vault/p/' + encodeURIComponent(c.projectId)); App.ui.toast('경험 카드를 보관함으로 옮겼어요', { action: '보관함 보기', onAction: () => App.navigate('#/archive') }); };
+        if (!S.linkCount([e.id])) { go(); return; } // 끊길 연결이 있을 때만 묻는다
+        App.ui.modal({ title: '보관함으로 옮길까요?', confirmText: '보관함으로 옮기기', body: `<p>「${esc(S.get(e.id).title)}」 카드가 이력서나 지원 기업에 쓰이고 있어요. 옮기면 그 연결이 끊기고, 다시 꺼내도 돌아오지 않아요.</p>`, onConfirm() { setTimeout(go, 0); return true; } });
+      };
       q('[data-act=remove]').onclick = () => {
         flush(); const used = S.linkCount([e.id]);
         App.ui.confirmRemove({ title: '경험 카드를 삭제할까요?', body: `<p>「${esc(S.get(e.id).title)}」${used ? ' 카드를 쓰고 있는 이력서와 지원 기업에서도 빠져요.' : ' 카드를 지워요.'} 대화방은 그대로 남아요.</p>`, onConfirm() { S.remove(e.id); App.navigate('#/vault/p/' + encodeURIComponent(e.projectId)); App.ui.toast('경험 카드를 삭제했어요'); } });

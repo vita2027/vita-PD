@@ -20,7 +20,7 @@ window.App = window.App || {};
   }
 
   /* ---------------- Store ---------------- */
-  const blank = (me) => ({ user: { name: (me && me.name) || '', email: (me && me.email) || '', targetJob: '', onboarded: false }, projects: [], experiences: [], chats: [], github: null, applications: [], resume: Object.assign(EMPTY_RESUME(), { profile: Object.assign(EMPTY_RESUME().profile, { name: (me && me.name) || '', email: (me && me.email) || '' }) }), archive: [] });
+  const blank = (me) => ({ user: { name: (me && me.name) || '', email: (me && me.email) || '', targetJob: '', onboarded: false }, projects: [], experiences: [], chats: [], github: null, applications: [], resume: Object.assign(EMPTY_RESUME(), { profile: Object.assign(EMPTY_RESUME().profile, { name: (me && me.name) || '', email: (me && me.email) || '' }) }), archive: [], shelf: [] });
   let owner = null; // 지금 state 가 누구의 것인지 (다른 탭에서 계정이 바뀐 뒤 남의 저장소에 쓰지 않도록)
   function load() {
     const me = App.auth.current(); owner = me ? me.id : null;
@@ -32,6 +32,7 @@ window.App = window.App || {};
     if (me.demo) addLaterSeed(s);
     // 휴지통이 있던 때의 데이터: 버려 둔 프로젝트는 보관함으로 옮기고, 따로 버린 채팅·카드·지원 기업은 지운다
     s.archive = (s.archive || []).concat((s.trash || []).filter((t) => t.type === 'project').map((t) => ({ project: t.data.projects[0], chats: t.data.chats || [], experiences: t.data.experiences || [], archivedAt: t.deletedAt }))); delete s.trash;
+    s.shelf = s.shelf || [];
     s.projects.concat(s.archive.map((a) => a.project)).forEach((p) => fixProject(p, me.demo));
     s.experiences.concat(s.archive.flatMap((a) => a.experiences)).forEach((e) => { delete e.period; }); // 기간은 프로젝트에만 있다
     dropRefs(s);
@@ -135,11 +136,20 @@ window.App = window.App || {};
       state.applications.forEach((a) => { n += (a.essays || []).filter((q) => (q.expIds || []).some(has)).length + (a.interview || []).filter((q) => has(q.expId)).length; }); return n;
     },
 
-    // ---------------- 보관함 (프로젝트만) ----------------
+    // ---------------- 보관함 (프로젝트 · 경험 카드) ----------------
     // state.archive = [{ project, chats, experiences, archivedAt }]. 보관한 프로젝트와 그 안의 대화방·카드는 보관함 말고는 어디에도 보이지 않는다
+    // state.shelf = [{ card, archivedAt }]. 한 장씩 따로 보관한 카드. 꺼내면 원래 프로젝트로 돌아가고, 그 프로젝트를 지우면 함께 지워진다
     archive() { return state.archive.slice().reverse().sort((a, b) => b.archivedAt.localeCompare(a.archivedAt)); },
     getArchived(projectId) { return state.archive.find((a) => a.project.id === projectId) || null; },
-    archivedCard(id) { return (id && state.archive.flatMap((a) => a.experiences).find((e) => e.id === id)) || null; },
+    archivedCard(id) { return (id && this._putCards().find((e) => e.id === id)) || null; },
+    _putCards() { return state.archive.flatMap((a) => a.experiences).concat(state.shelf.map((x) => x.card)); },
+    // 따로 보관한 카드 (projectId 를 주면 그 프로젝트의 것만). 최근에 보관한 것부터
+    shelf(projectId) { return state.shelf.filter((x) => !projectId || x.card.projectId === projectId).reverse().sort((a, b) => b.archivedAt.localeCompare(a.archivedAt)); },
+    archiveCard(id) { const e = this.get(id); if (!e) return null; state.experiences = state.experiences.filter((x) => x !== e); state.shelf.push({ card: e, archivedAt: nowAt() }); dropRefs(state); emit(); return e; },
+    // 꺼내기. 프로젝트가 보관 중이면 프로젝트를 먼저 꺼내야 한다 (null)
+    unarchiveCard(id) { const x = state.shelf.find((y) => y.card.id === id); if (!x || !this.getProject(x.card.projectId)) return null; state.shelf = state.shelf.filter((y) => y !== x); state.experiences.push(x.card); emit(); return x.card; },
+    removeShelved(id) { state.shelf = state.shelf.filter((x) => x.card.id !== id); emit(); },
+    _dropShelf(projectId) { state.shelf = state.shelf.filter((x) => x.card.projectId !== projectId); },
     _take(id) {
       const p = this.getProject(id); if (!p) return null; const mine = (x) => x.projectId === id; const not = (x) => !mine(x);
       const a = { project: p, chats: state.chats.filter(mine), experiences: state.experiences.filter(mine), archivedAt: nowAt() };
@@ -154,7 +164,7 @@ window.App = window.App || {};
       state.projects.push(p); state.chats.push(...a.chats); state.experiences.push(...a.experiences);
       state.archive = state.archive.filter((x) => x !== a); emit(); return p;
     },
-    removeArchived(id) { state.archive = state.archive.filter((a) => a.project.id !== id); emit(); },
+    removeArchived(id) { this._dropShelf(id); state.archive = state.archive.filter((a) => a.project.id !== id); emit(); },
 
     // ---------------- 프로젝트 (해커톤·팀과제·알바·스터디도 모두 프로젝트). status: ongoing | done ----------------
     // details: 카테고리별 추가 항목 · stack: 기술 스택. 항목 이름은 js/project-form.js
@@ -175,7 +185,7 @@ window.App = window.App || {};
       return this.updateProject(id, { status: done ? 'done' : 'ongoing', period: { start, end: !done ? '' : end || (start && (start > now ? start : now)) } });
     },
     // 프로젝트를 지운다: 그 안의 채팅·경험 카드까지 (되살릴 수 없다)
-    removeProject(id) { const a = this._take(id); if (a) emit(); return a && a.project; },
+    removeProject(id) { const a = this._take(id); if (a) { this._dropShelf(id); emit(); } return a && a.project; },
 
     // ---------------- 대화방 (프로젝트마다 여러 개. 나누는 기준은 사용자가 정한다) ----------------
     // chat = { id, projectId, title, focus, last?, msgs:[{ id, who:'ai'|'me', text, at, card?, kind?:'github'|'link', stage?, touch? }], createdAt, updatedAt }
@@ -317,7 +327,7 @@ window.App = window.App || {};
       return made;
     },
     cardByKey(key) { return (key && state.experiences.find((e) => hasKey(e, key))) || null; },
-    archivedByKey(key) { return (key && state.archive.flatMap((a) => a.experiences).find((e) => hasKey(e, key))) || null; },
+    archivedByKey(key) { return (key && this._putCards().find((e) => hasKey(e, key))) || null; },
 
     // 지원 기업 (기업 + 직무 단위로 자소서·면접 준비를 따로 관리)
     // essay = { id, text, limit, keywords, expIds:[고른 경험 카드], answer:'자소서 본문', note } · interview = { id, text, keywords, source, expId, note, checked }

@@ -32,7 +32,7 @@
     </div>`;
   }
   function sidebar(active, params) {
-    const n = App.store.archive().length;
+    const n = App.store.archive().length + App.store.shelf().length;
     return `<aside class="sidebar">
       <a class="brand" href="#/home"><span class="brand-mark">R</span><span class="brand-name">Rewrite</span></a>
       <nav aria-label="메뉴">${NAV.map((x) => `<a class="nav-item ${active === x.name && !(x.apps && params.id) ? 'active' : ''}" href="${x.href}" ${active === x.name ? 'aria-current="page"' : ''}><span class="ico">${App.icon(x.icon, 20)}</span><span class="nav-label">${x.label}</span></a>${x.apps ? appSubnav(active === 'apply' ? params.id : '') : ''}`).join('')}</nav>

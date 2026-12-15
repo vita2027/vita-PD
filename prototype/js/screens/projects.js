@@ -29,7 +29,7 @@
   // 지우기·보관하기. 프로젝트 화면, 경험 위키의 폴더 메뉴, AI 채팅의 프로젝트 메뉴에서 쓴다. after: 끝난 뒤 (기본은 경험 위키로)
   const toVault = () => App.navigate('#/vault');
   App.ui.removeProject = function (p, after = toVault) {
-    const n = [[S.cardsOf(p.id).length, '경험 카드', '장'], [S.chatsOf(p.id).length, '대화방', '개']].filter(([c]) => c).map(([c, l, u]) => `${l} ${c}${u}`).join(', ');
+    const n = [[S.cardsOf(p.id).length, '경험 카드', '장'], [S.shelf(p.id).length, '보관한 카드', '장'], [S.chatsOf(p.id).length, '대화방', '개']].filter(([c]) => c).map(([c, l, u]) => `${l} ${c}${u}`).join(', ');
     App.ui.confirmRemove({
       title: '프로젝트를 삭제할까요?', body: `<p>「${esc(p.title)}」${n ? ` 안의 ${n}도 함께 지워져요.` : ' 프로젝트를 지워요.'} 다시 쓸 수도 있다면 보관함으로 옮겨 두세요.</p>`,
       onConfirm() { S.removeProject(p.id); after(); App.ui.toast(`「${p.title}」 프로젝트를 삭제했어요`); },
