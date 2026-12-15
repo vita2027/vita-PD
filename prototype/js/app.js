@@ -21,7 +21,7 @@
   // 지원 기업 하위 메뉴 (진행 중인 기업마다 하나씩)
   function appSubnav(currentId) {
     const apps = App.store.activeApps(); if (!apps.length) return '';
-    return `<div class="nav-sub">${apps.map((a) => `<a class="nav-sub-item ${currentId === a.id ? 'active' : ''}" href="#/apply/${a.id}" title="${esc(a.company)} ${esc(a.job)}"><span class="nav-sub-name">${esc(a.company)}</span></a>`).join('')}</div>`;
+    return `<div class="nav-sub">${apps.map((a) => `<a class="nav-sub-item ${currentId === a.id ? 'active' : ''}" href="#/apply/${a.id}" ${currentId === a.id ? 'aria-current="page"' : ''} title="${esc(a.company)} ${esc(a.job)}"><span class="nav-sub-name">${esc(a.company)}</span></a>`).join('')}</div>`;
   }
   // 계정 메뉴 (사이드바 아래 · 모바일 상단바)
   function accountMenu(compact) {
@@ -35,9 +35,9 @@
     const n = App.store.archive().length + App.store.shelf().length;
     return `<aside class="sidebar">
       <a class="brand" href="#/home"><img class="brand-logo" src="assets/vita-logo.svg" alt="vita" /></a>
-      <nav aria-label="메뉴">${NAV.map((x) => `<a class="nav-item ${active === x.name && !(x.apps && params.id) ? 'active' : ''}" href="${x.href}" ${active === x.name ? 'aria-current="page"' : ''}><span class="ico">${App.icon(x.icon, 20)}</span><span class="nav-label">${x.label}</span></a>${x.apps ? appSubnav(active === 'apply' ? params.id : '') : ''}`).join('')}</nav>
+      <nav aria-label="메뉴">${NAV.map((x) => `<a class="nav-item ${active === x.name && !(x.apps && params.id) ? 'active' : ''}" href="${x.href}" ${active === x.name && !(x.apps && params.id) ? 'aria-current="page"' : ''}><span class="ico">${App.icon(x.icon, 20)}</span><span class="nav-label">${x.label}</span></a>${x.apps ? appSubnav(active === 'apply' ? params.id : '') : ''}`).join('')}</nav>
       <div class="sidebar-foot">
-        <a class="sidebar-link ${active === 'archive' ? 'active' : ''}" href="#/archive"><span class="ico">${App.icon('archive', 20)}</span><span class="nav-label">보관함</span>${n ? `<span class="sidebar-count">${n}</span>` : ''}</a>
+        <a class="sidebar-link ${active === 'archive' ? 'active' : ''}" href="#/archive" ${active === 'archive' ? 'aria-current="page"' : ''}><span class="ico">${App.icon('archive', 20)}</span><span class="nav-label">보관함</span>${n ? `<span class="sidebar-count">${n}</span>` : ''}</a>
         ${accountMenu(false)}
       </div>
     </aside>`;
@@ -55,14 +55,21 @@
     return '';
   }
 
-  function render() {
+  App.screens.notfound = { title: '없는 화면', render: () => `<div class="page">${App.ui.missing('화면')}</div>` };
+
+  // move: 다른 화면으로 옮겨 왔는가. 새로 들어가면 맨 위부터, 뒤로·앞으로 가면 보던 자리부터 보인다
+  const spots = {}; let spot = ''; let seq = Date.now();
+  function render(move) {
+    const key = App.ui.focusKey(document.activeElement);
+    if (move === true) { spots[spot] = window.scrollY; spot = (history.state || {}).spot || ''; }
+    const top = move !== true ? window.scrollY : spots[spot] || 0;
+    if (!spot || !(history.state || {}).spot) { spot = String(++seq); history.replaceState({ spot }, ''); }
     if (cleanup) { try { cleanup(); } catch (e) { console.error(e); } cleanup = null; }
     const moved = App.legacyHash(location.hash); if (moved) { location.replace(moved); return; }
     const { name, params } = App.matchRoute(location.hash);
     const go = guard(name); if (go) { location.replace(go); return; }
     const screen = App.screens[name];
     const root = document.getElementById('app');
-    if (!screen) { root.innerHTML = `<div class="empty">화면을 찾을 수 없어요</div>`; return; }
     const body = screen.render(params);
     if (screen.layout === 'full') {
       root.innerHTML = `<div class="fullscreen">${body}</div>`;
@@ -78,12 +85,13 @@
         <div class="topbar">${screen.bar ? `<h1 class="page-title topbar-h1">${esc(title)}</h1>` : crumbs.length ? `<nav class="topbar-path" aria-label="경로">${App.icon('chevron-left', 16)}${crumbs.map((c) => `<a class="topbar-crumb" href="${c.href}">${esc(c.label)}</a>`).join('<span class="topbar-sep" aria-hidden="true">/</span>')}</nav>` : '<a class="brand" href="#/home"><img class="brand-logo" src="assets/vita-logo.svg" alt="vita" /></a>'}
           <div class="topbar-actions">${screen.actions ? screen.actions(params) : ''}</div>${accountMenu(true)}</div>
         <div id="screen">${body}</div></main>
-        <nav class="mobile-nav" aria-label="메뉴">${MOBILE.map(([n, l]) => { const x = NAV.find((i) => i.name === n); return `<a href="${x.href}" class="${navName === n ? 'active' : ''}"><span class="ico">${App.icon(x.icon, 22)}</span><span class="nav-label">${l}</span></a>`; }).join('')}</nav>
+        <nav class="mobile-nav" aria-label="메뉴">${MOBILE.map(([n, l]) => { const x = NAV.find((i) => i.name === n); return `<a href="${x.href}" class="${navName === n ? 'active' : ''}" ${navName === n ? 'aria-current="page"' : ''}><span class="ico">${App.icon(x.icon, 22)}</span><span class="nav-label">${l}</span></a>`; }).join('')}</nav>
       </div>`;
     }
     const mountRoot = root.querySelector('#screen') || root.querySelector('.fullscreen');
     if (screen.mount) cleanup = screen.mount(mountRoot, params) || null;
-    window.scrollTo(0, 0);
+    window.scrollTo(0, top);
+    if (document.activeElement === document.body && key && !document.querySelector('#modal-root > *')) App.ui.refocus(move === true ? null : key);
   }
 
   // 로그인·가입한 뒤: 새 계정은 온보딩, 아니면 원래 가려던 곳
@@ -121,8 +129,9 @@
   // 여러 줄은 Ctrl·Cmd+Enter, 한 줄(input · data-one)은 Enter 로도 저장
   document.addEventListener('keydown', (ev) => { const t = ev.target; if (ev.key !== 'Enter' || ev.isComposing || !t.closest || t !== wrField(t)) return; if (t.matches('input, [data-one]') || ev.metaKey || ev.ctrlKey) { ev.preventDefault(); wrSave(t); } });
 
-  App.rerender = render;
-  window.addEventListener('hashchange', () => { App.ui.closeModal(); render(); });
+  App.rerender = () => render();
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  window.addEventListener('hashchange', () => { App.ui.closeModal(); render(true); });
   // 다른 탭에서 로그아웃·로그인하면 따라간다
   // 같은 계정으로 다른 탭에서 저장했으면 그 내용을 읽어 두고, 이 탭으로 돌아올 때 다시 그린다
   let stale = false;

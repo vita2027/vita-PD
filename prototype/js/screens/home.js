@@ -9,7 +9,7 @@
     const skills = skillsBlock(); const lists = appsBlock();
     const blocks = cardsBlock() + recordBlock() + (skills && lists ? `<div class="home-cols">${skills}<div>${lists}</div></div>` : skills + lists);
     return `<header class="page-head"><h1>홈</h1><div class="page-head-actions">${chatBtn}</div></header>
-      ${blocks || '<div class="empty"><div class="empty-title">아직 채팅이 없어요</div></div>'}`;
+      ${blocks || '<div class="empty"><div class="empty-title">아직 경험 카드가 없어요</div></div>'}`;
   }
 
   /* ---------- 최근 경험 카드 (최근에 고친 4장, 좁으면 옆으로 넘긴다) ---------- */

@@ -65,6 +65,7 @@
 
   s('C11', '홈: 기록이 없는 날', '#/home', '', { after: (T) => T.hover([...document.querySelectorAll('.rc-cell[data-day]:not(.is-l1):not(.is-l2):not(.is-l3):not(.is-l4)')].sort((a, b) => b.getBoundingClientRect().top - a.getBoundingClientRect().top)[0]) });
   s('C12', '홈: 잔디 맨 윗줄에 올렸을 때', '#/home', '위에 자리가 없으면 설명이 칸 아래에 보인다.', { after: (T) => T.hover([...document.querySelectorAll('.rc-cell[data-day].is-l2')].sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0]) });
+  s('C13', '없는 주소', '#/nowhere', '');
 
   /* ============================================================ */
   group('AI 채팅');
@@ -181,6 +182,7 @@
   s('F27', '직접 만들기: 값이 잘못됨', '#/vault', '종료일이 시작일보다 빠름, 팀 인원이 2명보다 적음, 링크 주소가 아님.', { run: (T) => steps(T, pickCat('사이드 프로젝트'), () => T.type('#pf-title', '할 일 앱'), () => T.type('#pf-start', '2026-06-01'), () => T.type('#pf-end', '2026-03-01'), () => T.click('[data-team=team]'), () => T.type('#pf-teamSize', '1'), () => T.type('#pf-link', '링크'), () => T.ok()) });
   s('F28', '직접 만들기: 봉사 시간이 잘못됨', '#/vault', '', { run: (T) => steps(T, pickCat('봉사 활동'), () => T.type('#pf-title', '도서관 봉사'), () => T.type('#pf-start', '2026-06-01'), () => T.type('#pf-hours', '0'), () => T.ok()) });
   s('F29', '알림: 프로젝트를 만들었어요', '#/vault', '만든 프로젝트 화면으로 간다.', { run: (T) => steps(T, pickCat('동아리'), () => T.type('#pf-title', '사진 동아리'), () => T.type('#pf-start', '2026-03-02'), () => T.click('#pf-ongoing'), () => T.ok(), () => T.wait(150)) });
+  s('F30', '쓰던 내용이 있을 때 바깥을 누름', '#/vault', '바깥을 누르거나 Esc를 눌러도 닫히지 않는다. 다른 입력 창도 같다.', { run: (T) => steps(T, manual, () => T.type('#pf-title', '모여봄 앱'), () => { document.querySelector('.modal-backdrop').dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); }) });
 
   /* ============================================================ */
   group('프로젝트');
@@ -211,7 +213,6 @@
   s('G25', '프로젝트 삭제 확인', '#/vault/p/p6', '함께 지워질 경험 카드, 보관한 카드, 대화방 수를 알려 준다.', { run: (T) => T.click('.page-head [data-act=remove]') });
   s('G26', '알림: 프로젝트를 삭제했어요', '#/vault/p/p6', '', { run: (T) => steps(T, () => T.click('.page-head [data-act=remove]'), () => T.ok(), () => T.wait(150)) });
   s('G27', '보관함에 있는 프로젝트', '#/vault/p/pa1', '보관한 프로젝트의 주소로 들어온 경우.');
-  s('G28', '알림: 프로젝트를 꺼냈어요', '#/vault/p/pa1', '', { run: (T) => T.click('[data-out]') });
   s('G29', '없는 프로젝트', '#/vault/p/none', '');
 
   s('G30', '프로젝트 삭제 확인 (카드가 없음)', '#/home', '', { as: 'new', prep: (S) => mine(S), run: (T, S) => steps(T, () => toP()(T, S), () => T.click('.page-head [data-act=remove]')) });
@@ -252,8 +253,8 @@
   s('I08', '알림: AI 문장으로 되돌렸어요', '#/card/e1', '', { prep: (S) => S.setResumeLine('e1', '쿼리 로그로 N+1을 찾아 모임 검색 응답을 1.8초에서 0.3초로 단축'), run: (T) => T.click('[data-act=reset]') });
   s('I09', '카드 메뉴', '#/card/e1', '', { run: menuIn('.cd-acts') });
   s('I10', '제목 바꾸기', '#/card/e1', '60자까지.', { run: (T) => T.click('[data-act=title]') });
-  s('I11', '제목 바꾸기: 비움', '#/card/e1', '', { run: (T) => steps(T, () => T.click('[data-act=title]'), () => T.type('#cd-title', ''), () => T.ok()) });
-  s('I12', '알림: 제목을 바꿨어요', '#/card/e1', '', { run: (T) => steps(T, () => T.click('[data-act=title]'), () => T.type('#cd-title', '모임 검색 API 빠르게 만들기'), () => T.ok()) });
+  s('I11', '제목 바꾸기: 비움', '#/card/e1', '', { run: (T) => steps(T, () => T.click('[data-act=title]'), () => T.type('#rn-v', ''), () => T.ok()) });
+  s('I12', '알림: 제목을 바꿨어요', '#/card/e1', '', { run: (T) => steps(T, () => T.click('[data-act=title]'), () => T.type('#rn-v', '모임 검색 API 빠르게 만들기'), () => T.ok()) });
   s('I13', '역량 고르기', '#/card/e1', '정해 둔 12개에서 고른다. 올리면 설명이 보인다.', { run: (T) => T.click('[data-act=keywords]') });
   s('I14', '알림: 역량을 저장했어요', '#/card/e1', '', { run: (T) => steps(T, () => T.click('[data-act=keywords]'), () => T.click('[data-kw-pick]', '학습능력'), () => T.ok()) });
   s('I15', '역량이 없는 카드', '#/card/e1', '', { prep: (S) => { S.get('e1').keywords = []; } });
@@ -264,7 +265,7 @@
   s('I20', '알림: 카드를 삭제했어요', '#/card/e17', '', { run: (T) => steps(T, () => T.click('.cd-acts [data-act=remove]'), () => T.ok(), () => T.wait(150)) });
   s('I21', '보관함에 있는 카드', '#/card/es1', '');
   s('I22', '보관한 프로젝트 안의 카드', '#/card/ea1', '');
-  s('I23', '지워진 카드', '#/card/none', '');
+  s('I23', '지워졌거나 없는 카드', '#/card/none', '');
 
   /* ============================================================ */
   group('경험 타임라인');

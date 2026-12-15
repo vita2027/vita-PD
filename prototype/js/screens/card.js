@@ -37,16 +37,7 @@
   }
   /* ---------- 제목 · 역량 ---------- */
   function titleModal(e) {
-    App.ui.modal({
-      title: '제목 바꾸기', confirmText: '저장',
-      body: `<div class="field"><label class="label" for="cd-title">경험 카드 제목</label><input class="input" id="cd-title" maxlength="60" value="${esc(e.title)}" /><p class="field-error" id="cd-title-e" role="alert" hidden></p></div>`,
-      onOpen(r) { r.querySelector('#cd-title').select(); },
-      onConfirm(r) {
-        const i = r.querySelector('#cd-title'); const v = i.value.trim();
-        if (!v) { const x = r.querySelector('#cd-title-e'); x.innerHTML = App.icon('warning', 15) + '<span>제목을 적어 주세요.</span>'; x.hidden = false; i.setAttribute('aria-invalid', 'true'); i.focus(); return false; }
-        if (S.get(e.id)) { S.edit(e.id, { title: v }); App.rerender(); App.ui.toast('제목을 바꿨어요'); } return true;
-      },
-    });
+    App.ui.renameModal({ title: '제목 바꾸기', label: '제목', value: e.title, onSave(v) { if (!S.get(e.id)) return; S.edit(e.id, { title: v }); App.rerender(); App.ui.toast('제목을 바꿨어요'); } });
   }
   function keywordModal(e) {
     const on = new Set(e.keywords);
@@ -85,7 +76,7 @@
 
   function missingHTML(id) {
     const c = S.archivedCard(id);
-    return `<div class="page"><div class="empty"><div class="empty-title">${c ? '보관함에 있는 카드예요' : '지워진 카드예요'}</div>${c ? `${S.shelf().some((x) => x.card === c) ? '' : `<p>「${esc(S.getArchived(c.projectId).project.title)}」 프로젝트와 함께 들어 있어요.</p>`}<a class="btn btn-primary" href="#/archive">보관함 보기</a>` : '<a class="btn" href="#/vault?view=cards">전체 카드 보기</a>'}</div></div>`;
+    return `<div class="page">${App.ui.missing('경험 카드', { archived: !!c, note: c && !S.shelf().some((x) => x.card === c) ? `「${S.getArchived(c.projectId).project.title}」 프로젝트와 함께 들어 있어요.` : '', href: '#/vault?view=cards', label: '경험 카드 보기' })}</div>`;
   }
 
   App.screens.card = {

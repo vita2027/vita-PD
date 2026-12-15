@@ -181,7 +181,7 @@
   }
   function renderDetail(params) {
     const a = App.store.getApp(params.id);
-    if (!a) return `<div class="page"><div class="empty"><div class="empty-title">지원 기업을 찾을 수 없어요</div><a class="btn" href="#/apply">지원 기업 보기</a></div></div>`;
+    if (!a) return `<div class="page">${App.ui.missing('지원 기업', { href: '#/apply', label: '지원 기업 보기' })}</div>`;
     const tab = normTab(params.tab);
     return `<div class="page ap-page" data-tab="${tab}"><div id="ap-head">${headHtml(a, tab)}</div><div id="ap-body">${App.applyTabs[tab].render(a)}</div></div>`;
   }
@@ -309,7 +309,7 @@
 
   /* ---------- 화면 등록 ---------- */
   App.screens.apply = {
-    title(params) { if (!params || !params.id) return '지원 기업'; const a = App.store.getApp(params.id); return a ? a.company : '찾을 수 없음'; },
+    title(params) { if (!params || !params.id) return '지원 기업'; const a = App.store.getApp(params.id); return a ? a.company : '지원 기업'; },
     crumb(params) { return params && params.id ? [{ label: '지원 기업', href: '#/apply' }] : []; },
     render(params) { return params && params.id ? renderDetail(params) : renderBoard(); },
     mount(root, params) { return params && params.id ? mountDetail(root, params) : mountBoard(root); },

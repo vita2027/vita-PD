@@ -99,7 +99,7 @@
     crumb: () => [{ label: '경험 위키', href: '#/vault' }], // 프로젝트는 제목 아래 이름이 링크다
     render(params) {
       const p = S.getProject(params.id);
-      if (!p) return `<div class="page"><div class="empty"><div class="empty-title">프로젝트를 찾을 수 없어요</div><a class="btn" href="#/vault">경험 위키로</a></div></div>`;
+      if (!p) return App.ui.missingProject(params.id);
       ensure(p); return pageHTML(p);
     },
     mount(root, params) {

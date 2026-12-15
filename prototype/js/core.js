@@ -660,7 +660,41 @@ window.App = window.App || {};
         const b = document.createElement('button'); b.type = 'button'; b.textContent = opts.action;
         b.onclick = () => { el.remove(); opts.onAction(); }; el.appendChild(b);
       }
-      root.appendChild(el); setTimeout(() => el.remove(), opts.action ? 6000 : 2600);
+      root.appendChild(el);
+      // 마우스나 초점이 올라가 있는 동안은 사라지지 않는다
+      const ms = opts.action ? 6000 : 2600; let timer = setTimeout(() => el.remove(), ms);
+      const hold = () => clearTimeout(timer); const go = () => { clearTimeout(timer); timer = setTimeout(() => el.remove(), ms); };
+      el.addEventListener('pointerenter', hold); el.addEventListener('pointerleave', go); el.addEventListener('focusin', hold); el.addEventListener('focusout', go);
+    },
+    // 받침에 맞는 조사를 붙인다: josa('결과', '을', '를') → 결과를
+    josa(w, a, b) { const c = String(w).charCodeAt(String(w).length - 1) - 0xac00; return w + (c >= 0 && c <= 11171 && c % 28 === 0 ? b : a); },
+    // 없는 것을 열었을 때의 화면. kind: '경험 카드' 처럼 부르는 이름, href·label: 갈 곳
+    missing(kind, { archived = false, note = '', href = '#/home', label = '홈으로' } = {}) {
+      return `<div class="empty"><h1 class="empty-title">${archived ? `보관함에 있는 ${this.josa(kind, '이에요', '예요')}` : `지워졌거나 없는 ${this.josa(kind, '이에요', '예요')}`}</h1>${note ? `<p>${esc(note)}</p>` : ''}${archived ? '<a class="btn btn-primary" href="#/archive">보관함 보기</a>' : `<a class="btn" href="${href}">${esc(label)}</a>`}</div>`;
+    },
+    // 입력칸 아래의 오류 글. msg 가 비면 지운다
+    fieldError(input, msg) {
+      const e = document.getElementById(input.id + '-e'); e.hidden = !msg; e.innerHTML = msg ? `${App.icon('warning', 15)}<span>${esc(msg)}</span>` : ''; input.toggleAttribute('aria-invalid', !!msg); if (msg) input.focus();
+    },
+    // 이름 하나를 바꾸는 창. onSave 는 창이 닫힌 뒤에 부른다
+    renameModal({ title, label, value, onSave }) {
+      this.modal({
+        title, confirmText: '저장', body: `<div class="field"><label class="label" for="rn-v">${esc(label)}</label><input class="input" id="rn-v" maxlength="60" value="${esc(value)}" aria-describedby="rn-v-e" /><p class="field-error" id="rn-v-e" role="alert" hidden></p></div>`,
+        onOpen(r) { r.querySelector('#rn-v').select(); },
+        onConfirm: (r) => { const i = r.querySelector('#rn-v'); const v = i.value.trim(); if (!v) { this.fieldError(i, `${this.josa(label, '을', '를')} 적어 주세요.`); return false; } setTimeout(() => onSave(v), 0); return true; },
+      });
+    },
+    // 다시 그려서 사라진 초점을 되찾는다: 그대로 있으면 그것, 메뉴 안이었으면 그 메뉴의 단추, 다시 그려졌으면 같은 단추, 없으면 화면 제목
+    focusKey(el) {
+      if (!el || el === document.body || !el.getAttribute) return null; const menu = el.closest('.menu-list'); const t = menu ? menu.parentElement.querySelector('[aria-haspopup]') : el;
+      if (t.id) return { el: t, sel: '#' + CSS.escape(t.id) };
+      const sel = t.tagName.toLowerCase() + ['data-act', 'data-do', 'data-ae', 'data-iv', 'data-id', 'data-e', 'data-key', 'data-fk', 'href', 'aria-label'].map((k) => (t.hasAttribute(k) ? `[${k}="${CSS.escape(t.getAttribute(k))}"]` : '')).join('');
+      return { el: t, sel: sel.includes('[') ? sel : '' };
+    },
+    refocus(key) {
+      const seen = (x) => x && x.isConnected && x.getClientRects().length && !x.disabled; let t = key && (seen(key.el) ? key.el : key.sel ? document.querySelector('#app ' + key.sel) : null);
+      if (!seen(t)) { t = [...document.querySelectorAll('#app h1')].find(seen); if (!t) return; t.tabIndex = -1; }
+      t.focus({ preventScroll: true });
     },
     // 지우기 전에 한 번 묻는다. 지우면 되살릴 수 없다. fn 은 창이 닫힌 뒤에 부른다
     confirmRemove({ title, body = '', onConfirm }) {
@@ -668,16 +702,18 @@ window.App = window.App || {};
     },
     // modal({ title, body(html), confirmText, cancelText, danger, size:'lg', hideCancel, hideConfirm, onConfirm(root)→false 면 닫지 않음(Promise 가능), onOpen(root), onClose })
     modal(o) {
-      const root = document.getElementById('modal-root'); const back = document.activeElement;
+      const root = document.getElementById('modal-root'); const back = this.focusKey(document.activeElement);
       root.innerHTML = `<div class="modal-backdrop"><div class="modal ${o.size === 'lg' ? 'modal-lg' : ''}" role="dialog" aria-modal="true" aria-labelledby="modal-title">
         <div class="modal-head" id="modal-title">${esc(o.title || '')}</div><div class="modal-body">${o.body || ''}</div>
         ${o.hideCancel && o.hideConfirm ? '' : `<div class="modal-foot">${o.hideCancel ? '' : `<button type="button" class="btn" data-m="cancel">${esc(o.cancelText || '취소')}</button>`}
         ${o.hideConfirm ? '' : `<button type="button" class="btn ${o.danger ? 'btn-danger' : 'btn-primary'}" data-m="ok">${esc(o.confirmText || '확인')}</button>`}</div>`}</div></div>`;
       const box = root.querySelector('.modal'); const me = root.firstElementChild;
-      const close = () => { if (root.firstElementChild !== me) return; root.innerHTML = ''; document.removeEventListener('keydown', onKey, true); if (o.onClose) o.onClose(); if (back && back.isConnected && back.focus) back.focus({ preventScroll: true }); };
+      const close = () => { if (root.firstElementChild !== me) return; root.innerHTML = ''; document.removeEventListener('keydown', onKey, true); if (o.onClose) o.onClose(); if (back) this.refocus(back); };
+      // 쓰던 내용이 있으면 바깥을 누르거나 Esc 를 눌러도 닫지 않는다
+      let wrote = false; const dismiss = () => { if (!wrote) { close(); return; } this.toast('쓰던 내용이 있어요. 닫으려면 「취소」를 눌러 주세요'); };
       const onKey = (ev) => {
         if (root.firstElementChild !== me) { document.removeEventListener('keydown', onKey, true); return; }
-        if (ev.key === 'Escape') { ev.stopPropagation(); close(); return; }
+        if (ev.key === 'Escape') { ev.stopPropagation(); dismiss(); return; }
         if (ev.key !== 'Tab') return;
         const f = [...box.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex="0"]')].filter((x) => x.offsetParent !== null); if (!f.length) return;
         const first = f[0], last = f[f.length - 1];
@@ -686,7 +722,8 @@ window.App = window.App || {};
       document.addEventListener('keydown', onKey, true);
       const cancel = root.querySelector('[data-m=cancel]'); const ok = root.querySelector('[data-m=ok]');
       if (cancel) cancel.onclick = close;
-      me.onmousedown = (ev) => { if (ev.target === me) close(); };
+      me.onmousedown = (ev) => { if (ev.target === me) { ev.preventDefault(); dismiss(); } };
+      if (cancel) box.addEventListener('input', (ev) => { const t = ev.target; if (t.matches('textarea, input:not([type=checkbox]):not([type=radio]):not([type=search])')) wrote = t.value !== t.defaultValue || wrote; });
       if (ok) ok.onclick = async () => { const r = o.onConfirm && o.onConfirm(root); if (r && r.then) { ok.disabled = true; const v = await r.catch(() => false); ok.disabled = false; if (v !== false) close(); } else if (r !== false) close(); };
       box.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !ev.isComposing && ok && ev.target.matches('input:not([type=checkbox]):not([type=radio]):not([type=search])') && !ev.target.closest('form')) { ev.preventDefault(); ok.click(); } });
       if (o.onOpen) o.onOpen(root, close);
@@ -730,6 +767,6 @@ window.App = window.App || {};
       pp.forEach((seg, i) => { if (seg.startsWith(':')) { try { params[seg.slice(1)] = decodeURIComponent(hp[i]); } catch (e) { ok = false; } } else if (seg !== hp[i]) ok = false; });
       if (ok) return { name, params: Object.assign(params, query) };
     }
-    return { name: 'home', params: query };
+    return { name: path === '#/' ? 'home' : 'notfound', params: query };
   };
 })(window.App);

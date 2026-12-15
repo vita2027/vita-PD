@@ -80,7 +80,7 @@
         if (!keepPage) st.page = 1;
         q('#vt-list').innerHTML = listHTML(st); q('#vt-count').textContent = st.view === 'cards' ? `경험 카드 ${findCards(st).length}장` : `프로젝트 ${S.projects().filter((p) => !st.cat || p.category === st.cat).length}개`;
         const qs = new URLSearchParams(st.view === 'cards' ? { view: 'cards' } : {}); ['q', 'project', 'kw', 'cat'].forEach((k) => { if (st[k]) qs.set(k, st[k]); }); if (st.page > 1) qs.set('page', st.page);
-        const s = String(qs); history.replaceState(null, '', '#/vault' + (s ? '?' + s : ''));
+        const s = String(qs); history.replaceState(history.state, '', '#/vault' + (s ? '?' + s : ''));
       };
       const off = App.ui.pillRowMount(root, (v) => { st[st.view === 'cards' ? 'kw' : 'cat'] = v; refresh(); });
       root.onclick = (ev) => {

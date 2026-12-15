@@ -95,16 +95,13 @@
         : `<div class="empty pj-empty"><div class="empty-title">아직 경험 카드가 없어요</div>${makeBtns(p, primary)}</div>`}</section>`;
   }
   const ghFirstOf = (p) => (p.repos || []).length > 0 && !S.cardsOf(p.id).length; // 주 버튼은 하나만
-  function missingHTML(id) {
-    const a = S.getArchived(id);
-    return `<div class="page"><div class="empty"><div class="empty-title">${a ? '보관함에 있는 프로젝트예요' : '프로젝트를 찾을 수 없어요'}</div>${a ? `<p>「${esc(a.project.title)}」</p><button type="button" class="btn btn-primary" data-out>꺼내기</button>` : '<a class="btn" href="#/vault">경험 위키로</a>'}</div></div>`;
-  }
+  App.ui.missingProject = (id) => `<div class="page">${App.ui.missing('프로젝트', { archived: !!S.getArchived(id), href: '#/vault', label: '경험 위키 보기' })}</div>`;
 
   App.screens.projects = {
     title: (params) => { const p = S.getProject(params.id); return p ? p.title : '프로젝트'; },
     crumb: () => [{ label: '경험 위키', href: '#/vault' }],
     render(params) {
-      const p = S.getProject(params.id); if (!p) return missingHTML(params.id);
+      const p = S.getProject(params.id); if (!p) return App.ui.missingProject(params.id);
       const ghFirst = ghFirstOf(p); return `<div class="page">${headHTML(p)}${githubHTML(p, ghFirst)}${App.daily.html(p)}${cardsHTML(p, S.cardsOf(p.id), !ghFirst)}</div>`;
     },
     mount(root, params) {
@@ -124,11 +121,10 @@
         },
       };
       root.onclick = (ev) => {
-        if (ev.target.closest('[data-out]')) { if (S.unarchive(id)) { App.rerender(); App.ui.toast('프로젝트를 꺼냈어요'); } return; }
         const b = ev.target.closest('[data-act]'); if (b && S.getProject(id)) acts[b.dataset.act](b);
       };
       const off = S.getProject(id) && App.daily.mount(root, S.getProject(id), { focus: !!params.daily });
-      if (params.daily) history.replaceState(null, '', '#/vault/p/' + encodeURIComponent(id)); // 다시 그릴 때는 자리를 옮기지 않는다
+      if (params.daily) history.replaceState(history.state, '', '#/vault/p/' + encodeURIComponent(id)); // 다시 그릴 때는 자리를 옮기지 않는다
       return () => { root.onclick = null; if (off) off(); };
     },
   };
