@@ -118,7 +118,7 @@
           const n = Number(cell.dataset.n);
           tip.textContent = `${App.ui.date(cell.dataset.day)} ${n ? `기록 ${n}개` : '기록 없음'}`; tip.hidden = false;
           const f = rc.getBoundingClientRect(); const r = cell.getBoundingClientRect();
-          tip.style.left = Math.max(0, Math.min(f.width - tip.offsetWidth, r.left - f.left + r.width / 2 - tip.offsetWidth / 2)) + 'px'; tip.style.top = (r.top - f.top - tip.offsetHeight - 6) + 'px';
+          tip.style.left = Math.max(0, Math.min(f.width - tip.offsetWidth, r.left - f.left + r.width / 2 - tip.offsetWidth / 2)) + 'px'; const up = r.top - f.top - tip.offsetHeight - 6; tip.style.top = (up < 0 ? r.bottom - f.top + 6 : up) + 'px'; // 위에 자리가 없으면 칸 아래로
         };
         rc.addEventListener('pointerover', (e) => show(e.target.closest('.rc-cell')));
         rc.addEventListener('pointerleave', () => show(null));

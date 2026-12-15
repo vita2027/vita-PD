@@ -64,6 +64,7 @@
   s('C10', '계정 메뉴', '#/home', '사이드바 아래 계정을 누르면 위로 열린다. 바깥을 누르거나 Esc를 누르면 닫힌다.', { clip: true, run: (T) => T.click('.sidebar .account') });
 
   s('C11', '홈: 기록이 없는 날', '#/home', '', { after: (T) => T.hover([...document.querySelectorAll('.rc-cell[data-day]:not(.is-l1):not(.is-l2):not(.is-l3):not(.is-l4)')].sort((a, b) => b.getBoundingClientRect().top - a.getBoundingClientRect().top)[0]) });
+  s('C12', '홈: 잔디 맨 윗줄에 올렸을 때', '#/home', '위에 자리가 없으면 설명이 칸 아래에 보인다.', { after: (T) => T.hover([...document.querySelectorAll('.rc-cell[data-day].is-l2')].sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0]) });
 
   /* ============================================================ */
   group('AI 채팅');
@@ -268,7 +269,7 @@
   s('J02', '역량으로 거르기', '#/timeline', '그 역량의 카드만 검은 알약으로 도드라지고 나머지는 옅어진다.', { grow: '[data-stage]', run: (T) => T.type('[data-kw]', '문제 해결력') });
   s('J03', '모두 접음', '#/timeline', '프로젝트마다 접을 수 있고, 접은 상태는 남는다.', { grow: '[data-stage]', run: (T) => T.click('[data-fold-all]') });
   s('J04', '접고 역량으로 거르기', '#/timeline', '접힌 프로젝트에는 그 역량의 카드 수가 함께 적힌다.', { grow: '[data-stage]', run: (T) => steps(T, () => T.click('[data-fold-all]'), () => T.type('[data-kw]', '문제 해결력')) });
-  s('J05', '카드에 올렸을 때', '#/timeline', '카드 제목, 역량, 프로젝트와 기간이 보인다. 누르면 카드로 간다.', { clip: true, prep: (S, App) => { if (!App.ui.projectPeriod) App.ui.projectPeriod = (p) => App.ui.period(p.period); }, after: (T) => T.hover('[data-tl=e1] .tl-dot') });
+  s('J05', '카드에 올렸을 때', '#/timeline', '카드 제목, 역량, 프로젝트와 기간이 보인다. 누르면 카드로 간다.', { clip: true, after: (T) => T.hover('[data-tl=e1] .tl-dot') });
   s('J06', '경험 카드가 없음', '#/timeline', '', { as: 'new' });
 
   /* ============================================================ */
