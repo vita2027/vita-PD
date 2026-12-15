@@ -46,7 +46,7 @@
   function daysOf(c) {
     const out = []; c.msgs.forEach((m) => { if (m.daily) out.push({ day: m.daily, q: m, answer: null }); else if (out.length && m.who === 'me') out[out.length - 1].answer = m; }); return out;
   }
-  const dayLabel = (day) => { const d = S.parseDay(day); const y = d.getFullYear(); return `${y === new Date().getFullYear() ? '' : `${y}년 `}${d.getMonth() + 1}월 ${d.getDate()}일`; };
+  const dayLabel = (day) => { const d = S.parseDay(day); return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`; };
   const answerHTML = (m) => `<p class="dq-a">${esc(m.text)}</p>`;
   function pastHTML(days) {
     const list = days.filter((d) => d.answer).reverse(); if (!list.length) return '';
