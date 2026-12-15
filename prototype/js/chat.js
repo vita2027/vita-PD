@@ -4,6 +4,7 @@
    회고(retrospect)는 사용자가 카드에서 직접 쓰는 칸이라 여기서 다루지 않는다. */
 (function (App) {
   const S = App.store;
+  const josa = (w, a, b) => App.ui.josa(w, a, b);
   const STAGES = ['situation', 'task', 'action', 'result'];
   const LABEL = { situation: '상황', task: '과제', action: '행동', result: '결과', title: '제목', resumeLine: '이력서 한 줄' };
   const MAX_KW = 3;
@@ -247,7 +248,6 @@
   }
 
   // ---------- 질문 ----------
-  const josa = (w, a, b) => { const c = String(w).charCodeAt(String(w).length - 1) - 0xac00; return w + (c >= 0 && c <= 11171 && c % 28 === 0 ? b : a); };
   const missingOf = (card) => STAGES.filter((f) => !card.star[f]);
   // 카드를 펼쳐 두고 새 채팅을 열 때 묻는 말 (빈칸이 없으면 묻지 않는다)
   function opening(card) {
@@ -285,7 +285,7 @@
     const title = (p.before || p.after).title;
     const names = (p.fields || []).map((f) => LABEL[f] || (f === 'keywords' ? '역량' : '')).filter(Boolean);
     const text = p.op === 'create' ? `새 경험 카드 「${title}」${josa(title, '을', '를').slice(-1)} 만들까요?`
-      : p.op === 'delete' ? `「${title}」 카드를 삭제할까요? 삭제하면 되돌릴 수 없어요.`
+      : p.op === 'delete' ? `「${title}」 카드를 삭제할까요?${S.linkCount([p.cardId]) ? ' 이 카드를 쓰고 있는 이력서와 지원 기업에서도 빠져요.' : ''} 삭제하면 되돌릴 수 없어요.`
       : `「${title}」 카드의 ${names.length ? josa(names.join('·'), '을', '를') : '내용을'} 이렇게 바꿀까요?`;
     return { who: 'ai', kind: 'confirm', card: p.op === 'create' ? null : p.cardId, text, pending: Object.assign({ status: 'wait' }, p) };
   }
@@ -331,5 +331,5 @@
     return { changed: true, msg: Object.assign({ who: 'ai' }, p.next) };
   }
 
-  App.chat = { opening, respond, decide, cardState, missingOf, githubMsg, wantsGithub, GH_TITLE, LABEL, STAGES };
+  App.chat = { undo, opening, respond, decide, cardState, missingOf, githubMsg, wantsGithub, GH_TITLE, LABEL, STAGES };
 })(window.App);

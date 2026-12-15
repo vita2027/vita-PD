@@ -17,7 +17,7 @@
   }
   // 목록과 경험 카드의 너비 (모든 계정 같은 화면 설정). dir: 오른쪽으로 끌 때 넓어지면 1, 좁아지면 -1
   const GRIP = {
-    tree: { key: 'rewrite-chat-tree-w', min: 200, max: 480, prop: '--tree-w', el: '.chat-tree', dir: 1, label: '채팅 목록 너비' },
+    tree: { key: 'rewrite-chat-tree-w', min: 200, max: 480, prop: '--tree-w', el: '.chat-tree', dir: 1, label: '대화방 목록 너비' },
     card: { key: 'rewrite-chat-card-w', min: 300, max: 640, prop: '--card-w', el: '.chat-card', dir: -1, label: '경험 카드 너비' },
   };
   const savedW = (g) => { const n = Number(localStorage.getItem(g.key)); return n >= g.min && n <= g.max ? n : 0; };
@@ -196,7 +196,9 @@
     S.updateMsg(chatId, msgId, { text, gh }); refresh(chatId);
   }
   function addGithub(chatId) {
-    const c = S.getChat(chatId); if (!c || (hasRepos(S.getProject(c.projectId)) && !App.githubLink.need(() => addGithub(chatId)))) return;
+    const c = S.getChat(chatId); if (!c) return;
+    if (c.msgs.some((m) => U().runs[m.id])) { App.ui.toast('이미 찾고 있어요'); refresh(chatId, { jump: true }); return; }
+    if ((hasRepos(S.getProject(c.projectId)) && !App.githubLink.need(() => addGithub(chatId)))) return;
     const m = S.addMsg(chatId, C.githubMsg(c.projectId)); if (m.gh.status === 'running') runGithub(chatId, m.id); else refresh(chatId, { jump: true });
   }
   // 새 채팅에서 바로 찾기. 같은 프로젝트에서 이미 찾는 중이면 그 채팅을 연다
@@ -270,7 +272,7 @@
   const ghQuick = (p, off = '') => (hasRepos(p) ? `<button type="button" class="btn btn-ghost btn-sm" data-do="find-here" ${off}>${I('github', 16)}GitHub에서 찾기</button>` : `<button type="button" class="btn btn-ghost btn-sm" data-do="connect-here" ${off}>${I('github', 16)}GitHub 연결</button>`);
   const footHTML = (chat) => composer('이야기를 이어서 적어 주세요', ghQuick(S.getProject(chat.projectId)) + permHTML());
   function headHTML(o) {
-    return `<header class="chat-head"><a class="icon-btn chat-back" href="#/chat" aria-label="채팅 목록">${I('chevron-left', 22)}</a>
+    return `<header class="chat-head"><a class="icon-btn chat-back" href="#/chat" aria-label="대화방 목록">${I('chevron-left', 22)}</a>
       <div class="chat-head-main">${o.projectId ? App.ui.projChip(o.projectId, { link: true }) : ''}<h1>${esc(o.title)}</h1></div>${o.right || ''}</header>`;
   }
   const panelBtn = () => `<button type="button" class="btn btn-sm chat-head-card" data-do="panel" aria-label="경험 카드 보기">${I('card', 16)}<span>경험 카드</span></button>`;
@@ -301,8 +303,8 @@
     return `<section class="chat-guide has-char">${App.ui.character([kw], 'chat-guide-char')}<h2>${kw ? `「${esc(kw)}」 역량이 드러난 일을 적어 주세요` : '있었던 일을 적어 주세요'}</h2>${kw ? `<p>${esc(App.keywords.get(kw).desc)}</p>` : ''}</section>`;
   }
   function emptyHTML(cur) {
-    if (cur.missing) return `${isMobile() ? headHTML({ title: 'AI 채팅' }) : ''}<div class="empty chat-empty"><div class="empty-title">보관함에 있거나 지워진 대화방이에요</div><a class="btn" href="#/archive">보관함 보기</a></div>`;
-    return S.projects().length ? '<div class="empty chat-empty"><div class="empty-title">아직 채팅이 없어요</div></div>'
+    if (cur.missing) return `${isMobile() ? headHTML({ title: 'AI 채팅' }) : ''}<div class="chat-empty">${App.ui.missing('대화방', { archived: S.archive().some((a) => a.chats.some((c) => c.id === cur.missing)), href: '#/chat', label: 'AI 채팅으로' })}</div>`;
+    return S.projects().length ? '<div class="empty chat-empty"><div class="empty-title">아직 대화방이 없어요</div><button type="button" class="btn btn-primary" data-do="new-chat">새 채팅</button></div>'
       : '<div class="empty chat-empty"><div class="empty-title">첫 프로젝트를 만들어 주세요</div></div>';
   }
 
@@ -310,7 +312,7 @@
     const room = params.room || '';
     if (room === 'new') { const card = S.get(params.card); return { isNew: true, focus: card ? card.id : null, projectId: (card && card.projectId) || params.project || '', chatId: '' }; }
     const chat = room ? S.getChat(room) : (isMobile() ? null : S.chats()[0] || null);
-    return { chat, chatId: chat ? chat.id : '', projectId: chat ? chat.projectId : '', missing: !!room && !chat };
+    return { chat, chatId: chat ? chat.id : '', projectId: chat ? chat.projectId : '', missing: room && !chat ? room : '' };
   }
 
   App.screens.chat = {
@@ -362,11 +364,13 @@
         $('[data-col]').innerHTML = bodyHTML(c);
         b.querySelectorAll('.rf-draft').forEach((d) => { if (open.includes(d.querySelector('[data-draft]').dataset.draft)) d.querySelector('details').open = true; });
         const f = $('[data-foot]'); const had = f.contains(a); f.innerHTML = footHTML(c); fillDraft(had && a.matches('[data-text]'));
-        if (key) { const el = b.querySelector(key); if (el) el.focus({ preventScroll: true }); }
+        if (a && a !== document.body && !a.isConnected && document.activeElement === document.body) { // 누른 단추가 사라졌으면 새로 온 말로
+          const el = (key && b.querySelector(key)) || $('[data-col]').lastElementChild; if (el) { if (!el.matches('a, button, input')) el.tabIndex = -1; el.focus({ preventScroll: true }); }
+        }
         if (follow) toNewest(); else { b.scrollTop = y; if (!stay && !atEnd(b) && $('[data-col]').lastElementChild.dataset.mId !== lastId) $('[data-do=jump]').hidden = false; }
         const m = c.msgs[c.msgs.length - 1]; if (m && m.who === 'ai' && m.id !== lastId && !stay) $('[data-live]').textContent = m.kind === 'github' ? ghText(m) : m.text;
       }
-      function grow(t) { t.style.height = 'auto'; t.style.height = Math.min(140, t.scrollHeight + 2) + 'px'; t.style.overflowY = t.scrollHeight > 140 ? 'auto' : 'hidden'; const s = $('.chat-send'); if (s) s.disabled = !t.value.trim(); }
+      function grow(t) { t.style.height = 'auto'; t.style.height = Math.min(140, t.scrollHeight + 2) + 'px'; t.style.overflowY = t.scrollHeight > 140 ? 'auto' : 'hidden'; const s = $('.chat-send'); if (s) { const busy = !!(cur.chatId && u.typing[cur.chatId]); s.disabled = busy || !t.value.trim(); s.setAttribute('aria-label', busy ? '답을 쓰는 중이라 기다려 주세요' : '보내기'); } }
       function fillDraft(focus) { const t = $('[data-text]'); if (!t) return; t.value = u.drafts[draftKey] || ''; grow(t); if (focus) t.focus({ preventScroll: true }); }
       function submit(text) {
         text = String(text || '').trim(); if (!text || (cur.chatId && u.typing[cur.chatId])) return;
@@ -388,10 +392,10 @@
       }
       // 제안을 허용하거나 거절한다. 허용하면 바뀐 칸을 오른쪽 카드에서 보여 준다
       function decideNow(id, yes) {
-        const r = C.decide(cur.chatId, id, yes); if (!r) { draw({ stay: true }); return; }
+        const r = C.decide(cur.chatId, id, yes); if (!r) { draw({ stay: true }); return null; }
         const c = chatNow(); if (r.changed && c.last) { u.fresh[cur.chatId] = c.last.rev; delete u.made[cur.chatId]; }
         S.addMsg(cur.chatId, r.msg);
-        draw({ jump: true }); drawTree();
+        draw({ jump: true }); drawTree(); return r;
       }
       const startNew = (pid) => App.startChat({ projectId: pid || '', keyword: cur.isNew ? params.kw || '' : '', text: cur.isNew ? params.text || '' : '', github: cur.isNew && !!params.github });
 
@@ -404,11 +408,7 @@
         more: (id) => { u.more[id] = true; drawTree(); },
         rename: (id) => {
           const c = S.getChat(id); if (!c) return;
-          App.ui.modal({
-            title: '이름 바꾸기', confirmText: '저장', body: `<div class="field"><label class="label" for="chat-name">대화방 이름</label><input class="input" id="chat-name" maxlength="60" value="${esc(c.title)}" /></div>`,
-            onOpen(r) { r.querySelector('#chat-name').select(); },
-            onConfirm(r) { const v = r.querySelector('#chat-name').value.trim(); if (!v) return false; S.rename(id, v); rerender(); setTimeout(() => { const l = document.querySelector(`.chat-row-link[href="#/chat/${id}"]`); if (l) l.focus({ preventScroll: true }); }, 0); return true; },
-          });
+          App.ui.renameModal({ title: '이름 바꾸기', label: '대화방 이름', value: c.title, onSave(v) { if (!S.getChat(id)) return; S.rename(id, v); rerender(); App.ui.toast('이름을 바꿨어요'); } });
         },
         'del-chat': (id) => {
           const c = S.getChat(id); if (!c) return;
@@ -424,13 +424,11 @@
         // 카드
         panel: () => { const on = root.querySelector('.chat-app').classList.toggle('is-card-open'); u.panel = on; const b = $(on ? '.chat-card-x' : '.chat-head-card'); if (b) b.focus(); },
         revert: () => {
-          const r = S.revert(cur.chatId); if (!r) return; delete u.fresh[cur.chatId];
-          if (r.removed) { S.setFocus(cur.chatId, null); S.addMsg(cur.chatId, { who: 'ai', text: `방금 만든 「${r.removed.title}」 카드를 지웠어요.` }); draw({ jump: true }); drawTree(); return; }
-          S.addMsg(cur.chatId, { who: 'ai', text: `「${r.card.title}」 카드에 방금 담은 내용을 되돌렸어요.` }); draw({ jump: true }); drawTree();
+          delete u.fresh[cur.chatId]; S.addMsg(cur.chatId, C.undo(chatNow())); draw({ jump: true }); drawTree();
         },
         // 허락 받기
         'cf-ok': (id) => decideNow(id, true),
-        'cf-all': (id) => { S.setCardPerm('auto'); decideNow(id, true); App.ui.toast('이제 묻지 않고 바로 카드에 반영할게요'); },
+        'cf-all': (id) => { const r = decideNow(id, true); if (!r || !r.changed) return; S.setCardPerm('auto'); draw({ stay: true }); App.ui.toast('이제 묻지 않고 바로 카드에 반영할게요'); },
         'cf-no': (id) => decideNow(id, false),
         // 오른쪽에서 카드 펼치기 (id 가 비면 모든 카드)
         see: (id, b) => {
