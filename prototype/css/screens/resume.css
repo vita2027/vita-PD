@@ -80,6 +80,7 @@
 .rs-edit .textarea { min-height: 64px; margin-top: 4px; font-size: var(--fs-sm); resize: none; overflow: hidden; }
 .rs-edit-foot { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .rs-edit-foot .field-hint { flex: 1 1 100%; margin: 0; }
+.rs-count { margin-right: auto; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
 
 /* 모달 */
 .modal .choice-sub.meta { display: flex; }

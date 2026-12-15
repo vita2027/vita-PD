@@ -71,7 +71,8 @@ window.App = window.App || {};
   function EMPTY_RESUME() { return { profile: { name: '', headline: '', email: '', phone: '', github: '', blog: '', intro: '' }, skills: [], entries: [], versions: [] }; }
   function persist() { const me = App.auth.current(); if (!me || me.id !== owner) return; try { localStorage.setItem(dataKey(me.id), JSON.stringify(state)); } catch (e) { /* ignore */ } }
   let dryRun = false; // S.dry() 안: 바꾼 것을 저장하지도 알리지도 않는다
-  function emit() { if (dryRun) return; persist(); }
+  let writes = 0; // 저장한 횟수. 화면을 떠나며 저장했는지 안다 (app.js render)
+  function emit() { writes += 1; if (dryRun) return; persist(); }
   // 날짜는 로컬 기준
   const pad2 = (n) => String(n).padStart(2, '0');
   const fmtDay = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
@@ -89,6 +90,7 @@ window.App = window.App || {};
 
   App.store = {
     get state() { return state; },
+    get writes() { return writes; },
     projectName(p) { return (p && p.title) || ''; },
     // 로컬 날짜 도우미
     localDay, fmtDay, parseDay,

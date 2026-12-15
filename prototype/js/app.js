@@ -64,7 +64,12 @@
     if (move === true) { spots[spot] = window.scrollY; spot = (history.state || {}).spot || ''; }
     const top = move !== true ? window.scrollY : spots[spot] || 0;
     if (!spot || !(history.state || {}).spot) { spot = String(++seq); history.replaceState({ spot }, ''); }
-    if (cleanup) { try { cleanup(); } catch (e) { console.error(e); } cleanup = null; }
+    if (cleanup) {
+      const n = App.store.writes; const seen = document.querySelector('.toast');
+      try { cleanup(); } catch (e) { console.error(e); } cleanup = null;
+      // 저장을 누르지 않고 떠나서 대신 저장했으면 알린다. 화면이 따로 알렸거나 되돌리기 알림이 떠 있으면 덮지 않는다
+      const t = document.querySelector('.toast'); if (move === true && App.store.writes !== n && t === seen && !(t && t.querySelector('button'))) App.ui.toast('저장했어요');
+    }
     const moved = App.legacyHash(location.hash); if (moved) { location.replace(moved); return; }
     const { name, params } = App.matchRoute(location.hash);
     const go = guard(name); if (go) { location.replace(go); return; }
