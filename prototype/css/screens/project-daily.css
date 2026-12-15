@@ -2,7 +2,7 @@
 .dq .section-title { display: flex; align-items: center; gap: 12px; }
 .dq-done { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-sm); font-weight: 500; color: var(--text-2); }
 .dq-card { display: flex; flex-direction: column; gap: 20px; padding: 24px; border: 1px solid var(--surface-3); border-radius: var(--radius-lg); background: var(--primary-soft); }
-.dq-q { max-width: 64ch; font-size: var(--fs-lg); font-weight: 600; line-height: 1.5; color: var(--heading); overflow-wrap: anywhere; }
+.dq-q { font-size: var(--fs-lg); font-weight: 600; line-height: 1.5; color: var(--heading); overflow-wrap: anywhere; }
 .dq-talk { display: flex; flex-direction: column; gap: 16px; }
 .dq-card .chat-t, .dq-card .chat-typing { background: var(--surface); }
 .dq-form { position: relative; }
