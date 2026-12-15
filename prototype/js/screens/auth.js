@@ -18,7 +18,7 @@
       <p class="field-hint" id="au-${k}-msg">${pw && signup ? `${PW}자 이상` : ''}</p></div>`;
   }
 
-  /* ---------- 왼쪽: 말한 문장이 이력서 문장으로 바뀌며 한 장이 채워진다 (한 번만) ---------- */
+  /* ---------- 왼쪽: 경험 카드처럼 꾸민 소개 아래에서, 말한 문장이 이력서 문장으로 바뀌며 한 장이 채워진다 (한 번만) ---------- */
   const SCENES = [
     { p: '모여봄', when: '2026.09부터', say: '검색 API가 느려서 고쳤어요', line: 'N+1 쿼리를 찾아 평균 응답 시간을 [1.8초에서 0.3초로] 단축' },
     { p: '알고리즘 스터디', when: '2025.03 ~ 2025.12', say: '자꾸 그만두는 사람이 생겼어요', line: '난이도를 3단계로 나눠 10개월간 [평균 참여율 85%] 유지' },
@@ -74,11 +74,11 @@
       render() {
         const brand = '<div class="brand"><span class="brand-mark">R</span><span class="brand-name">Rewrite</span></div>';
         return `<div class="auth"><section class="auth-brand">${brand}
-            <div class="au-pitch"><h2>편하게 말한 경험이<br>이력서 한 줄이 돼요</h2>
-              <p>AI와 이야기하거나 GitHub를 연결하면 경험 카드로 정리하고, 이력서와 자소서까지 이어 써요.</p></div>
+            <div class="au-pitch"><div><h2>편하게 말한 경험이<br>이력서 한 줄이 돼요</h2>
+              <p>AI와 이야기하거나 GitHub를 연결하면 경험 카드로 정리하고, 이력서와 자소서까지 이어 써요.</p></div>${App.ui.character([], 'au-char')}</div>
             ${paperHTML()}
             <button type="button" class="btn btn-sm au-replay" data-replay></button></section>
-          <form class="auth-form" novalidate data-au-form>${brand}<h1>${v.h}</h1>
+          <form class="auth-form" novalidate data-au-form>${brand}${App.ui.character([], 'au-char-sm')}<h1>${v.h}</h1>
             ${v.fields.map((k) => fieldHTML(k, signup)).join('')}
             <button class="btn btn-primary btn-lg btn-block" type="submit">${v.cta}</button>
             <button type="button" class="btn btn-lg btn-block au-demo" data-demo>예시 계정으로 둘러보기</button>

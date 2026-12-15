@@ -1,5 +1,5 @@
 /* ===== 프로젝트 (.pj-*) · GitHub로 카드 만들기 (.pg-*) ===== */
-.page-head.pj-head, .page-head.cd-head { flex-wrap: nowrap; }
+.page-head.pj-head { flex-wrap: nowrap; }
 .pj-head > div:first-child { flex: 1; min-width: 0; }
 .pj-meta { margin-top: 8px; }
 

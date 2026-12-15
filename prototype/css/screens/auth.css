@@ -6,25 +6,30 @@
 .auth-form .au-demo { margin-top: 8px; }
 .au-note { display: block; margin-top: 24px; }
 
-/* ===== 왼쪽: 연한 주황 바탕 위의 이력서 한 장 =====
+/* ===== 왼쪽: 화면만 한 경험 카드. 하늘색 바깥 면 + 검은 면(소개와 캐릭터) + 이력서 한 장 =====
    말한 문장(.au-say) → 주황 취소선 → 이력서 문장(.au-line) → 핵심 구절 강조. 단계는 .au-slot 의 is-* 로 */
 .auth { height: 100vh; height: 100dvh; min-height: 560px; }
 .auth-brand, .auth-form { min-height: 0; }
 .auth-form { overflow-y: auto; }
-.au-pitch { flex: none; margin: clamp(24px, 6vh, 72px) 0 clamp(24px, 5vh, 48px); }
-.au-pitch h2 { font-size: 34px; line-height: 1.35; letter-spacing: -0.03em; text-wrap: balance; }
-.au-pitch p { max-width: 44ch; margin-top: 12px; color: var(--text-2); }
-.au-replay { position: absolute; right: 24px; top: 24px; border-color: var(--primary-tint); background: var(--surface); color: var(--text-2); font-weight: 500; }
-.au-replay:hover, .au-replay:active { border-color: var(--primary-strong); background: var(--surface); color: var(--primary-ink); }
-.auth-brand :focus-visible { outline-color: var(--primary-ink); } /* 연한 주황 바탕에서도 또렷하게 */
+.auth-brand { align-items: center; background: var(--card-linear); }
+.au-pitch, .au-paper { width: 100%; max-width: clamp(560px, 40vw, 720px); }
+.auth-brand > .brand { width: 100%; max-width: clamp(560px, 40vw, 720px); align-self: center; }
+.au-pitch { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: clamp(12px, 3vh, 36px) 0 24px; padding: clamp(24px, 4vh, 40px) 28px clamp(24px, 4vh, 40px) 40px; border-radius: var(--radius-lg); background: var(--ink); color: var(--on-ink); }
+.au-pitch > div { min-width: 0; }
+.au-pitch h2 { color: inherit; font-size: 30px; line-height: 1.35; letter-spacing: -0.03em; }
+.au-pitch p { max-width: 36ch; margin-top: 12px; font-size: var(--fs-sm); opacity: .8; }
+.au-char { flex: none; width: 188px; height: 170px; object-fit: contain; }
+.au-char-sm { display: none; }
+.au-replay { position: absolute; right: 24px; top: 24px; }
+.auth-form .input { min-height: 48px; }
 
-.au-paper { flex: 1 0 auto; width: 100%; max-width: clamp(560px, 40vw, 720px); padding: 36px 40px 60px; border: 1px solid var(--primary-tint); border-bottom: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; background: var(--surface); color: var(--text); box-shadow: var(--shadow); animation: au-rise .7s cubic-bezier(.2, .8, .2, 1) both; }
+.au-paper { flex: 1 0 auto; padding: 32px 40px 60px; border: 1px solid var(--surface-3); border-bottom: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; background: var(--surface); color: var(--text); box-shadow: var(--shadow); animation: au-rise .7s cubic-bezier(.2, .8, .2, 1) both; }
 @keyframes au-rise { from { transform: translateY(64px); opacity: 0; } }
 .au-p-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding-bottom: 18px; border-bottom: 1px solid var(--border); }
 .au-p-head strong { display: block; font-size: 24px; line-height: 1.3; letter-spacing: -0.03em; }
 .au-p-head span { font-size: var(--fs-sm); color: var(--text-2); }
 .au-p-head .au-bars { width: 120px; margin: 0 0 4px; align-items: flex-end; }
-.au-p-title { width: fit-content; margin: 20px 0 12px; padding: 2px 12px; border-radius: var(--radius-pill); background: var(--primary-soft); font-size: var(--fs-xs); font-weight: 700; line-height: 1.8; color: var(--primary-ink); }
+.au-p-title { width: fit-content; margin: 20px 0 12px; padding: 4px 10px; border-radius: var(--radius-pill); background: var(--category); font-size: var(--fs-xs); font-weight: 500; line-height: 1.2; color: var(--on-primary); }
 .au-bars { display: flex; flex-direction: column; gap: 9px; }
 .au-bars i { height: 8px; border-radius: var(--radius-pill); background: var(--surface-3); }
 
@@ -49,13 +54,19 @@
 .au-w { display: inline-block; opacity: 0; transform: translateY(5px); transition: opacity .28s, transform .28s; transition-delay: calc(var(--i) * 55ms); }
 .is-line .au-w { opacity: 1; transform: none; }
 /* 핵심 구절: 둥근 연한 주황 면이 은은하게 켜진다 (styles.css 의 mark 모양) */
-.au-mark { background: transparent; font-weight: 700; transition: background-color .5s ease-out, color .5s ease-out; }
-.is-marked .au-mark { background: var(--primary-tint); color: var(--primary-deep); }
+.au-mark { background: transparent; font-weight: 700; transition: background-color .5s ease-out; }
+.is-marked .au-mark { background: var(--primary-tint); }
 .au-paper.is-reset, .au-paper.is-reset * { transition: none !important; }
 
 @media (max-width: 1100px) {
   .auth-brand { padding-left: 32px; padding-right: 32px; }
-  .au-pitch h2 { font-size: 28px; }
+  .au-pitch { padding-left: 28px; padding-right: 16px; }
+  .au-pitch h2 { font-size: 26px; }
+  .au-char { width: 132px; height: 120px; }
   .au-paper { padding: 28px 28px 48px; }
 }
-@media (max-width: 900px) { .auth { height: auto; } .auth-form { overflow: visible; } }
+@media (max-width: 900px) {
+  .auth { height: auto; }
+  .auth-form { overflow: visible; }
+  .au-char-sm { display: block; width: 104px; height: 94px; margin: 0 0 12px -6px; object-fit: contain; }
+}

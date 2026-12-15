@@ -13,6 +13,7 @@
       title: '프로젝트 수정', confirmText: '저장',
       body: `<div class="pj-form">
         <div class="field"><label class="label" for="pj-title">프로젝트 이름</label><input class="input" id="pj-title" maxlength="40" value="${esc(p.title)}" /><p class="field-error" id="pj-title-e" role="alert" hidden></p></div>
+        <div class="field"><label class="label" for="pj-cat">카테고리</label><select class="select" id="pj-cat">${App.categories.map((c) => `<option${c === p.category ? ' selected' : ''}>${c}</option>`).join('')}</select></div>
         <div class="field"><label class="label" for="pj-role">맡은 역할</label><input class="input" id="pj-role" maxlength="40" value="${esc(p.role)}" /></div>
         <div class="field"><label class="label" for="pj-status">상태</label><select class="select" id="pj-status">${opt('ongoing', '진행중')}${opt('done', '완료')}</select></div>
         <div class="pj-months">
@@ -34,7 +35,7 @@
         if (end && !start) return fail('시작한 달을 골라 주세요.', 'pj-start');
         if (end && end < start) return fail('끝난 달이 시작한 달보다 빨라요.', 'pj-end');
         if (status === 'done' && start && !end) return fail('끝난 달을 골라 주세요.', 'pj-end');
-        const saved = S.updateProject(p.id, { title, role, status, period: { start, end } });
+        const saved = S.updateProject(p.id, { title, category: val('pj-cat'), role, status, period: { start, end } });
         if (done) setTimeout(() => done(saved), 0);
         return true;
       },
@@ -56,12 +57,13 @@
       onConfirm() { const t = S.removeProject(p.id); App.navigate('#/vault'); App.ui.trashed(t); },
     });
   }
+  App.ui.removeProject = remove; // 경험 위키의 폴더 메뉴에서도 쓴다
 
   /* ---------- 머리 ---------- */
   function headHTML(p) {
     const period = App.ui.projectPeriod(p);
     return `<header class="page-head pj-head"><div><h1>${esc(p.title)}</h1>
-        <div class="meta pj-meta">${App.ui.statusTag(p.status)}${period ? `<span>${App.icon('calendar', 15)}${esc(period)}</span>` : ''}${p.role ? `<span>${esc(p.role)}</span>` : ''}</div>
+        <div class="meta pj-meta"><span class="tag tag-cat">${esc(p.category || '기타')}</span>${App.ui.statusTag(p.status)}${period ? `<span>${App.icon('calendar', 15)}${esc(period)}</span>` : ''}${p.role ? `<span>${esc(p.role)}</span>` : ''}</div>
         ${p.summary ? `<p>${esc(p.summary)}</p>` : ''}</div>
       <div class="page-head-actions">${p.status === 'done' ? `<button type="button" class="btn btn-ghost" data-act="reopen">${App.icon('restore', 16)}다시 진행하기</button>` : `<button type="button" class="btn" data-act="done">${App.icon('check', 16)}프로젝트 완료</button>`}
         <div class="menu"><button type="button" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-label="프로젝트 메뉴">${App.icon('more')}</button>
@@ -107,7 +109,7 @@
   function cardsHTML(p, cards, primary) {
     const linked = (p.repos || []).length;
     return `<section class="section"><div class="pj-sec-head"><h2 class="section-title">경험 카드 ${cards.length ? `<span class="count">${cards.length}</span>` : ''}</h2>${cards.length ? makeBtns(p, primary) : ''}</div>
-      ${cards.length ? `<div class="grid">${cards.map((e) => App.ui.expCard(e)).join('')}</div>`
+      ${cards.length ? `<div class="exp-grid">${cards.map((e) => App.ui.expCard(e)).join('')}</div>`
         : `<div class="empty pj-empty"><div class="empty-title">아직 경험 카드가 없어요</div><p>${linked ? '연결한 GitHub에서 여러 장을 한 번에 만들거나, AI와 이야기하며 한 장씩 만들 수 있어요.' : 'AI와 이야기하면 첫 카드가 만들어져요. GitHub를 연결하면 여러 장을 한 번에 만들 수도 있어요.'} AI 없이 직접 써도 돼요.</p>${makeBtns(p, primary)}</div>`}</section>`;
   }
   function missingHTML(id) {

@@ -18,7 +18,7 @@
   const alone = (t) => (t.type === 'project' ? S.trash().filter((x) => x.type !== 'project' && x.projectId === t.projectId).length : 0);
   function rowHTML(t) {
     const [label, icon] = TYPE[t.type]; const left = S.daysLeft(t); const pn = projectName(t);
-    return `<li class="list-row tr-row" data-id="${esc(t.id)}">${App.icon(icon)}
+    return `<li class="list-row tr-row" data-type="${t.type}" data-id="${esc(t.id)}">${App.icon(icon)}
       <div class="list-row-main"><div class="list-row-title">${esc(t.title)}</div>
         <div class="list-row-sub tr-sub"><span>${label}</span>${pn ? `<span class="proj-chip">${App.icon('folder', 14)}<span>${esc(pn)}</span></span>` : ''}${inside(t) ? `<span>${esc(inside(t))} 포함</span>` : ''}<span>${left}일 뒤 삭제</span></div></div>
       <div class="list-row-actions"><button type="button" class="btn btn-sm" data-act="restore" aria-label="${esc(t.title)} 복원">복원</button><button type="button" class="btn btn-sm btn-ghost btn-danger" data-act="purge" aria-label="${esc(t.title)} 완전 삭제">완전 삭제</button></div></li>`;
@@ -27,7 +27,7 @@
     title: '휴지통',
     render() {
       const list = S.trash();
-      return `<div class="page page-narrow"><header class="page-head"><div><h1>휴지통</h1>${list.length ? `<p>${S.TRASH_DAYS}일이 지나면 완전히 삭제돼요.</p>` : ''}</div>${list.length ? '<div class="page-head-actions"><button type="button" class="btn btn-danger" data-act="empty">휴지통 비우기</button></div>' : ''}</header>
+      return `<div class="page page-narrow tr-page"><header class="page-head"><div><h1>휴지통</h1>${list.length ? `<p>${S.TRASH_DAYS}일이 지나면 완전히 삭제돼요.</p>` : ''}</div>${list.length ? '<div class="page-head-actions"><button type="button" class="btn btn-danger" data-act="empty">휴지통 비우기</button></div>' : ''}</header>
         ${list.length ? `<ul class="list tr-list">${list.map(rowHTML).join('')}</ul>` : `<div class="empty"><div class="empty-title">휴지통이 비어 있어요</div><p>버린 항목은 ${S.TRASH_DAYS}일 동안 여기에 있어요.</p></div>`}</div>`;
     },
     mount(root) {

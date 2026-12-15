@@ -98,7 +98,7 @@
       </div>`;
     const close = App.ui.modal({
       title: '새 프로젝트', confirmText: '프로젝트 만들기', size: 'lg',
-      body: `<div class="seg rf-seg" role="group" aria-label="만드는 방법"><button type="button" class="seg-btn is-on" data-mode="github" aria-pressed="true">${App.icon('github', 16)}GitHub에서 가져오기</button><button type="button" class="seg-btn" data-mode="manual" aria-pressed="false">직접 만들기</button></div><div data-rf-pane class="rf-pane"></div>`,
+      body: `<div class="seg rf-seg" role="group" aria-label="만드는 방법"><button type="button" class="seg-btn is-on" data-mode="github" aria-pressed="true">${App.icon('github', 16)}GitHub에서 가져오기</button><button type="button" class="seg-btn" data-mode="manual" aria-pressed="false">직접 만들기</button></div><div class="field rf-cat"><label class="label" for="rf-cat">카테고리</label><select class="select" id="rf-cat">${App.categories.map((c) => `<option${c === (opts.category || '사이드 프로젝트') ? ' selected' : ''}>${c}</option>`).join('')}</select></div><div data-rf-pane class="rf-pane"></div>`,
       onOpen(root) {
         const pane = root.querySelector('[data-rf-pane]'); const ok = root.querySelector('[data-m=ok]');
         const draw = () => {
@@ -111,9 +111,9 @@
         draw();
       },
       onConfirm(root) {
-        let p = null;
-        if (mode === 'github') { if (!repo) return false; p = S.createProjectFromRepo(repo); }
-        else { const title = root.querySelector('#rf-title').value.trim(); if (!title) return false; p = S.createProject({ title, role: root.querySelector('#rf-role').value.trim() }); }
+        let p = null; const category = root.querySelector('#rf-cat').value;
+        if (mode === 'github') { if (!repo) return false; p = S.createProjectFromRepo(repo); S.updateProject(p.id, { category }); }
+        else { const title = root.querySelector('#rf-title').value.trim(); if (!title) return false; p = S.createProject({ title, category, role: root.querySelector('#rf-role').value.trim() }); }
         App.ui.toast(`「${p.title}」 프로젝트를 만들었어요`);
         if (done) setTimeout(() => { const made = S.getProject(p.id); if (made) done(made); }, 0);
         return true;
@@ -169,7 +169,7 @@
       const ev = App.ui.evidence(d.evidence); const on = picked.has(d.key);
       return `<div class="rf-draft"><label class="choice ${on ? 'is-on' : ''}"><input type="checkbox" data-draft="${esc(d.key)}" ${on ? 'checked' : ''} ${opts.disabled ? 'disabled' : ''} />
           <span class="choice-main"><span class="choice-title">${esc(d.title)}</span><span class="choice-sub">${esc(App.ai.resumeLine(d))}</span>
-            <span class="rf-draft-kws">${d.keywords.map((k) => App.ui.keywordChip(k)).join('')}${d.trashed ? '<span class="tag">휴지통에 있는 카드</span>' : ''}</span></span></label>
+            <span class="rf-draft-kws">${d.keywords.map((k) => `<span class="exp-kw" data-kw="${esc(k)}"># ${esc(k)}</span>`).join('')}${d.trashed ? '<span class="tag">휴지통에 있는 카드</span>' : ''}</span></span></label>
         <details class="rf-draft-more"><summary>${App.icon('chevron-right', 16)}자세히 보기${ev ? `<span class="meta">${ev.counts}</span>` : ''}</summary>
           <dl class="rf-star">${STAR.map(([k, l]) => `<div><dt>${l}</dt><dd>${d.star[k] ? esc(d.star[k]) : '<span class="subtle">비어 있어요. AI 채팅에서 채울 수 있어요.</span>'}</dd></div>`).join('')}</dl>
           ${ev ? `<div class="cd-ev-body rf-ev">${ev.body}</div>` : ''}</details></div>`;

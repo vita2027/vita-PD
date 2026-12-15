@@ -1,5 +1,5 @@
 /* 경험 카드 — #/card/:id
-   머리 → 이력서 한 줄 → STAR → 회고 → 쓰인 곳 · 근거. 제목·역량·STAR·이력서 한 줄·회고 모두 여기서 직접 고칠 수 있고, AI 채팅에서 말로 채울 수도 있다 (이 카드를 펼쳐 둔 새 채팅) */
+   머리(목록의 경험 카드를 옆으로 넓힌 모양) → 이력서 한 줄 → STAR → 회고 → 쓰인 곳 · 근거. 제목·역량·STAR·이력서 한 줄·회고 모두 여기서 직접 고칠 수 있고, AI 채팅에서 말로 채울 수도 있다 (이 카드를 펼쳐 둔 새 채팅) */
 (function (App) {
   const esc = (s) => App.ui.esc(s); const S = App.store;
   const STAR = [['situation', '상황'], ['task', '과제'], ['action', '행동'], ['result', '결과']];
@@ -7,19 +7,20 @@
   const one = (t) => String(t || '').trim().replace(/\s+/g, ' ');
 
   function headHTML(e) {
-    return `<header class="page-head cd-head"><div>
-        <div class="cd-proj">${App.ui.projChip(e.projectId, { link: true })}</div>
-        <h1>${esc(e.title)}</h1>
-        <div class="meta cd-meta">${e.period && e.period.start ? `<span>${App.icon('calendar', 15)}${esc(App.ui.projectPeriod({ period: e.period, status: 'ongoing' }))}</span>` : ''}${e.role ? `<span>${esc(e.role)}</span>` : ''}${e.source === 'github' ? `<span>${App.icon('github', 15)}GitHub</span>` : ''}${e.source === 'manual' ? `<span>${App.icon('edit', 15)}직접 만든 카드</span>` : ''}</div>
-        <div class="cd-kws">${e.keywords.map((k) => App.ui.keywordChip(k)).join('')}<button type="button" class="link cd-kw-edit" data-act="keywords">${e.keywords.length ? '역량 바꾸기' : '역량 고르기'}</button></div></div>
-      <div class="page-head-actions"><button type="button" class="btn btn-primary cd-fix" ${chatAttrs(e)}>${App.icon('chat', 16)}AI 채팅으로 채우기</button>
-        <div class="menu"><button type="button" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-label="경험 카드 메뉴">${App.icon('more')}</button>
-          <div class="menu-list"><button type="button" data-act="title">${App.icon('edit', 16)}제목 바꾸기</button><hr><button type="button" class="is-danger" data-act="remove">${App.icon('trash', 16)}휴지통으로 옮기기</button></div></div></div>
+    const meta = `<div class="meta cd-meta">${App.ui.projChip(e.projectId, { link: true })}${e.period && e.period.start ? `<span>${App.icon('calendar', 15)}${esc(App.ui.projectPeriod({ period: e.period, status: 'ongoing' }))}</span>` : ''}${e.role ? `<span>${esc(e.role)}</span>` : ''}${e.source === 'github' ? `<span>${App.icon('github', 15)}GitHub</span>` : ''}${e.source === 'manual' ? `<span>${App.icon('edit', 15)}직접 만든 카드</span>` : ''}</div>`;
+    return `<header class="cd-hero">
+      <div class="cd-face"><h1>${esc(e.title)}</h1>
+        <div class="cd-kws">${e.keywords.map((k) => `<span class="exp-kw"># ${esc(k)}</span>`).join('')}<button type="button" class="cd-kw-edit" data-act="keywords">${e.keywords.length ? '역량 바꾸기' : '역량 고르기'}</button></div>
+        ${App.ui.character(e.keywords, 'cd-char')}</div>
+      <div class="cd-under">${meta}
+        <div class="cd-acts"><button type="button" class="btn btn-primary cd-fix" ${chatAttrs(e)}>${App.icon('chat', 16)}AI 채팅으로 채우기</button>
+          <div class="menu"><button type="button" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-label="경험 카드 메뉴">${App.icon('more')}</button>
+            <div class="menu-list"><button type="button" data-act="title">${App.icon('edit', 16)}제목 바꾸기</button><hr><button type="button" class="is-danger" data-act="remove">${App.icon('trash', 16)}휴지통으로 옮기기</button></div></div></div></div>
     </header>`;
   }
 
   function lineHTML(e) {
-    return `<section class="panel cd-line" data-wr>
+    return `<section class="section cd-line" data-wr>
       <div class="cd-line-top"><label for="cd-line">이력서 한 줄</label><span class="subtle cd-count"><span data-count>${one(e.resumeLine).length}</span>자</span></div>
       <textarea class="textarea" id="cd-line" data-one rows="1" maxlength="200" aria-describedby="cd-line-h" placeholder="이 경험을 이력서에 적을 한 문장">${esc(e.resumeLine || '')}</textarea>
       ${App.ui.wrFoot(`<p class="subtle" id="cd-line-h">마스터 이력서에 이 문장이 그대로 들어가요.</p><button type="button" class="btn btn-ghost btn-sm" data-act="reset" ${e.resumeLineEdited && e.source !== 'manual' ? '' : 'hidden'}>${App.icon('restore', 15)}AI 문장으로 되돌리기</button>`)}
@@ -75,7 +76,7 @@
       (a.essays || []).filter((q) => (q.expIds || []).includes(e.id)).forEach((q) => add('building', `#/apply/${encodeURIComponent(a.id)}/essay`, `${a.company} 자소서`, q.text));
       (a.interview || []).filter((q) => q.expId === e.id).forEach((q) => add('building', `#/apply/${encodeURIComponent(a.id)}/interview`, `${a.company} 면접`, q.text));
     });
-    return rows.length ? `<section class="section"><h2 class="section-title">쓰인 곳</h2><div class="list cd-used">${rows.join('')}</div></section>` : '';
+    return rows.length ? `<section class="section"><h2 class="section-title">쓰인 곳</h2><div class="card cd-used">${rows.join('')}</div></section>` : '';
   }
 
   /* ---------- 근거 ---------- */

@@ -78,7 +78,7 @@
   }
   function headHTML(p) {
     const run = runOf(p.id); const r = run && run.res;
-    return `<header class="page-head pj-head"><div><h1>GitHub로 경험 카드 만들기</h1>
+    return `<header class="page-head pj-head pg-head"><div><h1>GitHub로 경험 카드 만들기</h1>
       <div class="meta pj-meta">${App.ui.projChip(p.id, { link: true })}${r && (r.commits || r.prs) ? `<span>${[[r.commits, '커밋'], [r.prs, 'PR']].filter(([n]) => n).map(([n, l]) => `${l} ${n}개`).join(', ')}를 읽었어요</span>` : ''}${r && r.sample ? '<span class="tag">예시</span>' : ''}</div></div>
       ${r && !r.errors.length ? `<div class="page-head-actions"><button type="button" class="icon-btn" data-act="again" aria-label="다시 분석하기" title="다시 분석하기">${App.icon('refresh')}</button></div>` : ''}</header>`;
   }

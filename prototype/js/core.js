@@ -18,6 +18,8 @@ window.App = window.App || {};
     if (!s && me.demo) { const d = clone(window.SEED); s = { user: Object.assign(d.user, { email: me.email }), projects: d.projects, experiences: d.experiences, chats: d.chats, github: d.github || null, applications: d.applications, resume: d.resume || EMPTY_RESUME(), trash: d.trash || [] }; }
     if (!s) s = blank(me);
     if (me.demo) addLaterSeed(s);
+    // 유형이 없던 때 저장한 프로젝트: 예시는 시드의 유형으로, 나머지는 기타
+    s.projects.forEach((p) => { if (!p.category) p.category = ((me.demo && window.SEED.projects.find((x) => x.id === p.id)) || {}).category || '기타'; });
     s.trash = (s.trash || []).filter((t) => daysLeft(t) > 0); // 기간이 지난 휴지통 항목은 지운다
     return s;
   }
@@ -153,7 +155,7 @@ window.App = window.App || {};
     getProject(id) { return state.projects.find((p) => p.id === id) || null; },
     createProject(partial = {}) {
       const p = Object.assign({
-        id: uid('p'), title: '', period: { start: '', end: '' }, status: 'ongoing', role: '', summary: '', repos: [], createdAt: today(), updatedAt: today(),
+        id: uid('p'), title: '', category: '기타', period: { start: '', end: '' }, status: 'ongoing', role: '', summary: '', repos: [], createdAt: today(), updatedAt: today(),
       }, clone(partial));
       state.projects.push(p); emit(); return p;
     },
@@ -430,6 +432,9 @@ window.App = window.App || {};
 
   App.store._dropRefs();
 
+  // 프로젝트 카테고리 13개 (docs/requirements.md 5.0). 경험 위키의 칩
+  App.categories = ['직장', '인턴', '아르바이트', '공모전 및 대회', '대외활동', '동아리', '학업', '스터디 및 교육', '사이드 프로젝트', '봉사활동', '해외 경험', '창업 및 프리랜서', '기타'];
+
   /* ---------------- Keywords ---------------- */
   // 역량 카테고리 12개 고정 (window.SEED.keywords). 새로 만들 수 없다
   App.keywords = {
@@ -556,14 +561,54 @@ window.App = window.App || {};
     trashedCard(id) { for (const t of App.store.trash()) { const e = (t.data.experiences || []).find((x) => x.id === id); if (e) return e; } return null; },
     // 휴지통에 있는 카드를 가리킬 때: 어느 프로젝트의 어떤 카드였는지까지
     goneCard(id) { const e = this.trashedCard(id); return e ? `${this.projChip(e.projectId)}<span>${esc(e.title)} (휴지통)</span>` : '<span>지워진 카드</span>'; },
-    // 경험 카드 요약 아이템. 클릭 시 상세로 이동. opts: { compact, matched:[강조할 역량] }
+    // 경험 카드 (Figma EXPERIENCE00). 클릭 시 상세로 이동. opts: { matched:[강조할 역량] }. 놓는 곳은 .exp-grid
     expCard(e, opts = {}) {
-      return `<article class="card exp-card" data-href="#/card/${e.id}">
-        <div class="exp-card-top">${this.projChip(e.projectId)}<span class="exp-card-period">${esc(this.period(e.period))}</span>${e.source === 'github' ? `<span class="exp-src">${App.icon('github', 15)}GitHub</span>` : ''}</div>
-        <a class="exp-card-title" href="#/card/${e.id}"><span>${esc(e.title)}</span></a>
-        ${opts.compact ? '' : `<p class="exp-card-sum">${esc(e.resumeLine || e.summary)}</p>`}
-        <div class="exp-card-kws">${e.keywords.map((k) => this.keywordChip(k, (opts.matched || []).includes(k))).join('')}</div>
+      const kws = e.keywords.slice(0, 4).map((k) => `<span class="exp-kw${(opts.matched || []).includes(k) ? ' is-match' : ''}"># ${esc(k)}</span>`);
+      const rows = [kws.slice(0, 2), kws.slice(2)].filter((r) => r.length).map((r) => `<div class="exp-kw-row">${r.join('')}</div>`).join('');
+      return `<article class="exp-card" data-href="#/card/${e.id}">
+        <div class="exp-card-face"><a class="exp-card-title${e.title.length <= 7 ? ' is-short' : ''}" href="#/card/${e.id}">${esc(e.title)}</a>
+          ${e.source === 'github' ? '<span class="exp-src"><img src="assets/figma/github-fill-16.svg" width="16" height="15.6" alt="GitHub에서 만든 카드" /></span>' : ''}
+          ${this.character(e.keywords, 'exp-card-char')}<div class="exp-card-kws">${rows}</div></div>
+        <div class="exp-card-top"><span class="proj-chip"><img src="assets/figma/folder-orange.svg" width="11" height="10" alt="" /><span>${esc((App.store.getProject(e.projectId) || {}).title || '지워진 프로젝트')}</span></span><span class="exp-card-period">${esc(this.period(e.period).replace(' ~ ', '~'))}</span></div>
+        <p class="exp-card-sum">${esc(e.resumeLine || e.summary)}</p>
       </article>`;
+    },
+    // 캐릭터: 첫 역량이 「분석적 사고」면 돋보기를 든 보라, 그 밖에는 퍼즐을 든 파랑
+    character(keywords, cls = '') { return `<img class="${cls}" src="assets/figma/character-${(keywords || [])[0] === '분석적 사고' ? 'purple' : 'blue'}.png" alt="" />`; },
+    // 프로젝트 폴더 (Figma PROJECT00). 놓는 곳은 .folder-grid. 메뉴 버튼은 data-act="edit|done|reopen|remove" data-id
+    projectFolder(p) {
+      const href = `#/vault/p/${encodeURIComponent(p.id)}`; const repos = p.repos || []; const id = esc(p.id);
+      const act = (a, icon, label, cls = '') => `<button type="button" class="${cls}" data-act="${a}" data-id="${id}">${App.icon(icon, 16)}${label}</button>`;
+      return `<article class="folder" data-href="${href}"><span class="folder-count">카드 ${App.store.cardsOf(p.id).length}장</span>
+        <img class="folder-shape" src="assets/figma/folder-shape.svg" alt="" /><span class="tag tag-cat">${esc(p.category || '기타')}</span>
+        <div class="folder-body"><a class="folder-name" href="${href}" title="${esc(p.title)}">${esc(p.title)}</a><span class="folder-period">${esc(this.period(p.period))}</span></div>
+        ${repos.length ? `<span class="folder-repo"><img src="assets/figma/github-fill.svg" alt="" /><span class="truncate">${esc(repos[0].owner)}/${esc(repos[0].name)}</span>${repos.length > 1 ? `<span>외 ${repos.length - 1}개</span>` : ''}</span>` : ''}
+        <div class="menu"><button type="button" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(p.title)} 메뉴"><img src="assets/figma/more-vertical.svg" width="16" height="16" alt="" /></button>
+          <div class="menu-list">${act('edit', 'edit', '수정')}${p.status === 'done' ? act('reopen', 'restore', '다시 진행하기') : act('done', 'check', '프로젝트 완료')}<hr>${act('remove', 'trash', '휴지통으로 옮기기', 'is-danger')}</div></div></article>`;
+    },
+    // 고르는 칩 한 줄. items: [{ v, label }] → button[data-pill]. 넘치면 화살표로 넘긴다 (pillRowMount 를 함께 부른다)
+    pillRow(items, cur, label) {
+      return `<div class="pill-row" role="group" aria-label="${esc(label)}"><div class="pill-track">${items.map((x) => `<button type="button" class="pill${x.v === cur ? ' is-on' : ''}" data-pill="${esc(x.v)}" aria-pressed="${x.v === cur}">${esc(x.label)}</button>`).join('')}</div><button type="button" class="pill-next" aria-label="칩 더 보기"><img src="assets/figma/chevron-right.svg" width="20" height="20" alt="" /></button></div>`;
+    },
+    pillRowMount(root, onPick) {
+      const row = root.querySelector('.pill-row'); if (!row) return () => {};
+      const track = row.querySelector('.pill-track'); const next = row.querySelector('.pill-next');
+      const atEnd = () => track.scrollLeft + track.clientWidth >= track.scrollWidth - 4;
+      const sync = () => { next.hidden = track.scrollWidth <= row.clientWidth + 6; next.classList.toggle('is-end', !next.hidden && atEnd()); next.setAttribute('aria-label', atEnd() ? '칩 처음으로' : '칩 더 보기'); };
+      next.onclick = () => { track.scrollLeft = atEnd() ? 0 : track.scrollLeft + track.clientWidth * 0.8; };
+      track.onscroll = sync; window.addEventListener('resize', sync);
+      track.onclick = (ev) => {
+        const b = ev.target.closest('[data-pill]'); if (!b) return;
+        track.querySelectorAll('[data-pill]').forEach((x) => { const on = x === b; x.classList.toggle('is-on', on); x.setAttribute('aria-pressed', String(on)); }); onPick(b.dataset.pill);
+      };
+      const on = track.querySelector('.is-on'); if (on && on.offsetLeft + on.offsetWidth > track.clientWidth) track.scrollLeft = on.offsetLeft - 40;
+      sync(); return () => window.removeEventListener('resize', sync);
+    },
+    // 쪽 번호: button[data-page]. 한 쪽뿐이면 그리지 않는다
+    pager(page, total) {
+      if (total < 2) return ''; const from = Math.max(1, Math.min(page - 2, total - 4)); const nums = []; for (let i = from; i <= Math.min(total, from + 4); i += 1) nums.push(i);
+      const arrow = (cls, to, img, label, off) => `<button type="button" class="${cls}" data-page="${to}" aria-label="${label}" ${off ? 'disabled' : ''}><img src="assets/figma/${img}.svg" width="40" height="40" alt="" /></button>`;
+      return `<nav class="pager" aria-label="쪽">${arrow('is-prev', page - 1, page === 1 ? 'page-prev' : 'page-next', '이전 쪽', page === 1)}${nums.map((n) => `<button type="button" data-page="${n}" aria-label="${n}쪽" ${n === page ? 'aria-current="page"' : ''}>${n}</button>`).join('')}${arrow(page === total ? 'is-last' : '', page + 1, page === total ? 'page-prev' : 'page-next', '다음 쪽', page === total)}</nav>`;
     },
     // GitHub 근거 (경험 카드 · GitHub 초안): { counts: 커밋·PR·코드 수, body: 상세 } | 없으면 null
     evidence(x) {

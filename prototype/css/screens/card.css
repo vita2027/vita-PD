@@ -1,24 +1,29 @@
-/* ===== 경험 카드 (.cd-*) — 머리의 한 줄 배치는 projects.css (.pj-head, .cd-head) ===== */
-.page-head.cd-head { margin-bottom: 24px; }
-.cd-head > div:first-child { flex: 1; min-width: 0; }
-.cd-proj { display: flex; margin-bottom: 8px; }
-.cd-meta { margin-top: 8px; }
-.cd-kws { display: flex; flex-wrap: wrap; row-gap: 4px; margin-top: 10px; }
+/* ===== 경험 카드 (.cd-*) ===== */
+/* 머리: 목록의 경험 카드(App.ui.expCard)를 옆으로 넓힌 모양. 하늘색 바깥 면 + 검은 면(제목 · 역량 · 캐릭터) + 프로젝트, 기간, 동작 */
+.cd-hero { padding: 18px 19px 16px; background: var(--card-linear); border: 1px solid var(--surface-3); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
+.cd-face { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 1fr auto; gap: 24px 20px; min-height: 196px; padding: 30px 28px 26px; border-radius: var(--radius); background: var(--ink); color: var(--on-ink); }
+.cd-face h1 { color: inherit; font-size: var(--fs-xl); letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.cd-char { grid-column: 2; grid-row: 1 / -1; align-self: center; width: 152px; height: 138px; object-fit: contain; pointer-events: none; }
+.cd-kws { grid-row: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cd-kws > .exp-kw { padding: 6px 11px; font-size: var(--fs-xs); line-height: 14px; }
+.cd-kw-edit { min-height: 26px; padding: 0 6px; border: 0; border-radius: var(--radius-pill); background: none; color: inherit; font-size: var(--fs-xs); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+.cd-kw-edit:hover { text-decoration-thickness: 2px; }
+.cd-under { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; margin: 16px 0 0 12px; }
+.cd-under > .cd-meta { flex: 1; min-width: 0; color: var(--text-2); }
+.cd-acts { flex: none; display: flex; align-items: center; gap: 4px; }
 
 /* 이력서 한 줄 */
-.cd-line.panel { padding: 22px 24px; border-radius: var(--radius-lg); background: var(--primary-soft); }
-.cd-line-top { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
-.cd-line-top label { font-weight: 700; font-size: var(--fs-lg); letter-spacing: -0.015em; }
+.cd-line-top { display: flex; align-items: baseline; gap: 10px; margin-bottom: 12px; }
+.cd-line-top label { font-weight: 700; font-size: var(--fs-lg); letter-spacing: -0.015em; color: var(--heading); }
 .cd-count { margin-left: auto; font-variant-numeric: tabular-nums; }
 .cd-line .textarea { min-height: 0; resize: none; overflow: hidden; font-weight: 600; }
 
 /* STAR */
-.cd-star > div { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 4px 16px; padding: 20px 0; border-bottom: 1px solid var(--border); }
-.cd-star > div:first-child { padding-top: 0; }
-.cd-star > div:last-child { border-bottom: 0; padding-bottom: 0; }
-.cd-star dt { font-weight: 600; font-size: var(--fs-sm); line-height: 26px; color: var(--text-3); }
-.cd-star dt label { display: inline-block; padding: 0 12px; border-radius: var(--radius-pill); background: var(--primary-soft); color: var(--primary-deep); font-weight: 700; }
-.cd-star dd { max-width: 64ch; min-width: 0; }
+.cd-star > div { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 4px 16px; }
+.cd-star > div + div { margin-top: 26px; }
+.cd-star dt { font-size: var(--fs-md); line-height: 26px; }
+.cd-star dt label { font-weight: 700; color: var(--heading); }
+.cd-star dd { min-width: 0; }
 /* 직접 쓰는 칸이지만 읽을 때는 글처럼. 가리키면 테두리, 쓰는 동안만 저장 줄 */
 .cd-star-in.textarea { min-height: 0; resize: none; overflow: hidden; margin: -6px 0 0 -10px; width: calc(100% + 10px); padding: 5px 10px; line-height: 1.75; border-color: transparent; background: transparent; }
 .cd-star-in.textarea:hover { border-color: var(--border-strong); }
@@ -28,20 +33,18 @@
 .cd-star [data-wr]:not(:focus-within):not(:has([data-wr-save]:not([disabled]))) .wr-foot:not(:has(.cd-star-chat:not([hidden]))) { display: none; }
 .cd-star-chat { font-size: var(--fs-sm); }
 
-/* 역량 */
-.cd-kws { align-items: center; }
-.cd-kw-edit { font-size: var(--fs-sm); }
-.cd-kws:has(> span.kw) .cd-kw-edit { margin-left: 4px; }
+/* 역량 고르기 */
 .cd-kw-help { margin-bottom: 14px; }
 .cd-kw-pick { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* 회고 */
+.cd-sec { color: var(--heading); }
 .cd-sec .subtle { font-weight: 400; letter-spacing: 0; }
 .cd-used .list-row-sub { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
 
 /* 쓰인 곳 */
-.list.cd-used { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
-.cd-used > .list-row { padding: 12px 16px; }
+.cd-used { overflow: hidden; }
+.cd-used > .list-row { padding: 13px 20px; }
 .cd-used > .list-row:last-child { border-bottom: 0; }
 
 /* 근거 */
@@ -67,15 +70,18 @@ a.cd-code-path:hover { text-decoration: underline; }
 .cd-code-line i { display: inline-block; width: 44px; padding-right: 12px; text-align: right; font-style: normal; color: var(--text-3); user-select: none; }
 .cd-code-line.is-hl { background: var(--primary-soft); }
 
+@media (max-width: 900px) {
+  .cd-kw-edit { min-height: 44px; margin: -9px 0; }
+}
 @media (max-width: 600px) {
-  .page-head.cd-head { flex-wrap: wrap; position: relative; }
-  .cd-head > div:first-child { flex-basis: 100%; }
-  .cd-proj { padding-right: 52px; min-height: 28px; }
-  .cd-head .page-head-actions { width: 100%; }
-  .cd-head .cd-fix { flex: 1; }
-  .cd-head .menu { position: absolute; top: -8px; right: -8px; }
-  .cd-line.panel { padding: 18px 16px; }
-  .cd-star > div { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 18px 0; }
+  .cd-hero { padding: 12px 12px 14px; }
+  .cd-face { grid-template-rows: auto 1fr; gap: 16px 8px; min-height: 0; padding: 24px 18px 18px 20px; }
+  .cd-face h1 { grid-column: 1 / -1; }
+  .cd-kws { align-self: end; }
+  .cd-char { grid-row: 2; align-self: end; width: 106px; height: 96px; }
+  .cd-under { flex-direction: column; align-items: stretch; margin: 14px 4px 0; }
+  .cd-fix { flex: 1; }
+  .cd-star > div { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .cd-ev > summary { flex-wrap: wrap; gap: 0 8px; }
   .cd-ev-row { flex-wrap: wrap; gap: 2px 8px; }
   .cd-ev-row span { flex-basis: 60%; }

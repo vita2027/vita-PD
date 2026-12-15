@@ -41,7 +41,7 @@
   function dday(a) {
     if (a.status !== 'preparing' || !a.deadline) return '';
     const n = Math.round((App.store.parseDay(a.deadline) - App.store.parseDay(App.store.localDay())) / 86400000);
-    const [text, lv] = n < 0 ? ['마감 지남', ''] : n === 0 ? ['오늘 마감', 'urgent'] : [`D-${n}`, n <= 3 ? 'urgent' : ''];
+    const [text, lv] = n < 0 ? ['마감 지남', 'past'] : n === 0 ? ['오늘 마감', 'urgent'] : [`D-${n}`, n <= 3 ? 'urgent' : ''];
     return `<span class="ap-dday" data-lv="${lv}">${text}</span>`;
   }
   const countText = (done, total) => (total ? `${done}/${total}` : '');
@@ -50,24 +50,23 @@
   function appCard(a) {
     const r = App.ai.readiness(a); const url = cleanUrl(a.url); const name = esc(a.company || '이름 없는 기업');
     return `<article class="card ap-card" data-href="${hrefOf(a.id)}" data-id="${esc(a.id)}">
-      <div class="ap-card-top"><a class="ap-card-co" href="${hrefOf(a.id)}" draggable="false">${name}</a>${dday(a)}
-        <div class="menu"><button type="button" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-label="${name} 더 보기">${I('more')}</button>
+      <div class="ap-card-tab"><span class="ap-card-front">${a.job ? `<span class="tag tag-cat ap-card-job" title="${esc(a.job)}"><span class="truncate">${esc(a.job)}</span></span>` : ''}</span><span class="ap-card-count">${r.essaysTotal ? `자소서 ${r.essaysDone}/${r.essaysTotal}` : ''}</span></div>
+      <div class="ap-card-body"><div class="ap-card-top"><a class="ap-card-co" href="${hrefOf(a.id)}" draggable="false">${name}</a>
+        <div class="menu"><button type="button" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-label="${name} 더 보기"><img src="assets/figma/more-vertical.svg" width="16" height="16" alt="" draggable="false" /></button>
           <div class="menu-list"><span class="ap-menu-label">상태 바꾸기</span>
             ${STATUS_ORDER.map((s) => `<button type="button" data-move="${s}" ${s === a.status ? 'aria-current="true"' : ''}><span class="dot" data-status="${s}"></span>${STATUS[s]}${s === a.status ? I('check', 16) : ''}</button>`).join('')}
             <hr><button type="button" class="is-danger" data-act="trash">${I('trash', 16)}휴지통으로 옮기기</button></div></div></div>
-      <div class="ap-card-job">${esc(a.job)}</div>
-      ${r.essaysTotal || url ? `<div class="ap-card-foot"><span class="subtle">${r.essaysTotal ? `자소서 ${r.essaysDone}/${r.essaysTotal}` : ''}</span>
-        ${url ? `<a class="icon-btn" href="${esc(url)}" target="_blank" rel="noopener" draggable="false" title="채용공고" aria-label="${name} 채용공고 새 창에서 열기">${I('external', 16)}</a>` : ''}</div>` : ''}</article>`;
+      <div class="ap-card-foot">${dday(a)}${url ? `<a class="icon-btn" href="${esc(url)}" target="_blank" rel="noopener" draggable="false" title="채용공고" aria-label="${name} 채용공고 새 창에서 열기">${I('external', 16)}</a>` : ''}</div></div></article>`;
   }
   function renderBoard() {
-    const apps = App.store.apps(); const add = `<button type="button" class="btn btn-primary" data-act="add">${I('plus', 16)}지원 기업 추가</button>`;
+    const apps = App.store.apps(); const add = `<button type="button" class="btn btn-primary ap-new" data-act="add"><img src="assets/figma/plus.svg" width="24" height="24" alt="" />지원 기업 추가</button>`;
     if (!apps.length) return `<div class="page"><header class="page-head"><h1>지원 기업</h1></header>
       <div class="empty"><div class="empty-title">아직 지원 기업이 없어요</div><p>기업마다 채용공고, 자소서, 면접 준비를 모아 둘 수 있어요.</p>${add}</div></div>`;
-    return `<div class="page"><header class="page-head"><h1>지원 기업</h1><div class="page-head-actions">${add}</div></header>
+    return `<div class="page ap-list"><header class="page-head"><h1>지원 기업</h1><div class="page-head-actions">${add}</div></header>
       <div class="ap-board" id="ap-board">${STATUS_ORDER.map((st) => {
         const list = apps.filter((a) => a.status === st);
         return `<section class="ap-col ${list.length ? '' : 'is-empty'}" aria-label="${STATUS[st]}">
-          <h2 class="ap-col-head"><span class="dot" data-status="${st}"></span>${STATUS[st]}<span class="count">${list.length}</span></h2>
+          <h2 class="ap-col-head"><span class="dot" data-status="${st}"></span>${STATUS[st]}<span class="tab-count">${list.length}</span></h2>
           <div class="ap-col-body" data-drop="${st}">${list.map(appCard).join('')}</div></section>`;
       }).join('')}</div></div>`;
   }
@@ -175,7 +174,7 @@
         <div class="menu"><button type="button" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-label="더 보기">${I('more')}</button>
           <div class="menu-list"><button type="button" data-act="edit">${I('edit', 16)}정보 수정</button><hr><button type="button" class="is-danger" data-act="trash">${I('trash', 16)}휴지통으로 옮기기</button></div></div>
       </div></header>
-      <div class="tabs" role="tablist">${TAB_ORDER.map((t) => `<a class="tab ${t === tab ? 'is-on' : ''}" role="tab" aria-selected="${t === tab}" href="${hrefOf(a.id, t)}">${esc(App.applyTabs[t].label)}${n[t] ? ` <span class="count">${n[t]}</span>` : ''}</a>`).join('')}</div>`;
+      <div class="tabs" role="tablist">${TAB_ORDER.map((t) => `<a class="tab ${t === tab ? 'is-on' : ''}" role="tab" aria-selected="${t === tab}" href="${hrefOf(a.id, t)}">${esc(App.applyTabs[t].label)}${n[t] ? `<span class="tab-count">${n[t]}</span>` : ''}</a>`).join('')}</div>`;
   }
   function renderDetail(params) {
     const a = App.store.getApp(params.id);
@@ -229,7 +228,7 @@
   }
   function todoHtml(a) {
     const r = App.ai.readiness(a); const items = [];
-    const row = (tab, icon, text) => `<a class="list-row" href="${hrefOf(a.id, tab)}">${I(icon)}<span class="list-row-main">${text}</span>${I('chevron-right', 16)}</a>`;
+    const row = (tab, icon, text) => `<a class="list-row card" href="${hrefOf(a.id, tab)}">${I(icon)}<span class="list-row-main">${text}</span>${I('chevron-right', 16)}</a>`;
     if (!r.essaysTotal) items.push(row('essay', 'edit', '자소서 문항 추가하기'));
     else if (r.essaysDone < r.essaysTotal) items.push(row('essay', 'edit', `쓰지 않은 자소서 ${r.essaysTotal - r.essaysDone}개`));
     if (!r.interviewTotal) items.push(row('interview', 'chat', '예상 면접 질문 받기'));
@@ -293,7 +292,7 @@
     },
     kwPicker(sel) { return `<div class="ap-kws" data-kwpick>${App.keywords.all().map((k) => `<button type="button" class="kw" data-kwpick-k="${esc(k.name)}" aria-pressed="${(sel || []).includes(k.name)}" title="${esc(k.desc)}">${esc(k.name)}</button>`).join('')}</div>`; },
     kwPicked(root) { return [...root.querySelectorAll('[data-kwpick-k][aria-pressed="true"]')].map((b) => b.dataset.kwpickK); },
-    // 프로젝트 + 카드 제목. 휴지통에 있으면 흐리게
+    // 프로젝트 + 카드 제목 (경험 카드의 검은 면을 줄인 알약). 휴지통에 있으면 회색
     cardRef(id) {
       const e = App.store.get(id);
       return e ? `<span class="ap-ref">${App.ui.projChip(e.projectId)}<span class="ap-ref-t">${esc(e.title)}</span></span>`

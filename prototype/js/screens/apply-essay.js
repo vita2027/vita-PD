@@ -58,7 +58,7 @@
     return `<label class="choice ae-choice"><input type="checkbox" data-ae-card="${esc(e.id)}" ${idsOf(q).includes(e.id) ? 'checked' : ''}>
       <span class="choice-main"><span class="ae-choice-top">${App.ui.projChip(e.projectId)}${used.length ? `<span class="ae-used">${used.join(', ')}번 문항에서 사용</span>` : ''}</span>
         <span class="choice-title">${esc(e.title)}</span><span class="choice-sub">${esc(e.resumeLine || e.summary)}</span>
-        <span class="ae-kws">${e.keywords.map((k) => App.ui.keywordChip(k, matched.includes(k))).join('')}</span></span>
+        <span class="ae-kws">${e.keywords.map((k) => `<span class="exp-kw${matched.includes(k) ? ' is-match' : ''}"># ${esc(k)}</span>`).join('')}</span></span>
       <a class="icon-btn" href="#/card/${esc(e.id)}" target="_blank" rel="noopener" title="카드 열기" aria-label="「${esc(e.title)}」 카드 새 창에서 열기">${I('external', 16)}</a></label>`;
   }
   // 핵심 역량이 겹치지 않는 카드 (프로젝트끼리 모아서)
@@ -92,7 +92,7 @@
     const ids = idsOf(q); const n = liveIds(q).length; const busy = writing.has(keyOf(q.id)); const redo = written(q);
     const hint = !n ? '경험 카드를 하나 이상 골라 주세요' : n > 2 ? '1~2장을 고르면 한 경험을 더 자세히 쓸 수 있어요' : redo && cardsChanged(q) ? '다시 생성하면 바꾼 카드로 새로 써요' : '';
     return `<div class="ae-picked"><div class="ae-picked-main"><div class="label">고른 경험 카드 ${n ? `<span class="count">${n}</span>` : ''}</div>
-        ${ids.length ? `<ul>${ids.map((id) => `<li class="ae-chip">${U().cardRef(id)}<button type="button" class="chip-x" data-ae-unpick="${esc(id)}" aria-label="${esc((App.store.get(id) || { title: '휴지통에 있는 카드' }).title)} 빼기">${I('close', 14)}</button></li>`).join('')}</ul>` : ''}
+        ${ids.length ? `<ul>${ids.map((id) => `<li class="ae-chip">${App.store.get(id) ? App.ui.character(App.store.get(id).keywords, 'ae-chip-char') : ''}${U().cardRef(id)}<button type="button" class="chip-x" data-ae-unpick="${esc(id)}" aria-label="${esc((App.store.get(id) || { title: '휴지통에 있는 카드' }).title)} 빼기">${I('close', 14)}</button></li>`).join('')}</ul>` : ''}
         ${hint ? `<p class="subtle">${hint}</p>` : ''}</div>
       <div class="ae-picked-go">${!redo && !busy ? '<button type="button" class="btn btn-ghost" data-ae="manual">직접 쓰기</button>' : ''}<button type="button" class="btn ${!redo || cardsChanged(q) ? 'btn-primary' : ''}" data-ae="write" ${!n || busy ? 'disabled' : ''}>${busy ? '<span class="spinner"></span>쓰는 중' : redo ? `${I('refresh', 16)}다시 생성` : `${I('sparkle', 16)}AI로 자소서 생성`}</button></div></div>`;
   }

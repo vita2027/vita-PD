@@ -1,39 +1,30 @@
-/* ===== 경험 위키 (.vt-*) ===== */
-.page-head.vt-head { margin-bottom: 20px; }
-.vt-seg { margin-bottom: 20px; }
-
-/* 프로젝트 목록 */
-.vt-proj { min-height: 72px; gap: 14px; }
-.list:has(> .vt-proj) { border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm); overflow: hidden; }
-.list > .vt-proj { padding: 16px 18px; }
-.list > .vt-proj:last-child { border-bottom: 0; }
-.list > .vt-proj:hover { background: var(--primary-soft); }
-.vt-proj > svg:first-child { width: 40px; height: 40px; padding: 10px; border-radius: var(--radius-sm); background: var(--primary-soft); color: var(--primary-ink); }
-.vt-proj:hover > svg:first-child { background: var(--surface); }
-.vt-proj .list-row-title { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; }
-.vt-proj-name { min-width: 0; overflow-wrap: anywhere; }
-.vt-proj:hover .vt-proj-name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
-.vt-proj-meta { margin-top: 2px; }
-.vt-proj .list-row-actions { gap: 20px; }
-.vt-state { width: 124px; display: flex; justify-content: flex-end; }
-.vt-done { display: inline-flex; align-items: center; gap: 4px; padding: 0 11px; color: var(--text-2); }
-.vt-repo { max-width: 100%; }
-.vt-repo > span:first-of-type { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-/* 전체 카드 */
-.vt-filter { display: grid; grid-template-columns: minmax(0, 1fr) 200px 170px; gap: 8px; margin-bottom: 20px; }
-.vt-filter :is(.input, .select) { border-radius: var(--radius-pill); padding-left: 16px; }
-.vt-filter .input-icon > .input { padding-left: 40px; }
+/* ===== 경험 위키 (.vt-*) ===== Figma PROJECT00 · EXPERIENCE00 */
+.vt-page > .page-title { line-height: 26px; }
+.vt-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; margin-top: 44px; }
+.vt-bar .tabs { margin: 0; }
+.vt-new { gap: 4px; min-height: 34px; padding: 3px 12px; font-size: var(--fs-tab); line-height: 26px; }
+.vt-filter { margin: 38px 0 32px; }
+.vt-filter-cards { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.vt-filter-cards > .pill-row { flex: 0 1 748px; }
+.vt-search { flex: 0 1 412px; min-width: 220px; display: flex; align-items: center; gap: 24px; height: 40px; padding: 0 16px; border: 1px solid var(--field-border); border-radius: var(--radius-pill); cursor: text; }
+.vt-search > input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; outline: none; font-size: var(--fs-pill); font-weight: 500; }
+.vt-search > input::placeholder { color: var(--text-mute); }
+.vt-search:focus-within { border-color: var(--primary-strong); box-shadow: 0 0 0 1px var(--primary-strong); }
+.vt-in { margin: -16px 0 20px; }
 .vt-empty-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 
+@media (max-width: 1100px) {
+  .vt-filter-cards { flex-direction: column-reverse; align-items: stretch; gap: 16px; }
+  .vt-filter-cards > .pill-row, .vt-search { flex: none; }
+}
+@media (max-width: 900px) {
+  .vt-bar { margin-top: 20px; }
+  .vt-new { min-height: 44px; }
+  .vt-filter { margin: 20px 0 24px; }
+  .vt-search { height: 44px; gap: 12px; }
+}
 @media (max-width: 600px) {
-  .vt-seg { display: flex; }
-  .vt-seg .seg-btn { flex: 1; }
-  .vt-filter { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .vt-filter > .input-icon { grid-column: 1 / -1; }
-  .vt-proj { align-items: flex-start; }
-  .list > .vt-proj { gap: 12px; padding: 14px; }
-  .vt-proj .list-row-actions { flex-direction: column; align-items: flex-end; gap: 4px; }
-  .vt-state { width: auto; }
-  .vt-done { padding: 0; }
+  .vt-bar { flex-wrap: wrap; }
+  .vt-bar .tabs { flex: 1 0 100%; }
+  .vt-new { width: 100%; }
 }

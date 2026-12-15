@@ -1,40 +1,57 @@
 /* ===== 지원 기업: 보드 · 기업 머리 · 공고 탭 (.ap-*) ===== */
-.ap-board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
-.ap-col { display: flex; flex-direction: column; min-height: 320px; padding: 16px 12px 12px; background: var(--surface-2); border-radius: var(--radius-lg); }
-.ap-col-head { display: flex; align-items: center; gap: 8px; padding: 0 6px 14px; font-size: var(--fs-md); }
-.ap-col-body { flex: 1; display: flex; flex-direction: column; gap: 10px; }
-.ap-col.is-over { background: var(--primary-soft); box-shadow: inset 0 0 0 1.5px var(--primary-light); }
-.ap-card { padding: 10px 10px 14px 18px; cursor: pointer; user-select: none; -webkit-user-select: none; transition: border-color .12s, box-shadow .12s; }
-.ap-card:hover { border-color: var(--primary-light); box-shadow: var(--shadow); }
-.ap-card-top { display: flex; align-items: center; gap: 6px; }
-.ap-card-co { flex: 1; min-width: 0; font-weight: 700; font-size: 16px; line-height: 1.45; overflow-wrap: anywhere; }
-.ap-card-co:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
-.ap-card-job { padding-right: 8px; font-size: var(--fs-sm); color: var(--text-2); }
-.ap-card-foot { display: flex; align-items: center; min-height: 36px; margin: 2px 0 -8px; }
-.ap-card-foot > .subtle { flex: 1; }
+.ap-list > .page-head { align-items: center; margin-bottom: 36px; }
+.ap-new { gap: 4px; min-height: 34px; padding: 3px 16px 3px 12px; font-size: var(--fs-tab); line-height: 26px; }
+.empty .ap-new { min-height: var(--control); font-size: var(--fs-md); }
+.ap-board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; align-items: stretch; }
+.ap-col { display: flex; flex-direction: column; min-width: 0; min-height: 400px; }
+.ap-col-head { display: flex; align-items: center; gap: 8px; padding: 0 2px 18px; font-size: var(--fs-lg); font-weight: 500; line-height: 26px; color: var(--text); }
+.ap-col-head .tab-count { margin-left: 4px; }
+.ap-col:not(.is-empty) .tab-count { background: var(--ink); }
+.ap-col-body { flex: 1; display: flex; flex-direction: column; gap: 24px; border-radius: var(--radius); transition: background .12s, box-shadow .12s; }
+.ap-col-body:empty::before { content: ""; height: 164px; border-radius: var(--radius); background: var(--surface-2); }
+.ap-col.is-over .ap-col-body { background: var(--surface-3); box-shadow: 0 0 0 8px var(--surface-3); }
+
+/* 기업 = 폴더. 앞쪽 탭에 직무, 뒤쪽 면에 자소서 진행 (경험 위키의 프로젝트 폴더와 같은 모양) */
+.ap-card { position: relative; flex: none; border-radius: var(--radius); background: var(--folder-back); filter: drop-shadow(0 0 1.5px rgba(0, 0, 0, .28)); cursor: pointer; user-select: none; -webkit-user-select: none; transition: filter .12s; }
+.ap-card:hover { filter: drop-shadow(0 0 4px rgba(0, 0, 0, .28)); }
+.ap-card:has(.menu > [aria-expanded="true"], .menu.is-open) { z-index: 5; }
+.ap-card-tab { display: flex; align-items: stretch; height: 33px; margin-bottom: -1px; }
+.ap-card-front { position: relative; flex: 0 1 auto; min-width: 84px; display: flex; align-items: flex-end; padding: 0 2px 0 18px; border-radius: var(--radius) 0 0 0; background: var(--surface); }
+.ap-card-front::after { content: ""; position: absolute; left: calc(100% - 1px); top: 0; width: 18px; height: 100%; background: var(--surface); clip-path: polygon(0 0, 22% 6%, 100% 100%, 0 100%); }
+.ap-card-job { position: relative; z-index: 1; min-width: 0; max-width: 100%; }
+.ap-card-count { flex: 1 0 auto; display: grid; place-items: center; padding: 0 12px 0 26px; font-size: var(--fs-xs); font-weight: 500; line-height: 1; color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ap-card-body { display: flex; flex-direction: column; min-height: 131px; padding: 14px 8px 8px 18px; border-radius: 0 var(--radius) var(--radius); background: var(--surface); }
+.ap-card-top { display: flex; align-items: flex-start; gap: 4px; }
+.ap-card-top .icon-btn { width: 32px; height: 32px; }
+.ap-card-co { flex: 1; min-width: 0; padding-top: 4px; font-weight: 600; font-size: var(--fs-lg); line-height: 24px; color: var(--heading); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ap-card-foot { display: flex; align-items: center; min-height: 36px; margin-top: auto; }
+.ap-card-foot > .icon-btn { margin-left: auto; color: var(--text-3); }
 .ap-board.is-dragging { cursor: grabbing; }
-.ap-card.is-dragging { opacity: .35; border-style: dashed; border-color: var(--primary-strong); }
-.ap-ghost { position: fixed; z-index: 60; margin: 0; pointer-events: none; box-shadow: var(--shadow); cursor: grabbing; }
+.ap-card.is-dragging { opacity: .35; }
+.ap-ghost { position: fixed; z-index: 60; margin: 0; pointer-events: none; filter: drop-shadow(0 6px 12px rgba(0, 0, 0, .2)); cursor: grabbing; }
 .ap-menu-label { padding: 6px 10px 4px; font-size: var(--fs-sm); color: var(--text-3); }
 .ap-card .menu-list [aria-current] { font-weight: 600; }
 .ap-card .menu-list [aria-current] > svg { margin-left: auto; }
 
-.ap-dday { flex: none; padding: 1px 9px; border-radius: var(--radius-pill); background: var(--surface-3); font-size: var(--fs-xs); font-weight: 700; line-height: 1.8; color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.ap-dday[data-lv="urgent"] { background: var(--danger-soft); color: var(--danger); }
+.ap-dday { flex: none; padding: 4px 8px; border-radius: var(--radius-pill); background: var(--category); font-size: var(--fs-xs); font-weight: 500; line-height: 1.2; color: var(--on-primary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ap-dday[data-lv="past"] { background: var(--surface-3); color: var(--text-2); }
+.ap-dday[data-lv="urgent"] { background: var(--danger-soft); color: var(--danger); font-weight: 600; }
 
 /* 기업 머리 */
-.ap-page .ap-head { margin-bottom: 12px; }
-.ap-head .meta { margin-top: 4px; font-size: var(--fs-md); color: var(--text-2); }
+.ap-page .ap-head { margin-bottom: 28px; }
+.ap-page .tabs { margin-bottom: 32px; }
+.ap-head .meta { margin-top: 6px; font-size: var(--fs-md); color: var(--text-2); }
 .ap-head .page-head-actions { align-items: flex-start; }
 .ap-posting { max-width: 100%; min-width: 0; }
 .ap-host { font-weight: 400; color: var(--text-3); max-width: 200px; overflow: hidden; text-overflow: ellipsis; }
-.ap-status { width: auto; min-width: 136px; }
+.ap-status { width: auto; min-width: 136px; padding-left: 18px; border-color: var(--field-border); border-radius: var(--radius-pill); font-weight: 500; }
 .ap-urlform .input-icon { flex: 1; min-width: 0; }
 .ap-urlform .btn { flex: none; }
 .ap-head .ap-urlform { width: min(460px, 100%); }
 
 /* 공고 탭 */
 .ap-posting-set { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.ap-page .section-title > .icon-btn { margin: -8px 0; }
 .ap-jd { max-width: 64ch; }
 .ap-jd p + p, .ap-jd ul + p, .ap-jd p + ul { margin-top: 12px; }
 .ap-jd ul { padding-left: 1.2em; list-style: disc; }
@@ -44,32 +61,44 @@
 .ap-side > section + section { margin-top: 40px; }
 .ap-side .section-title .count { margin-left: auto; }
 .ap-side { padding: 4px; margin: -4px; } /* 포커스 테두리 자리 */
-/* 할 일: 줄 대신 연한 주황 면 */
-.ap-side .list { display: flex; flex-direction: column; gap: 8px; border: 0; }
-.ap-side .list-row { padding: 12px 14px; border: 0; border-radius: var(--radius); background: var(--primary-soft); color: var(--primary-deep); font-weight: 600; }
-.ap-side a.list-row:hover { background: var(--primary-tint); }
-.ap-side .list-row > svg { color: var(--primary-ink); }
+/* 할 일: 흰 카드 줄 */
+.ap-side .list { display: flex; flex-direction: column; gap: 10px; border: 0; }
+.ap-side .list-row { padding: 12px 14px 12px 18px; border: 1px solid var(--surface-3); font-weight: 500; transition: box-shadow .12s; }
+.ap-side a.list-row:hover { background: var(--surface); box-shadow: var(--shadow); }
+.ap-side .list-row > svg:first-child { color: var(--primary-strong); }
 .ap-side a.list-row:focus-visible { outline-offset: 2px; border-radius: var(--radius); }
 
 /* 자소서·면접 공용 */
 .ap-kws { display: flex; flex-wrap: wrap; gap: 6px; }
-.ap-ref { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.ap-ref .proj-chip { flex: 0 1 auto; max-width: 220px; }
+/* 고른 경험 카드: 검은 면을 줄인 알약 */
+.ap-ref { display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; padding: 4px 14px 4px 12px; border-radius: var(--radius-pill); background: var(--ink); color: var(--on-ink); }
+.ap-ref .proj-chip { flex: 0 1 auto; max-width: 220px; color: var(--primary-light); }
 .ap-ref-t { min-width: 0; flex: 0 4 auto; font-size: var(--fs-sm); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ap-ref.is-gone { color: var(--text-3); gap: 6px; }
+.ap-ref.is-gone { gap: 6px; background: var(--surface-3); color: var(--text-2); font-size: var(--fs-sm); }
+.ap-ref.is-gone .proj-chip { color: inherit; }
+.ap-ref.is-gone > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 @media (max-width: 1100px) {
   .ap-board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .ap-col { min-height: 180px; }
+  .ap-board { gap: 36px 24px; }
+  .ap-col { min-height: 208px; }
 }
 @media (max-width: 900px) {
-  .ap-card-foot { min-height: 44px; margin-top: 2px; }
+  .ap-list > .page-head { margin-bottom: 28px; }
+  .ap-new { min-height: 44px; }
+  .ap-card-top .icon-btn { width: 44px; height: 44px; margin: -6px 0; }
+  .ap-card-foot { min-height: 44px; }
 }
 @media (max-width: 600px) {
   .ap-board { grid-template-columns: minmax(0, 1fr); gap: 28px; }
-  .ap-col { min-height: 0; padding: 0; background: none; }
+  .ap-col { min-height: 0; }
+  .ap-col-body { gap: 16px; }
+  .ap-card-body { min-height: 112px; }
+  .ap-new { width: 100%; }
+  .ap-list .page-head-actions { width: 100%; }
+  .empty .ap-new { width: auto; }
   .ap-col.is-empty { display: none; }
-  .ap-col-head { padding: 0 0 10px; }
+  .ap-col-head { padding: 0 0 14px; }
   .ap-head > *, .ap-head .page-head-actions { width: 100%; }
   .ap-head .page-head-actions { flex-wrap: wrap; }
   .ap-head .page-head-actions > .btn, .ap-head .ap-urlform { flex: 1 0 100%; width: 100%; }

@@ -1,10 +1,13 @@
 /* ===== 경험 타임라인 (.tl-*): 왼쪽에서 오른쪽으로 시간, 프로젝트는 가지, 카드는 잔가지 ===== */
-.tl { position: relative; display: flex; flex-direction: column; height: calc(100vh - var(--topbar-h)); height: calc(100dvh - var(--topbar-h)); min-height: 420px; }
-.tl-bar { flex: none; display: flex; align-items: center; gap: 12px; padding: 16px var(--gutter) 8px; }
-.tl-select { width: auto; max-width: 220px; padding-left: 16px; border-radius: var(--radius-pill); }
+.tl { position: relative; display: flex; flex-direction: column; height: calc(100vh - var(--topbar-h)); height: calc(100dvh - var(--topbar-h)); min-height: 420px; max-width: var(--page-w); margin: 0 auto; }
+.tl-title { flex: none; padding: 48px var(--gutter) 0; line-height: 26px; }
+.tl-bar { flex: none; display: flex; align-items: center; gap: 12px; padding: 32px var(--gutter) 20px; }
+.tl-select { width: auto; max-width: 220px; padding-left: 16px; border-color: var(--field-border); font-weight: 500; border-radius: var(--radius-pill); }
+.tl-count:empty { display: none; }
 .tl-count { font-size: var(--fs-sm); color: var(--text-2); }
+.tl-bar .btn { min-height: var(--control); }
 .tl-bar [data-replay] { margin-left: auto; }
-.tl-stage { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.tl-stage { flex: 1; min-height: 0; margin: 0 var(--gutter); overflow: auto; overscroll-behavior: contain; }
 .tl-stage:focus-visible { outline-offset: -2px; }
 .tl-svg { display: block; font-family: var(--font); }
 
@@ -24,24 +27,25 @@
 .tl-proj:focus-visible { outline: none; }
 .tl-proj:focus-visible .tl-start { stroke: var(--text); }
 
-/* 카드 잔가지 */
-.tl-twig { fill: none; stroke: var(--primary-light); stroke-width: 1.8; stroke-linecap: round; }
-.tl-fork { fill: var(--primary-strong); }
+/* 카드 잔가지: 경험 카드의 파랑 */
+.tl-twig { fill: none; stroke: color-mix(in srgb, var(--card-kw) 35%, var(--surface)); stroke-width: 1.8; stroke-linecap: round; }
+.tl-fork { fill: var(--card-kw); }
 .tl-hit { fill: transparent; }
-.tl-dot { fill: var(--surface); stroke: var(--primary-strong); stroke-width: 2; }
-.tl-name { fill: var(--text-2); font-size: 13px; font-weight: 500; }
-.tl-card a:hover .tl-name, .tl-card a:focus-visible .tl-name { fill: var(--text); text-decoration: underline; }
-.tl-card:not(.is-hit) a:hover .tl-hit, .tl-card:not(.is-hit) a:focus-visible .tl-hit { fill: var(--primary-soft); }
-.tl-card a:hover .tl-dot, .tl-card a:focus-visible .tl-dot { fill: var(--primary); }
+.tl-dot { fill: var(--surface); stroke: var(--card-kw); stroke-width: 2; }
+.tl-name { fill: var(--text); font-size: 13px; font-weight: 500; }
+.tl-name, .tl-proj text { paint-order: stroke; stroke: var(--surface); stroke-width: 4; stroke-linejoin: round; } /* 눈금이 글자를 지나지 않게 */
+.tl-card a:hover .tl-name, .tl-card a:focus-visible .tl-name { stroke: none; }
+.tl-card:not(.is-hit) a:hover .tl-hit, .tl-card:not(.is-hit) a:focus-visible .tl-hit { fill: var(--card-sky); }
+.tl-card a:hover .tl-dot, .tl-card a:focus-visible .tl-dot { fill: var(--card-kw); }
 .tl-card a:focus-visible { outline: none; }
 .tl-card a:focus-visible .tl-hit { stroke: var(--primary-strong); stroke-width: 1.5; }
-/* 역량을 골랐을 때: 그 역량이 담긴 카드는 연한 주황 알약과 굵은 글자, 나머지는 흐리게 */
+/* 역량을 골랐을 때: 그 역량이 담긴 카드는 검은 알약과 흰 글자, 나머지는 흐리게 */
 .tl-card { transition: opacity .15s; }
-.tl-card.is-dim { opacity: .28; }
-.tl-card.is-hit .tl-hit { fill: var(--primary-tint); }
-.tl-card.is-hit .tl-name { fill: var(--text); font-weight: 700; }
-.tl-card.is-hit .tl-twig { stroke: var(--primary-strong); stroke-width: 2.2; }
-.tl-card.is-hit .tl-dot { fill: var(--primary-strong); stroke: var(--primary-ink); }
+.tl-card.is-dim { opacity: .4; }
+.tl-card.is-hit .tl-hit { fill: var(--ink); }
+.tl-card.is-hit .tl-name { fill: var(--on-ink); stroke: none; font-weight: 600; }
+.tl-card.is-hit .tl-twig { stroke: var(--card-kw); stroke-width: 2.2; }
+.tl-card.is-hit .tl-dot { fill: var(--card-kw); stroke: var(--on-ink); }
 
 /* 들어올 때 한 번: 가지가 시간 순서대로 자란다 */
 .tl-svg.is-grow :is(.tl-lane, .tl-twig) { stroke-dasharray: 1; stroke-dashoffset: 1; animation: tl-draw var(--t, .3s) ease-out var(--d, 0s) forwards; }
@@ -51,24 +55,32 @@
 @keyframes tl-draw { to { stroke-dashoffset: 0; } }
 @keyframes tl-in { to { opacity: 1; } }
 
-.tl-tip { position: absolute; z-index: 5; max-width: 280px; display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); font-size: var(--fs-sm); color: var(--text-2); pointer-events: none; }
-.tl-tip b { color: var(--text); }
-.tl-tip-kws { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+/* 카드에 올렸을 때: 작은 경험 카드 */
+.tl-tip { position: absolute; z-index: 5; width: 264px; padding: 10px 10px 12px; border: 1px solid var(--surface-3); border-radius: var(--radius); background: var(--card-linear); box-shadow: var(--shadow); pointer-events: none; }
+.tl-tip-face { display: flex; flex-direction: column; gap: 14px; padding: 16px; border-radius: var(--radius-sm); background: var(--ink); color: var(--on-ink); font-size: var(--fs-md); line-height: 1.4; }
+.tl-tip-face b { font-weight: 600; }
+.tl-tip-kws { display: flex; flex-wrap: wrap; gap: 4px; }
+.tl-tip-sub { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 6px 0; font-size: var(--fs-xs); font-weight: 500; color: var(--text-2); }
+.tl-tip-sub > .proj-chip { font-size: inherit; }
+.tl-tip-sub > :last-child { flex: none; }
 
 @media (prefers-reduced-motion: reduce) { .tl-svg.is-grow * { animation: none !important; opacity: 1 !important; stroke-dashoffset: 0 !important; } }
+@media (min-width: 1600px) { .tl-title { padding-top: 64px; } }
 @media (max-width: 900px) {
   .tl { height: calc(100dvh - var(--topbar-h) - 61px - env(safe-area-inset-bottom)); }
-  .tl-bar { flex-wrap: wrap; }
+  .tl-title { padding-top: 24px; }
+  .tl-bar { flex-wrap: wrap; padding: 20px var(--gutter) 16px; }
+  .tl-stage { margin-right: 0; }
 }
 
 /* 프로젝트마다 접고 펴기 */
 .tl-fold { cursor: pointer; }
 .tl-fold rect { fill: transparent; }
 .tl-fold path { fill: none; stroke: var(--text-3); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.tl-fold:hover rect { fill: var(--primary-soft); }
-.tl-fold:hover path { stroke: var(--primary-ink); }
+.tl-fold:hover rect { fill: var(--surface-3); }
+.tl-fold:hover path { stroke: var(--text); }
 .tl-fold:focus-visible { outline: none; }
 .tl-fold:focus-visible rect { stroke: var(--primary-strong); stroke-width: 1.5; }
-.tl-fork.is-hit { fill: var(--primary-tint); stroke: var(--primary-ink); stroke-width: 2; }
+.tl-fork.is-hit { fill: var(--card-kw); stroke: var(--surface); stroke-width: 1.5; }
 .tl-more { fill: var(--text-3); font-size: 12.5px; font-weight: 500; }
 .tl-svg.is-grow :is(.tl-fold, .tl-more, .tl-fork) { opacity: 0; animation: tl-in .3s ease-out var(--d, 0s) forwards; }

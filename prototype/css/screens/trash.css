@@ -1,11 +1,13 @@
 /* 휴지통 (.tr-*) */
-.tr-list { padding: 4px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
-.tr-list > :last-child { border-bottom: 0; }
-.tr-row { padding-top: 14px; padding-bottom: 14px; }
-.tr-row > svg { box-sizing: content-box; padding: 9px; border-radius: 50%; background: var(--surface-2); }
+.tr-page > .empty { max-width: none; }
+.tr-list { padding: 8px 24px; background: var(--surface); border: 1px solid var(--surface-3); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
+.tr-row { gap: 16px; padding: 14px 0; border-bottom: 0; }
+.tr-row > svg { box-sizing: content-box; padding: 9px; border-radius: 50%; background: var(--surface-3); }
+.tr-row[data-type="card"] > svg { background: var(--ink); color: var(--on-ink); } /* 경험 카드는 검은 면 */
+.tr-row > .list-row-actions > .btn-ghost { margin-right: -13px; }
 .tr-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 4px; }
 @media (max-width: 600px) {
-  .tr-list { padding: 2px 16px; }
+  .tr-list { padding: 8px 16px; }
   .tr-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 12px; align-items: start; }
   .tr-row > .list-row-actions { grid-column: 2; }
 }

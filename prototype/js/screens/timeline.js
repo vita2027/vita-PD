@@ -2,10 +2,10 @@
    왼쪽에서 오른쪽으로 시간이 흐른다. 프로젝트는 시작한 달에서 가지를 내어 끝난 달(진행 중이면 지금)까지 뻗고,
    경험 카드는 그 가지에서 그 카드의 달에 잔가지로 갈라져 나온다. 프로젝트는 시작한 순서대로 위에서 아래로.
    들어오면 한 번, 가지가 시간 순서대로 자라 나온다 (다시 보기 버튼, 움직임 줄이기면 완성된 모습만).
-   역량을 고르면 그 역량이 담긴 카드만 연한 주황 알약으로 도드라진다. 프로젝트마다 카드를 접었다 펼 수 있다 (계정마다 기억) */
+   프로젝트는 주황, 경험 카드는 파랑. 역량을 고르면 그 역량이 담긴 카드만 검은 알약으로 도드라진다. 프로젝트마다 카드를 접었다 펼 수 있다 (계정마다 기억) */
 (function (App) {
   const esc = (s) => App.ui.esc(s); const S = App.store; const I = App.icon;
-  const G = { left: 28, right: 300, top: 52, head: 30, row: 30, gap: 30, minMW: 16, maxMW: 64 }; // right: 마지막 카드 이름이 들어갈 자리
+  const G = { left: 1, right: 300, top: 52, head: 30, row: 30, gap: 30, minMW: 16, maxMW: 64 }; // right: 마지막 카드 이름이 들어갈 자리
   const GROW = 1.8; // 가지가 다 자라는 데 걸리는 초
   const ui = { kw: '', me: '', fold: new Set() };
   const foldKey = (id) => `rewrite-tl-fold:${id}`;
@@ -57,8 +57,9 @@
         y = ly + G.gap;
         return lane + cap + forks + more + head;
       }
+      // 최근 카드가 위: 왼쪽 잔가지가 더 길어서, 내려가는 선이 다른 카드의 이름을 지나지 않는다
       const twigs = b.cards.map((c, k) => {
-        const cy = ly + G.row * (k + 1); const cx = x(c.m); const hit = !kw || c.e.keywords.includes(kw);
+        const cy = ly + G.row * (b.cards.length - k); const cx = x(c.m); const hit = !kw || c.e.keywords.includes(kw);
         const d = at(cx);
         return `<g class="tl-card ${kw ? (hit ? 'is-hit' : 'is-dim') : ''}" style="--d:${d.toFixed(2)}s">
           <path class="tl-twig" d="M${cx} ${ly}V${cy - 9}Q${cx} ${cy} ${cx + 9} ${cy}H${cx + 14}" pathLength="1"/>
@@ -89,19 +90,20 @@
   }
 
   App.screens.timeline = {
-    title: '경험 타임라인', bar: true,
+    title: '경험 타임라인',
     render() {
-      if (!S.list().length) return `<div class="page"><div class="empty"><div class="empty-title">아직 경험 카드가 없어요</div><p>AI와 이야기하면 카드가 만들어지고, 여기에서 시간에 따라 뻗어 나가는 모습을 볼 수 있어요.</p><button type="button" class="btn btn-primary" data-chat>${I('chat', 16)}AI 채팅 시작</button></div></div>`;
+      if (!S.list().length) return `<div class="page"><h1 class="page-title">경험 타임라인</h1><div class="empty"><div class="empty-title">아직 경험 카드가 없어요</div><p>AI와 이야기하면 카드가 만들어지고, 여기에서 시간에 따라 뻗어 나가는 모습을 볼 수 있어요.</p><button type="button" class="btn btn-primary" data-chat>${I('chat', 16)}AI 채팅 시작</button></div></div>`;
       const me = (App.auth.current() || {}).id;
       if (ui.me !== me) { ui.me = me; ui.kw = ''; let f = []; try { f = JSON.parse(localStorage.getItem(foldKey(me)) || '[]'); } catch (e) { /* ignore */ } ui.fold = new Set(f); }
       ui.fold.forEach((id) => { if (!S.getProject(id)) ui.fold.delete(id); });
       const n = ui.kw ? S.list().filter((e) => e.keywords.includes(ui.kw)).length : 0;
       return `<div class="tl" data-tl-root>
+        <h1 class="page-title tl-title">경험 타임라인</h1>
         <div class="tl-bar">
           <select class="select tl-select" data-kw aria-label="역량"><option value="">모든 역량</option>${App.keywords.names().map((k) => `<option value="${esc(k)}" ${k === ui.kw ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select>
           <span class="tl-count" role="status">${ui.kw ? `「${esc(ui.kw)}」 역량이 담긴 카드 ${n}장` : ''}</span>
-          <button type="button" class="btn btn-ghost btn-sm" data-fold-all>${ui.fold.size ? '모두 펴기' : '모두 접기'}</button>
-          <button type="button" class="btn btn-ghost btn-sm" data-replay>${I('restore', 15)}다시 보기</button>
+          <button type="button" class="btn btn-sm" data-fold-all>${ui.fold.size ? '모두 펴기' : '모두 접기'}</button>
+          <button type="button" class="btn btn-sm" data-replay>${I('restore', 15)}다시 보기</button>
         </div>
         <div class="tl-stage" data-stage tabindex="0" aria-label="경험 타임라인. 옆으로 스크롤해요"></div>
         <div class="tl-tip" role="tooltip" hidden></div>
@@ -124,7 +126,7 @@
       const show = (a) => {
         if (!a) { tip.hidden = true; return; }
         const e = S.get(a.dataset.tl); if (!e) return;
-        tip.innerHTML = `<b>${esc(e.title)}</b><span>${esc(S.projectName(S.getProject(e.projectId)))}</span><span>${label(cardM(e))}</span>${e.keywords.length ? `<span class="tl-tip-kws">${e.keywords.map((k) => App.ui.keywordChip(k, k === ui.kw)).join('')}</span>` : ''}`;
+        tip.innerHTML = `<div class="tl-tip-face"><b>${esc(e.title)}</b>${e.keywords.length ? `<span class="tl-tip-kws">${e.keywords.map((k) => `<span class="exp-kw${k === ui.kw ? ' is-match' : ''}"># ${esc(k)}</span>`).join('')}</span>` : ''}</div><div class="tl-tip-sub">${App.ui.projChip(e.projectId)}<span>${label(cardM(e))}</span></div>`;
         tip.hidden = false;
         const r = a.querySelector('.tl-dot').getBoundingClientRect(); const box = wrap.getBoundingClientRect();
         let left = r.left - box.left - 8; left = Math.max(8, Math.min(box.width - tip.offsetWidth - 8, left));

@@ -298,8 +298,8 @@
   }
   const actionsHTML = () => {
     const n = S.resume().versions.length;
-    return `<div class="menu"><button type="button" class="btn btn-ghost btn-sm" aria-haspopup="menu" aria-expanded="false" aria-label="버전">${I('history', 16)}<span class="hide-mobile">버전</span></button><div class="menu-list"><button type="button" data-top="save">${I('file', 16)}버전 저장</button><button type="button" data-top="versions">${I('history', 16)}지난 버전${n ? `<span class="count">${n}</span>` : ''}</button></div></div>
-      <button type="button" class="btn btn-ghost btn-sm" data-top="copy" aria-label="텍스트 복사">${I('copy', 16)}<span class="hide-mobile">텍스트 복사</span></button>
+    return `<div class="menu"><button type="button" class="btn btn-sm" aria-haspopup="menu" aria-expanded="false" aria-label="버전">${I('history', 16)}<span class="hide-mobile">버전</span></button><div class="menu-list"><button type="button" data-top="save">${I('file', 16)}버전 저장</button><button type="button" data-top="versions">${I('history', 16)}지난 버전${n ? `<span class="count">${n}</span>` : ''}</button></div></div>
+      <button type="button" class="btn btn-sm" data-top="copy" aria-label="텍스트 복사">${I('copy', 16)}<span class="hide-mobile">텍스트 복사</span></button>
       <button type="button" class="btn btn-sm ${isBlank() ? '' : 'btn-primary'}" data-top="print">${I('print', 16)}인쇄<span class="hide-mobile"> / PDF</span></button>`;
   };
 

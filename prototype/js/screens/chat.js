@@ -62,7 +62,8 @@
   }
   function treeHTML(cur) {
     const u = U(); const list = projectsForList();
-    return `<div class="chat-tree-head">${list.length ? `<button type="button" class="btn btn-primary" data-do="new-chat">${I('plus', 16)}새 채팅</button><button type="button" class="btn" data-do="new-project">새 프로젝트</button>` : `<button type="button" class="btn btn-primary" data-do="new-project">${I('plus', 16)}새 프로젝트</button>`}</div>
+    const tag = !cur.isNew && !cur.chat && !cur.missing ? 'h1' : 'p'; // 대화방을 열면 그 방의 제목이 h1
+    return `<${tag} class="chat-tree-title">AI 채팅</${tag}><div class="chat-tree-head">${list.length ? `<button type="button" class="btn btn-primary" data-do="new-chat">${I('plus', 16)}새 채팅</button><button type="button" class="btn" data-do="new-project">새 프로젝트</button>` : `<button type="button" class="btn btn-primary" data-do="new-project">${I('plus', 16)}새 프로젝트</button>`}</div>
       <nav class="chat-tree-list" aria-label="프로젝트별 채팅" data-tree>${list.map((p) => {
         const chats = S.chatsOf(p.id); const closed = !!u.fold[p.id]; const isNew = cur.isNew && cur.projectId === p.id;
         const shown = u.more[p.id] || (cur.chatId && chats.findIndex((c) => c.id === cur.chatId) >= SHOW) ? chats : chats.slice(0, SHOW);
@@ -96,10 +97,13 @@
     return e && l.rev === e.rev && U().fresh[chat.id] === e.rev ? { card: e, before: l.before, created: !l.before } : null;
   }
   const focusOf = (chat, cur) => { const id = chat ? chat.focus : cur && cur.focus; const e = id && S.get(id); return e && e.projectId === (chat ? chat.projectId : cur.projectId) ? e : null; };
+  // 역량: 경험 카드의 파란 알약. 방금 더한 역량은 주황
+  const kwsHTML = (list, isNew = () => false) => list.map((k) => `<span class="exp-kw${isNew(k) ? ' is-match' : ''}" data-kw="${esc(k)}"># ${esc(k)}</span>`).join('');
+  // 접힌 카드: 검은 면(제목 · 역량) 아래에 이력서 한 줄
   function tileHTML(e, isNew) {
-    const kws = e.keywords.length ? `<span class="cc-tile-kws">${e.keywords.map((k) => App.ui.keywordChip(k)).join('')}</span>` : '';
+    const kws = e.keywords.length ? `<span class="cc-kws">${kwsHTML(e.keywords)}</span>` : '';
     const line = e.resumeLine ? `<span class="cc-tile-line">${esc(e.resumeLine)}</span>` : '';
-    return `<li><button type="button" class="cc-tile ${isNew ? 'is-new' : ''}" data-do="see" data-id="${e.id}" data-flip="${e.id}" aria-expanded="false"><span class="cc-tile-title">${esc(e.title)}</span>${line}${kws}</button></li>`;
+    return `<li><button type="button" class="cc-tile ${isNew ? 'is-new' : ''}" data-do="see" data-id="${e.id}" data-flip="${e.id}" aria-expanded="false"><span class="cc-face"><span class="cc-tile-title">${esc(e.title)}</span>${kws}</span>${line}</button></li>`;
   }
   function detailHTML(e, f, flash) {
     const show = !!(f && f.card === e); const b = (show && f.before) || { title: '', star: {}, keywords: [], resumeLine: '' };
@@ -108,11 +112,13 @@
     const text = (old, now) => (now || (show && old) ? `<p>${diffHTML(old, now, show)}</p>${now ? '' : blank}` : blank);
     const ch = (old, now) => show && (old || '') !== (now || '');
     const kwNew = (k) => show && !b.keywords.includes(k);
-    // 고른 카드는 목록의 제자리에서 펼쳐진다. 머리를 다시 누르면 접힌다
+    // 고른 카드는 목록의 제자리에서 펼쳐진다. 검은 면(제목 · 캐릭터 · 역량) 아래에 STAR. 머리를 다시 누르면 접힌다
+    const kwCh = show && e.keywords.some(kwNew);
     return `<li><section class="cc-detail ${flash ? 'is-flash' : ''}" data-flip="${e.id}" aria-labelledby="cc-title">
-        <button type="button" class="cc-detail-head" data-do="see" data-id="" aria-expanded="true" aria-label="「${esc(e.title)}」 카드 접기"><span class="chat-card-title" id="cc-title">${diffHTML(b.title, e.title, show && !!f.before)}</span><span class="cc-fold">${I('chevron-up', 16)}</span></button>
+        <div class="cc-face"><button type="button" class="cc-detail-head" data-do="see" data-id="" aria-expanded="true" aria-label="「${esc(e.title)}」 카드 접기"><span class="chat-card-title" id="cc-title">${diffHTML(b.title, e.title, show && !!f.before)}</span><span class="cc-fold">${I('chevron-up', 16)}</span></button>
+          ${e.keywords.length ? `<div class="cc-kws ${kwCh ? 'is-changed' : ''}"><span class="sr-only">역량</span>${kwsHTML(e.keywords, kwNew)}</div>` : ''}${App.ui.character(e.keywords, 'cc-char')}</div>
         <dl class="chat-fs">${C.STAGES.map((k) => row(C.LABEL[k], text(b.star[k] || '', e.star[k] || ''), ch(b.star[k], e.star[k]), `is-${k}`)).join('')}
-          ${row('역량', e.keywords.length ? `<span class="chat-kws">${e.keywords.map((k) => App.ui.keywordChip(k, kwNew(k))).join('')}</span>` : blank, show && e.keywords.some(kwNew))}
+          ${e.keywords.length ? '' : row('역량', blank, false)}
           ${row('이력서 한 줄', text(b.resumeLine || '', e.resumeLine || ''), ch(b.resumeLine, e.resumeLine))}</dl>
         <div class="chat-card-foot"><a class="btn btn-block" href="#/card/${e.id}">${I('card', 16)}경험 카드 열기</a></div>
       </section></li>`;
@@ -251,7 +257,7 @@
       const row = (label, html) => `<div class="cf-row"><dt>${label}</dt><dd>${html}</dd></div>`;
       if (b.title !== a.title) rows += row('제목', diffHTML(b.title, a.title, show));
       C.STAGES.forEach((k) => { if ((b.star[k] || '') !== (a.star[k] || '')) rows += row(C.LABEL[k], diffHTML(b.star[k] || '', a.star[k] || '', show) || '<span class="subtle">비움</span>'); });
-      if ((b.keywords || []).join() !== (a.keywords || []).join()) rows += row('역량', `<span class="chat-kws">${a.keywords.map((k) => App.ui.keywordChip(k, show && !(b.keywords || []).includes(k))).join('')}</span>`);
+      if ((b.keywords || []).join() !== (a.keywords || []).join()) rows += row('역량', `<span class="chat-kws">${kwsHTML(a.keywords, (k) => show && !(b.keywords || []).includes(k))}</span>`);
       if ((b.resumeLine || '') !== (a.resumeLine || '')) rows += row('이력서 한 줄', diffHTML(b.resumeLine || '', a.resumeLine || '', show));
     }
     const yes = { create: '만들기', update: '반영하기', delete: '휴지통으로 옮기기' }[p.op];
@@ -309,7 +315,7 @@
   // 새 채팅 안내. AI 의 말이 아니라서 대화에 남기지 않는다
   function guideHTML(p, kw, card) {
     if (card) return `<section class="chat-guide"><h2>「${esc(card.title)}」 카드에 담을 이야기를 적어 주세요</h2><p>${esc(C.opening(card).text)}</p><p>다른 카드 이야기를 해도 괜찮아요. AI가 알맞은 카드에 담아요.</p></section>`;
-    return `<section class="chat-guide"><h2>${kw ? `「${esc(kw)}」 역량이 드러난 일을 적어 주세요` : '있었던 일을 적어 주세요'}</h2>
+    return `<section class="chat-guide has-char">${App.ui.character([kw], 'chat-guide-char')}<h2>${kw ? `「${esc(kw)}」 역량이 드러난 일을 적어 주세요` : '있었던 일을 적어 주세요'}</h2>
       <p>${kw ? `${esc(App.keywords.get(kw).desc)}이면 돼요. ` : ''}한 줄이어도 괜찮아요. AI가 이 프로젝트의 알맞은 경험 카드를 골라 채우고, 빠진 내용은 물어봐요.</p>
       <p>${hasRepos(p) ? '아래 「GitHub에서 찾기」를 누르면 커밋과 PR에서도 경험을 찾을 수 있어요.' : 'GitHub를 연결하면 커밋과 PR에서도 경험을 찾을 수 있어요.'}</p></section>`;
   }
@@ -334,7 +340,7 @@
       if (cur.projectId && U().fold[cur.projectId]) { delete U().fold[cur.projectId]; saveFold(); } // 연 채팅의 프로젝트는 펼쳐 둔다
       const p = S.getProject(cur.projectId); const has = cur.chat ? !!p : cur.isNew && p && !(params.github && !hasRepos(p)); // 오른쪽 카드가 있는 화면인가
       const ws = Object.values(GRIP).map((g) => (savedW(g) ? `${g.prop}:${savedW(g)}px` : '')).filter(Boolean).join(';');
-      return `<div class="chat-app ${params.room ? 'is-room' : ''} ${has ? 'has-card' : ''} ${has && U().panel && !isMobile() ? 'is-card-open' : ''}" ${ws ? `style="${ws}"` : ''}>${gripHTML('tree')}${has ? gripHTML('card') : ''}<aside class="chat-tree">${!cur.isNew && !cur.chat && !cur.missing ? '<h1 class="sr-only">AI 채팅</h1>' : ''}${treeHTML(cur)}</aside><section class="chat-room">${cur.isNew ? newHTML(params, cur) : cur.chat ? roomHTML(cur.chat) : emptyHTML(cur)}</section>${has ? `<aside class="chat-card" data-panel aria-label="이 프로젝트의 경험 카드">${panelHTML(cur.chat, p, cur)}</aside>` : ''}</div>`;
+      return `<div class="chat-app ${params.room ? 'is-room' : ''} ${has ? 'has-card' : ''} ${has && U().panel && !isMobile() ? 'is-card-open' : ''}" ${ws ? `style="${ws}"` : ''}>${gripHTML('tree')}${has ? gripHTML('card') : ''}<aside class="chat-tree">${treeHTML(cur)}</aside><section class="chat-room">${cur.isNew ? newHTML(params, cur) : cur.chat ? roomHTML(cur.chat) : emptyHTML(cur)}</section>${has ? `<aside class="chat-card" data-panel aria-label="이 프로젝트의 경험 카드">${panelHTML(cur.chat, p, cur)}</aside>` : ''}</div>`;
     },
     mount(root, params) {
       const u = U(); const cur = current(params); const draftKey = cur.chatId || (cur.isNew ? 'new:' + cur.projectId : '');
@@ -359,7 +365,7 @@
         const n = $('[data-card-scroll]'); if (!n) return; const d = n.querySelector('.cc-detail');
         n.scrollTop = y; const opened = d && d.dataset.flip !== wasId ? d : null; // 목록은 제자리. 새로 펼친 카드만 보이게 끌어온다
         if (move) flip(el, first, opened ? opened.dataset.flip : '');
-        const fl = n.querySelector('.cc-detail.is-flash .is-changed'); const target = fl || (opened && opened.querySelector('.cc-detail-head'));
+        const fl = n.querySelector('.cc-detail.is-flash .chat-f.is-changed') || n.querySelector('.cc-detail.is-flash .is-changed'); const target = fl || (opened && opened.querySelector('.cc-detail-head'));
         const show = (x) => { if (!x.isConnected) return; const r = x.getBoundingClientRect(); const v = n.getBoundingClientRect(); if (r.top < v.top || r.bottom > v.bottom) x.scrollIntoView({ block: x === fl ? 'nearest' : 'start', behavior: move ? 'smooth' : 'auto' }); };
         if (target) { if (move) setTimeout(() => show(target), 380); else show(target); }
         if (n.querySelector('.cc-detail.is-flash')) ping();
@@ -519,6 +525,7 @@
       if (u.keep && u.keep.chatId === cur.chatId && cur.chatId) { $('[data-body]').scrollTop = u.keep.top; } else toNewest();
       u.keep = null;
       const on = $('.chat-row.is-on'); if (on) on.scrollIntoView({ block: 'nearest' });
+      const open = $('.cc-detail'); const sc = $('[data-card-scroll]'); if (open && sc) sc.scrollTop += open.getBoundingClientRect().top - sc.getBoundingClientRect().top - 8; // 펼쳐 둔 카드부터 보이게
       fillDraft(!isMobile() && !document.querySelector('#modal-root > *'));
       if (cur.isNew && S.getProject(cur.projectId)) {
         if (params.text) submit(params.text);

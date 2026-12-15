@@ -4,7 +4,7 @@
   const JOBS = ['백엔드 개발자', '프론트엔드 개발자', '서비스 기획자', 'PM/PO', '데이터 분석가', 'UX/UI 디자이너', '마케터'];
 
   function profileHTML(d) {
-    return `<h1 tabindex="-1">어떤 일을 준비하고 있나요?</h1>
+    return `${App.ui.character([], 'ob-char')}<h1 tabindex="-1">어떤 일을 준비하고 있나요?</h1>
       <div class="field"><label class="label" for="ob-job">목표 직무 <span class="subtle">(선택)</span></label>
         <input class="input" id="ob-job" data-ob="targetJob" list="ob-jobs" maxlength="30" placeholder="예: 백엔드 개발자" value="${esc(d.targetJob)}" />
         <datalist id="ob-jobs">${JOBS.map((j) => `<option value="${esc(j)}"></option>`).join('')}</datalist></div>`;

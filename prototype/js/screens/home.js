@@ -1,15 +1,23 @@
-/* 홈: 꾸준히 기록하기(잔디와 오늘의 질문) · 내 역량(레이더) · 이어서 대화하기 · 마감이 가까운 지원 기업 */
+/* 홈: 최근 경험 카드 · 꾸준히 기록하기(잔디와 오늘의 질문) · 내 역량(레이더) · 이어서 대화하기 · 마감이 가까운 지원 기업 */
 (function (App) {
   const esc = (s) => App.ui.esc(s); const S = App.store; const I = App.icon;
 
   const chatBtn = `<button type="button" class="btn btn-primary" data-chat>${I('chat', 16)}AI 채팅 시작</button>`;
   function body() {
-    if (!S.projects().length) return `<div class="empty home-empty"><h1>첫 프로젝트를 만들어 보세요</h1>
+    if (!S.projects().length) return `<div class="empty home-empty">${App.ui.character([], 'home-char')}<h1>첫 프로젝트를 만들어 보세요</h1>
       <p>팀 과제, 동아리, 아르바이트도 프로젝트예요.</p>
       <button type="button" class="btn btn-primary btn-lg" data-new>${I('plus', 16)}새 프로젝트</button></div>${appsBlock()}`;
-    const blocks = recordBlock() + skillsBlock() + chatsBlock() + appsBlock();
+    const skills = skillsBlock(); const lists = chatsBlock() + appsBlock();
+    const blocks = cardsBlock() + recordBlock() + (skills && lists ? `<div class="home-cols">${skills}<div>${lists}</div></div>` : skills + lists);
     return `<header class="page-head"><h1>홈</h1><div class="page-head-actions">${chatBtn}</div></header>
       ${blocks || '<div class="empty"><div class="empty-title">아직 채팅이 없어요</div><p>있었던 일을 AI와 이야기하면 경험 카드가 만들어져요.</p></div>'}`;
+  }
+
+  /* ---------- 최근 경험 카드 (최근에 고친 4장, 좁으면 옆으로 넘긴다) ---------- */
+  function cardsBlock() {
+    const cards = S.list().slice(0, 4); if (!cards.length) return '';
+    return `<section class="section"><h2 class="section-title">최근 경험 카드<a class="more" href="#/vault?view=cards">전체 보기</a></h2>
+      <div class="home-cards">${cards.map((e) => App.ui.expCard(e)).join('')}</div></section>`;
   }
 
   /* ---------- 꾸준히 기록하기: 지난 1년, 하루에 남긴 기록(보낸 말, 직접·GitHub로 만든 카드) 수를 칸의 진하기로 ----------
@@ -45,7 +53,7 @@
     const nudge = !st.today && st.n ? `오늘 기록하면 ${st.n + 1}일째예요.` : st.today ? '오늘도 기록했어요.' : '';
     const legend = [0, 1, 2, 3, 4].map((l) => `<i class="rc-cell is-l${l}"></i>`).join('');
     return `<section class="section"><h2 class="section-title">꾸준히 기록하기</h2>
-      <div class="panel rc">
+      <div class="card rc">
         <div class="rc-top"><p class="rc-streak">${streak}</p><p class="rc-sum">최근 1년 동안 ${days}일 기록했어요</p></div>
         <div class="rc-scroll" data-rc-scroll><div class="rc-fig" data-rc style="--weeks:${weeks}">
           <div class="rc-months" aria-hidden="true">${months}</div>
@@ -78,7 +86,7 @@
     }).join('');
     const none = data.filter((d) => !d.count).map((d) => d.k.name);
     return `<section class="section"><h2 class="section-title">내 역량<a class="more" href="#/timeline">경험 타임라인</a></h2>
-      <div class="panel sk"><div class="sk-fig">
+      <div class="card sk"><div class="sk-fig">
         <svg viewBox="0 0 ${SK.w} ${SK.h}" role="img" aria-label="역량별 경험 카드 수">${grid}${shape}${dots}</svg>${labels}
         <div class="sk-tip" role="tooltip" hidden></div></div>
         <p class="sk-note">역량마다 그 역량이 담긴 경험 카드 수예요. 이름을 누르면 그 카드들을 볼 수 있어요.${none.length ? ` 아직 카드가 없는 역량: ${none.map(esc).join(', ')}` : ''}</p>
@@ -90,7 +98,7 @@
     const chats = S.chats().filter((c) => !c.daily && S.getProject(c.projectId)).slice(0, 3); // 오늘의 질문 방은 위 「꾸준히 기록하기」에서
     if (!chats.length) return '';
     return `<section class="section"><h2 class="section-title">이어서 대화하기<a class="more" href="#/chat">전체 보기</a></h2>
-      <div class="list">${chats.map((c) => `<a class="list-row home-chat" href="#/chat/${esc(c.id)}">
+      <div class="card home-list">${chats.map((c) => `<a class="list-row home-chat" href="#/chat/${esc(c.id)}">
         <span class="list-row-title truncate">${esc(c.title)}</span>${App.ui.projChip(c.projectId)}</a>`).join('')}</div></section>`;
   }
 
@@ -101,7 +109,7 @@
       .sort((a, b) => a.deadline.localeCompare(b.deadline)).slice(0, 3);
     if (!apps.length) return '';
     return `<section class="section"><h2 class="section-title">마감이 가까운 지원 기업<a class="more" href="#/apply">전체 보기</a></h2>
-      <div class="list">${apps.map((a) => {
+      <div class="card home-list">${apps.map((a) => {
         const n = daysTo(a.deadline);
         return `<a class="list-row" href="#/apply/${esc(a.id)}">
           <span class="list-row-main"><span class="list-row-title">${esc(a.company)}</span>${a.job ? `<span class="list-row-sub">${esc(a.job)}</span>` : ''}</span>
@@ -111,7 +119,7 @@
 
   App.screens.home = {
     title: '홈',
-    render() { return `<div class="page page-narrow home">${body()}</div>`; },
+    render() { return `<div class="page home">${body()}</div>`; },
     mount(root) {
       // 잔디: 칸에 올리면 그날 기록 수. 좁은 화면에서는 최근(오른쪽)부터 보이게
       const rc = root.querySelector('[data-rc]');

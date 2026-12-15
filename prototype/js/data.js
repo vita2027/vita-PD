@@ -20,12 +20,13 @@ window.SEED = (function () {
 
   const user = { name: '김준호', targetJob: '백엔드 개발자', onboarded: true };
 
-  /* 프로젝트 = 채팅과 경험 카드를 묶는 단위. 해커톤·팀과제·아르바이트·스터디도 모두 하나의 프로젝트다 (유형 구분 없음)
+  /* 프로젝트 = 채팅과 경험 카드를 묶는 단위. 해커톤·팀과제·아르바이트·스터디도 모두 하나의 프로젝트다. category 는 App.categories 중 하나
      repos: 이 프로젝트에 연결한 GitHub 레포 [{ owner, name, url, branch, analyzedAt, commits, prs }] — seed-repos.js 에서 채운다 */
   const projects = [
     {
       id: 'p1',
       title: '모여봄',
+      category: '스터디 및 교육',
       period: { start: '2026-09', end: '' },
       status: 'ongoing',
       role: '백엔드 (Spring Boot), 4인 팀',
@@ -37,6 +38,7 @@ window.SEED = (function () {
     {
       id: 'p2',
       title: '슬랙봇',
+      category: '사이드 프로젝트',
       period: { start: '2026-10', end: '' },
       status: 'ongoing',
       role: '1인 개발 (Node.js, PostgreSQL)',
@@ -48,6 +50,7 @@ window.SEED = (function () {
     {
       id: 'p3',
       title: '빈강의실',
+      category: '학업',
       period: { start: '2025-03', end: '2025-06' },
       status: 'done',
       role: '백엔드 + 팀장, 3인 팀',
@@ -59,6 +62,7 @@ window.SEED = (function () {
     {
       id: 'p4',
       title: '카페 아르바이트',
+      category: '아르바이트',
       period: { start: '2024-03', end: '2025-02' },
       status: 'done',
       role: '바리스타 (주말 오픈조)',
@@ -70,6 +74,7 @@ window.SEED = (function () {
     {
       id: 'p5',
       title: '편의점 야간 아르바이트',
+      category: '아르바이트',
       period: { start: '2023-07', end: '2023-12' },
       status: 'done',
       role: '야간 근무자',
@@ -81,6 +86,7 @@ window.SEED = (function () {
     {
       id: 'p6',
       title: '알고리즘 스터디',
+      category: '스터디 및 교육',
       period: { start: '2025-03', end: '2025-12' },
       status: 'done',
       role: '스터디장, 6명',
@@ -92,6 +98,7 @@ window.SEED = (function () {
     {
       id: 'p7',
       title: '데이터베이스 팀과제',
+      category: '학업',
       period: { start: '2025-09', end: '2025-12' },
       status: 'done',
       role: '팀원 (ERD 설계), 4인 팀',
@@ -103,6 +110,7 @@ window.SEED = (function () {
     {
       id: 'p8',
       title: '교내 해커톤',
+      category: '공모전 및 대회',
       period: { start: '2025-05', end: '2025-05' },
       status: 'done',
       role: '백엔드 + 발표, 3인 팀',

@@ -1,19 +1,19 @@
 /* ===== 설정 (.set-*) ===== */
-/* 묶음마다 둥근 카드 하나, 안의 줄은 옅은 선으로만 나눈다 */
-.set-rows { padding: 4px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
-.set-row { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 4px 16px; align-items: center; min-height: 64px; padding: 12px 0; border-bottom: 1px solid var(--border); }
-.set-row:last-child { border-bottom: 0; }
-.set-label { font-weight: 600; }
+/* 묶음마다 흰 카드 하나, 안의 줄은 여백으로 나눈다 */
+.set-rows { padding: 8px 24px; background: var(--surface); border: 1px solid var(--surface-3); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
+.set-row { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 4px 16px; align-items: center; min-height: 60px; padding: 8px 0; }
+.set-label { font-weight: 500; }
 .set-ctrl { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .set-field { width: 100%; max-width: 360px; }
 .set-value { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.set-ctrl > .btn-ghost:last-child { margin-right: -13px; } /* 테두리가 없으니 글자 끝을 다른 버튼 끝에 맞춘다 */
 .set-busy { display: flex; align-items: center; gap: 8px; min-height: 24px; margin-top: 12px; font-size: var(--fs-sm); }
 .set-busy:empty { display: none; }
 .set-leave { margin-bottom: 16px; }
 
 @media (max-width: 600px) {
-  .set-rows { padding: 2px 16px; }
-  .set-row { grid-template-columns: minmax(0, 1fr); padding: 14px 0; }
+  .set-rows { padding: 8px 16px; }
+  .set-row { grid-template-columns: minmax(0, 1fr); padding: 10px 0; }
   .set-field { max-width: none; }
   .set-ctrl:has(> :nth-child(3)) { flex-wrap: wrap; }
   .set-ctrl:has(> :nth-child(3)) > .set-value { flex-basis: 100%; }
@@ -24,4 +24,4 @@
 .set-field[data-wr] > .input { flex: 0 1 360px; min-width: 0; }
 .set-field[data-wr] > .wr-foot { margin: 0; flex-direction: row-reverse; }
 .set-field[data-wr] > .field-error { flex-basis: 100%; margin-top: 0; }
-@media (max-width: 600px) { .set-field[data-wr] > .input { flex-basis: 100%; } .set-field[data-wr] > .wr-foot { margin-left: auto; } }
+@media (max-width: 600px) { .set-field[data-wr] > .input { flex-basis: 100%; } .set-field[data-wr] > .wr-foot { margin-left: auto; flex-direction: row; } }
