@@ -186,7 +186,7 @@ window.App = window.App || {};
     // AI 채팅에 보이는 대화방 (오늘의 질문 방은 프로젝트 화면에서만 보인다)
     chats() { return state.chats.filter((c) => !c.daily).reverse().sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || '')); },
     chatsOf(projectId) { return this.chats().filter((c) => c.projectId === projectId); },
-    /* 오늘의 질문: 프로젝트마다 하나인 숨은 대화방. 프로젝트 화면의 경험 카드 위에서 보고 답한다 (js/screens/project-daily.js). 날마다 AI 가 질문을 하나 남긴다 (App.chat.askToday) */
+    /* 오늘의 질문: 프로젝트마다 하나인 숨은 대화방. 프로젝트 화면의 경험 카드 위에서 보고 답한다 (js/screens/project-daily.js). 날마다 정해 둔 질문이 하나 남는다 (App.daily.askToday). AI 는 쓰지 않는다 */
     dailyOf(projectId) { return state.chats.find((c) => c.daily && c.projectId === projectId) || null; },
     ensureDaily() {
       const miss = state.projects.filter((p) => !this.dailyOf(p.id)); if (!miss.length) return;

@@ -32,8 +32,8 @@
   // 오늘의 질문: 진행 중인 프로젝트 먼저, 아직 답하지 않은 방
   function todayRooms() {
     S.ensureDaily(); const ps = S.projects().slice().sort((a, b) => (a.status === b.status ? 0 : a.status === 'ongoing' ? -1 : 1));
-    const rooms = ps.map((p) => S.dailyOf(p.id)).filter(Boolean); rooms.forEach((c) => App.chat.askToday(c));
-    return { all: rooms, todo: rooms.filter((c) => !App.chat.answeredToday(c)), ongoing: ps.filter((p) => p.status === 'ongoing').map((p) => S.dailyOf(p.id)).filter(Boolean) };
+    const rooms = ps.map((p) => S.dailyOf(p.id)).filter(Boolean); rooms.forEach((c) => App.daily.askToday(c));
+    return { all: rooms, todo: rooms.filter((c) => !App.daily.answeredToday(c)), ongoing: ps.filter((p) => p.status === 'ongoing').map((p) => S.dailyOf(p.id)).filter(Boolean) };
   }
   function recordBlock() {
     const act = S.activity(); const today = S.parseDay(S.localDay());

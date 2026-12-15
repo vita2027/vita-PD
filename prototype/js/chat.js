@@ -137,7 +137,7 @@
   // 담은 뒤에 할 말: 그 카드의 다음 빈칸. 어느 카드의 어느 칸에 담았는지는 touch 로 답 위에 붙는다 (같은 말을 두 번 하지 않는다)
   function told(chat, r, focus) {
     const moved = !r.created && focus && focus !== r.card.id; // 펼쳐 둔 카드와 다른 카드에 담았다
-    const where = r.created ? (S.cardsOf(chat.projectId).length > 1 ? '있던 카드와 다른 이야기라 새 경험 카드를 만들었어요.' : '새 경험 카드를 만들었어요.') : moved ? `${chat.daily ? '앞서 이야기한' : '펼쳐 둔'} 카드보다 이 카드에 더 맞는 이야기라 여기에 담았어요.` : '';
+    const where = r.created ? (S.cardsOf(chat.projectId).length > 1 ? '있던 카드와 다른 이야기라 새 경험 카드를 만들었어요.' : '새 경험 카드를 만들었어요.') : moved ? '펼쳐 둔 카드보다 이 카드에 더 맞는 이야기라 여기에 담았어요.' : '';
     const touch = { card: r.card.id, title: r.card.title, created: r.created, fields: r.fields };
     const miss = missingOf(r.card);
     if (!miss.length) return { who: 'ai', card: r.card.id, touch, text: `${where ? where + ' ' : ''}${r.before && !missingOf(r.before).length ? '' : '네 칸이 모두 채워졌어요. '}더 있었던 일이 있으면 이어서 적어 주세요.` };
@@ -154,7 +154,7 @@
     const FIELD = { 제목: 'title', 역할: 'role', 요약: 'summary', '이력서 한 줄': 'resumeLine', 상황: 'situation', 과제: 'task', 행동: 'action', 결과: 'result' };
     const card = focusCard(chat); const mk = (o) => S.feed(chat.id, Object.assign({ cardId: card.id }, o));
     const isCmd = new RegExp('^(제목|역할|요약|이력서 한 줄|상황|과제|행동|결과|역량|키워드)').test(text) && new RegExp(ORDER).test(text) || /(지워|비워)\s?(줘|줘요|주세요|줄래요?)[.!?~]*$/.test(text) && /^(상황|과제|행동|결과)/.test(text);
-    if (isCmd && !card) return { who: 'ai', text: chat.daily ? '어느 카드를 고칠까요? 아래 경험 카드를 열면 직접 고칠 수 있어요.' : '어느 카드를 고칠까요? 오른쪽에서 카드를 먼저 골라 주세요.' };
+    if (isCmd && !card) return { who: 'ai', text: '어느 카드를 고칠까요? 오른쪽에서 카드를 먼저 골라 주세요.' };
     if (!card) return null;
     const done = (name, fields) => ({ who: 'ai', card: card.id, touch: { card: card.id, title: card.title, created: false, fields }, text: `${josa(name, '을', '를')} 바꿨어요.` });
     const t = text.match(new RegExp('^(제목|역할|요약|이력서 한 줄|상황|과제|행동|결과)(?:을|를|은|는)?\\s*["\'「“]?(.+?)["\'」”]?\\s*(?:으로|로)\\s*' + ORDER));
@@ -214,13 +214,13 @@
     const me = chat.msgs[chat.msgs.length - 1]; const text = me.text.trim(); const focus = focusCard(chat) ? chat.focus : null;
     const skip = (m) => { S.updateMsg(chat.id, me.id, { command: true }); return m; };
     if (wantsDelete(text)) {
-      const card = focusCard(chat); if (!card) return skip({ who: 'ai', text: chat.daily ? '어느 카드를 지울까요? 아래 경험 카드를 열면 지울 수 있어요.' : '어느 카드를 지울까요? 오른쪽에서 카드를 먼저 골라 주세요.' });
+      const card = focusCard(chat); if (!card) return skip({ who: 'ai', text: '어느 카드를 지울까요? 오른쪽에서 카드를 먼저 골라 주세요.' });
       return skip(proposal({ op: 'delete', cardId: card.id, before: JSON.parse(JSON.stringify(card)), after: null, fields: [], ids: [], cmd: '' }));
     }
     const cmd = command(chat, text); if (cmd) return skip(cmd);
     if (wantsGithub(text)) return skip({ who: 'ai', kind: 'link', link: 'github', text: 'GitHub에서 찾은 작업은 이 프로젝트의 경험 카드로 만들어져요.' });
     const st = smallTalk(text); if (st) return skip(st);
-    if (wantsSummary(text)) return skip({ who: 'ai', text: S.cardsOf(chat.projectId).length ? `말씀하신 내용은 ${chat.daily ? '아래' : '오른쪽'} 경험 카드에 바로 담고 있어요.` : '아직 담을 이야기가 없어요. 있었던 일을 한 줄만 들려주세요.' });
+    if (wantsSummary(text)) return skip({ who: 'ai', text: S.cardsOf(chat.projectId).length ? '말씀하신 내용은 오른쪽 경험 카드에 바로 담고 있어요.' : '아직 담을 이야기가 없어요. 있었던 일을 한 줄만 들려주세요.' });
     if (/(모르겠|기억이 안|기억 안|글쎄|^(딱히|별로|특별히)?\s*(없어요?|없습니다|없었어요|없음|딱히요?|별로요?)[\s.!~]*$)/.test(text) && text.length < 20) return skip(Object.assign(ask(chat, null, true), { card: focus }));
     if (SWITCH.test(text) && text.replace(SWITCH_LEAD, '').trim().length < 6) { S.setFocus(chat.id, null); return skip({ who: 'ai', text: '좋아요. 어떤 일이었는지 들려주세요. 새 경험 카드로 담을게요.' }); }
     const r = feed(chat, route(chat, text)); if (!r) return { who: 'ai', text: '아직 담을 이야기가 없어요. 있었던 일을 한 줄만 들려주세요.' };
@@ -270,46 +270,5 @@
   }
   const SWITCH_LEAD = /^(다른|또 다른|새로운)\s?(이야기|얘기|경험)(인데요?|예요|이에요|입니다|할게요|할래요)?[,.\s]*/;
 
-  /* ---------- 오늘의 질문 ----------
-     프로젝트마다 하나인 숨은 방(chat.daily)에 날마다 질문 하나. 완료한 프로젝트에는 지난 일을 떠올리게 하는 질문만. 비어 있는 칸이 있는 카드가 있으면 그 칸을 묻고(답은 그 카드로 간다),
-     없으면 있었던 일을 떠올리게 하는 질문. 같은 날에는 같은 질문 (날짜로 고른다) */
-  const PROMPTS = [
-    '오늘 이 프로젝트에서 한 일 중 가장 기억에 남는 건 뭐였나요?',
-    '최근에 가장 오래 고민한 문제는 뭐였나요? 어떻게 풀었는지도 들려주세요.',
-    '최근에 팀원에게 설명하거나 설득한 일이 있었나요?',
-    '처음 계획과 다르게 바뀐 게 있었다면 무엇이었고, 왜 바뀌었나요?',
-    '숫자로 말할 수 있는 변화가 있었나요? 시간, 횟수, 비율 같은 것도 좋아요.',
-    '새로 배워서 바로 써먹은 게 있나요?',
-    '실수했던 일과, 그다음에 어떻게 했는지 들려주세요.',
-    '누군가에게 도움을 받거나 준 일이 있었나요?',
-  ];
-  const PAST = [
-    '이 프로젝트에서 가장 기억에 남는 순간은 언제였나요? 무엇을 했는지도 들려주세요.',
-    '이 프로젝트에서 가장 오래 고민한 문제는 뭐였나요? 어떻게 풀었나요?',
-    '이 프로젝트를 다시 한다면 무엇을 다르게 해 보고 싶나요? 그렇게 생각한 계기가 된 일이 있었나요?',
-    '함께한 사람들과 의견이 달랐던 적이 있었나요? 어떻게 맞춰 갔나요?',
-    '이 프로젝트가 끝난 뒤 달라진 게 있었나요? 숫자로 말할 수 있으면 더 좋아요.',
-    '이 프로젝트에서 맡지 않아도 됐지만 스스로 나서서 한 일이 있었나요?',
-  ];
-  const seedOf = (t) => [...String(t)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
-  function dailyQuestion(projectId, day) {
-    if ((S.getProject(projectId) || {}).status === 'done') return { card: null, stage: null, text: PAST[seedOf(day + projectId) % PAST.length] };
-    const open = S.cardsOf(projectId).filter((e) => missingOf(e).length);
-    if (open.length) {
-      const e = open[seedOf(day) % open.length]; const f = missingOf(e)[0];
-      return { card: e.id, stage: f, text: `「${e.title}」 카드의 ${josa(LABEL[f], '이', '가')} 아직 비어 있어요. ${window.SEED.followups[f][0]}` };
-    }
-    return { card: null, stage: null, text: PROMPTS[seedOf(day + projectId) % PROMPTS.length] };
-  }
-  // 오늘 질문이 아직 없으면 남긴다 → 남겼으면 true
-  function askToday(chat) {
-    const day = S.localDay(); if (!chat || !chat.daily || chat.msgs.some((m) => m.daily === day)) return false;
-    const q = dailyQuestion(chat.projectId, day);
-    S.addMsg(chat.id, Object.assign({ who: 'ai', daily: day }, q)); if (q.card) S.setFocus(chat.id, q.card);
-    return true;
-  }
-  // 오늘의 질문에 답했는가 (오늘 그 방에 말을 남겼는가)
-  const answeredToday = (chat) => !!chat && chat.msgs.some((m) => m.who === 'me' && String(m.at || '').startsWith(S.localDay()));
-
-  App.chat = { opening, respond, decide, askToday, answeredToday, cardState, missingOf, githubMsg, wantsGithub, GH_TITLE, LABEL, STAGES };
+  App.chat = { opening, respond, decide, cardState, missingOf, githubMsg, wantsGithub, GH_TITLE, LABEL, STAGES };
 })(window.App);

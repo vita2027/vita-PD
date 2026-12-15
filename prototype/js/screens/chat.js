@@ -256,7 +256,6 @@
     if (p.op === 'delete') return wait ? foot : ''; // 지운 뒤에는 이어지는 답이 결과를 말한다
     return `<div class="cf ${wait ? '' : 'is-closed'}" role="group" aria-label="바뀔 내용">${rows ? `<dl class="cf-rows">${rows}</dl>` : ''}${foot}</div>`;
   }
-  App.chatView = { confirmHTML }; // 프로젝트 화면의 오늘의 질문에서도 쓴다
   // 경험 카드 권한 토글: 켜면 AI가 카드를 만들고 고치고 지우기 전에 묻는다, 끄면 바로 반영한다
   const permHTML = () => `<label class="chat-perm" title="끄면 묻지 않고 바로 카드에 반영해요. 「되돌리기」로 마지막 변경을 취소할 수 있어요"><span class="switch"><input type="checkbox" role="switch" data-perm ${S.cardPerm() === 'ask' ? 'checked' : ''} /><span></span></span>카드 바꾸기 전에 묻기</label>`;
   // 이 답에서 바꾼 카드: 누르면 오른쪽에서 그 카드를 펼친다

@@ -128,10 +128,9 @@
         if (ev.target.closest('[data-out]')) { if (S.unarchive(id)) { App.rerender(); App.ui.toast('프로젝트를 꺼냈어요'); } return; }
         const b = ev.target.closest('[data-act]'); if (b && S.getProject(id)) acts[b.dataset.act](b);
       };
-      // 오늘의 질문에 답하면 아래 카드 목록도 바로 바뀐다
-      const off = S.getProject(id) && App.daily.mount(root, S.getProject(id), { focus: !!params.daily, onChange() { const p = S.getProject(id); root.querySelector('[data-pj-cards]').outerHTML = cardsHTML(p, S.cardsOf(id), !ghFirstOf(p)); } });
+      if (S.getProject(id)) App.daily.mount(root, S.getProject(id), { focus: !!params.daily });
       if (params.daily) history.replaceState(null, '', '#/vault/p/' + encodeURIComponent(id)); // 다시 그릴 때는 자리를 옮기지 않는다
-      return () => { root.onclick = null; if (off) off(); };
+      return () => { root.onclick = null; };
     },
   };
 })(window.App);
