@@ -38,18 +38,16 @@
   const sorted = () => S.resume().entries.slice().sort((a, b) => (a.order || 0) - (b.order || 0));
   const ofSection = (sec) => sorted().filter((e) => e.section === sec);
   const expIdOf = (b) => (b.source && b.source.type === 'card' ? b.source.expId : null);
-  const inTrash = (kind, id) => S.trash().some((t) => (t.data[kind] || []).some((x) => x.id === id));
-  // 연결한 프로젝트가 휴지통에 있거나 지워졌으면 이력서에서도 빠진다
+  // 연결한 프로젝트가 보관함에 있거나 지워졌으면 이력서에서도 빠진다
   const gone = (e) => WIKI.has(e.section) && !!e.projectId && !S.getProject(e.projectId);
   const lineOf = (c) => (ui && ui.draft && ui.draft.expId === c.id ? clean(ui.draft.text) : c.resumeLine || '');
 
-  // 항목에 보이는 줄: 담은 순서 → 아직 담지 않은 이 프로젝트의 카드. kind: card | manual | trash
+  // 항목에 보이는 줄: 담은 순서 → 아직 담지 않은 이 프로젝트의 카드. kind: card | manual
   function rowsOf(e) {
     const cardRow = (c, b) => { const text = lineOf(c); const first = ui && ui.draft && ui.draft.expId === c.id && !c.resumeLine; return { kind: 'card', key: c.id, c, b, text, on: !!text && (!!first || !!(b && b.included)) }; };
     const rows = e.bullets.map((b) => {
       const x = expIdOf(b); if (!x) return { kind: 'manual', key: b.id, b, text: b.text, on: b.included && !!clean(b.text) };
-      const c = S.get(x); if (c) return cardRow(c, b);
-      return inTrash('experiences', x) ? { kind: 'trash', key: x, b, text: '', on: false } : null;
+      const c = S.get(x); return c ? cardRow(c, b) : null;
     }).filter(Boolean);
     if (e.projectId && WIKI.has(e.section)) App.ai.rankCards(S.cardsOf(e.projectId)).forEach((c) => { if (!rows.some((r) => r.key === c.id)) rows.push(cardRow(c, null)); });
     return rows;
@@ -113,7 +111,7 @@
   }
 
   /* ---------------- 버전 ---------------- */
-  // 저장할 때: 카드의 지금 문장을 굳힌다. 보이지 않는 줄(휴지통)은 뺀 것으로
+  // 저장할 때: 카드의 지금 문장을 굳힌다. 보이지 않는 줄은 뺀 것으로
   function saveVersion(name) {
     S.resume().entries.forEach((e) => e.bullets.forEach((b) => { const c = expIdOf(b) && S.get(expIdOf(b)); if (c && c.resumeLine) { b.text = c.resumeLine; delete b.edited; } }));
     const live = new Map(current().sections.flatMap((s) => s.items).map(({ e, lines }) => [e.id, new Set(lines.map((l) => l.key))]));
@@ -251,7 +249,6 @@
   }
   function cardRowHTML(e, r, i, n) {
     const a = `data-e="${esc(e.id)}" data-key="${esc(r.key)}"`;
-    if (r.kind === 'trash') return `<li class="rs-line is-gone">${App.ui.goneCard(r.key)}</li>`;
     const editing = r.kind === 'card' && ui.draft && ui.draft.expId === r.key; const id = `rs-b-${esc(e.id)}-${esc(r.key)}`;
     const title = r.kind === 'card' ? r.c.title : r.text;
     const body = r.kind !== 'card' ? '' : editing ? `<div class="rs-edit"><textarea class="textarea" data-draft rows="2" aria-label="이력서 한 줄" aria-describedby="${id}-h">${esc(ui.draft.text)}</textarea>
@@ -277,7 +274,7 @@
     const id = esc(e.id); const wiki = WIKI.has(e.section) && e.projectId; const off = gone(e); const open = !off && !!ui.entry[e.id];
     const title = clean(e.title) || (e.section === 'education' ? '새 학력' : e.section === 'award' ? '새 수상·자격' : '제목 없음');
     const rows = wiki && !off ? rowsOf(e).filter((r) => r.kind === 'card') : [];
-    const meta = off ? [inTrash('projects', e.projectId) ? '휴지통에 있는 프로젝트' : '지워진 프로젝트']
+    const meta = off ? [S.getArchived(e.projectId) ? '보관함에 있는 프로젝트' : '지워진 프로젝트']
       : [fmtPeriod(e.period), wiki ? (rows.length ? `경험 카드 ${rows.length}개 중 ${rows.filter((r) => r.on).length}개` : '경험 카드 없음') : clean(e.org)].filter(Boolean);
     return `<article class="rs-entry ${e.included && !off ? '' : 'is-off'}" data-entry="${id}">
       <div class="rs-entry-head"><input type="checkbox" data-act="entry-on" data-id="${id}" data-fk="o.${id}" ${e.included && !off ? 'checked' : ''} ${off ? 'disabled' : ''} aria-label="${esc(title)} 이력서에 넣기">

@@ -11,7 +11,6 @@
     const opt = (e, withProject) => `<option value="${esc(e.id)}" ${e.id === q.expId ? 'selected' : ''}>${withProject ? `${esc((App.store.getProject(e.projectId) || {}).title || '')} / ` : ''}${esc(e.title)}</option>`;
     const groups = App.store.projects().map((p) => [p, App.store.cardsOf(p.id).filter((e) => !hitIds.has(e.id))]).filter(([, l]) => l.length);
     return `<select class="select" id="iv-card-${esc(q.id)}" data-iv-card="${esc(q.id)}"><option value="">고르지 않음</option>
-      ${q.expId && !App.store.get(q.expId) ? `<option value="${esc(q.expId)}" selected>${esc(((t) => (t ? `${t.title} (휴지통)` : '지워진 카드'))(App.ui.trashedCard(q.expId)))}</option>` : ''}
       ${hits.length ? `<optgroup label="질문에 맞는 카드">${hits.map((e) => opt(e, true)).join('')}</optgroup>` : ''}
       ${groups.map(([p, l]) => `<optgroup label="${esc(p.title)}">${l.map((e) => opt(e)).join('')}</optgroup>`).join('')}</select>`;
   }

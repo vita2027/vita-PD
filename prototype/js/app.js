@@ -28,16 +28,16 @@
     const u = App.store.state.user; const me = App.auth.current();
     return `<div class="menu ${compact ? '' : 'menu-up'}">
       <button type="button" class="account" aria-haspopup="menu" aria-expanded="false" aria-label="계정 메뉴"><span class="avatar">${esc((u.name || '나').slice(0, 1))}</span><span class="account-text"><span class="account-name">${esc(u.name)}</span><span class="account-email">${esc(me ? me.email : '')}</span></span>${App.icon('more', 18)}</button>
-      <div class="menu-list"><a href="#/settings">${App.icon('settings', 16)}설정</a>${compact ? `<a href="#/timeline">${App.icon('timeline', 16)}경험 타임라인</a><a href="#/trash">${App.icon('trash', 16)}휴지통</a>` : ''}<button type="button" data-logout>${App.icon('logout', 16)}로그아웃</button></div>
+      <div class="menu-list"><a href="#/settings">${App.icon('settings', 16)}설정</a>${compact ? `<a href="#/timeline">${App.icon('timeline', 16)}경험 타임라인</a><a href="#/archive">${App.icon('archive', 16)}보관함</a>` : ''}<button type="button" data-logout>${App.icon('logout', 16)}로그아웃</button></div>
     </div>`;
   }
   function sidebar(active, params) {
-    const n = App.store.trash().length;
+    const n = App.store.archive().length;
     return `<aside class="sidebar">
       <a class="brand" href="#/home"><span class="brand-mark">R</span><span class="brand-name">Rewrite</span></a>
       <nav aria-label="메뉴">${NAV.map((x) => `<a class="nav-item ${active === x.name && !(x.apps && params.id) ? 'active' : ''}" href="${x.href}" ${active === x.name ? 'aria-current="page"' : ''}><span class="ico">${App.icon(x.icon, 20)}</span><span class="nav-label">${x.label}</span></a>${x.apps ? appSubnav(active === 'apply' ? params.id : '') : ''}`).join('')}</nav>
       <div class="sidebar-foot">
-        <a class="sidebar-link ${active === 'trash' ? 'active' : ''}" href="#/trash"><span class="ico">${App.icon('trash', 20)}</span><span class="nav-label">휴지통</span>${n ? `<span class="sidebar-count">${n}</span>` : ''}</a>
+        <a class="sidebar-link ${active === 'archive' ? 'active' : ''}" href="#/archive"><span class="ico">${App.icon('archive', 20)}</span><span class="nav-label">보관함</span>${n ? `<span class="sidebar-count">${n}</span>` : ''}</a>
         ${accountMenu(false)}
       </div>
     </aside>`;

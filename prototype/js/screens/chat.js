@@ -52,8 +52,8 @@
   /* ---------------- 왼쪽: 프로젝트 › 채팅 ---------------- */
   const menu = (label, items, size = 18) => `<div class="menu"><button type="button" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(label)}">${I('more', size)}</button><div class="menu-list">${items}</div></div>`;
   const act = (name, id, icon, text, danger) => `<button type="button" data-do="${name}" data-id="${id}" ${danger ? 'class="is-danger"' : ''}>${I(icon, 16)}${text}</button>`;
-  const chatMenu = (c) => menu(`「${c.title}」 대화방 메뉴`, `${act('rename', c.id, 'edit', '이름 바꾸기')}<hr>${act('del-chat', c.id, 'trash', '휴지통으로 옮기기', true)}`);
-  const projectMenu = (p) => menu(`「${p.title}」 프로젝트 메뉴`, `<a href="#/vault/p/${p.id}">${I('folder', 16)}프로젝트 열기</a>${hasRepos(p) ? act('find', p.id, 'github', 'GitHub에서 찾기') : act('connect', p.id, 'github', 'GitHub 연결')}<hr>${act('del-project', p.id, 'trash', '휴지통으로 옮기기', true)}`);
+  const chatMenu = (c) => menu(`「${c.title}」 대화방 메뉴`, `${act('rename', c.id, 'edit', '이름 바꾸기')}<hr>${act('del-chat', c.id, 'trash', '삭제하기', true)}`);
+  const projectMenu = (p) => menu(`「${p.title}」 프로젝트 메뉴`, `<a href="#/vault/p/${p.id}">${I('folder', 16)}프로젝트 열기</a>${hasRepos(p) ? act('find', p.id, 'github', 'GitHub에서 찾기') : act('connect', p.id, 'github', 'GitHub 연결')}${act('put-project', p.id, 'archive', '보관함으로 옮기기')}<hr>${act('del-project', p.id, 'trash', '삭제하기', true)}`);
 
   // 오늘의 질문 방: 프로젝트 맨 위에 고정. 진행 중인 프로젝트에서 오늘 아직 답하지 않았으면 점. 이름 바꾸기·지우기 메뉴는 없다
   function dailyRow(c, cur) {
@@ -136,7 +136,7 @@
   }
 
   /* ---------------- 채팅 안의 GitHub ---------------- */
-  const leftDrafts = (g) => (g.drafts || []).filter((d) => !S.cardByKey(d.key));
+  const leftDrafts = (g) => (g.drafts || []).filter((d) => !S.cardByKey(d.key) && !S.archivedByKey(d.key));
   // 저장된 상태에 지금 상태를 더한다: 새로 고침으로 끊긴 분석은 error, 남은 초안이 없으면 done
   function ghState(m) {
     const g = m.gh || {};
@@ -178,7 +178,7 @@
   }
   const ghRepoHTML = (x, p) => { const l = (p && p.repos) || []; const r = x.repo || l[0]; return `${I('github', 16)}<b>${esc(r ? r.name : '')}</b>${l.length > 1 ? `<span class="subtle">${(x.index || 0) + 1} / ${l.length}</span>` : ''}`; };
 
-  // 연결한 레포를 분석해 msg.gh 에 담는다. 화면을 떠나도 이어지고, 로그아웃하거나 채팅·프로젝트가 휴지통으로 가면 그만둔다
+  // 연결한 레포를 분석해 msg.gh 에 담는다. 화면을 떠나도 이어지고, 로그아웃하거나 채팅·프로젝트를 지우거나 보관하면 그만둔다
   async function runGithub(chatId, msgId) {
     const u = U(); const c = S.getChat(chatId); const m = c && c.msgs.find((x) => x.id === msgId); if (!m) return;
     const p = S.getProject(c.projectId);
@@ -199,7 +199,7 @@
     if (!ok) return;
     if (!out && !error) { refresh(chatId); return; }
     if (!out) out = { drafts: [], made: [], errors: [error], notes: [], commits: 0, prs: 0 };
-    const gh = { status: 'ready', step: 0, drafts: out.drafts, picked: out.drafts.filter((d) => !d.trashed).map((d) => d.key), madeIds: [], error: out.errors.concat(out.notes).join(' ') }; let text;
+    const gh = { status: 'ready', step: 0, drafts: out.drafts, picked: out.drafts.map((d) => d.key), madeIds: [], error: out.errors.concat(out.notes).join(' ') }; let text;
     if (out.drafts.length) text = `커밋 ${out.commits}개와 PR ${out.prs}개를 읽고 경험이 될 작업을 ${out.drafts.length}개 찾았어요. 카드로 만들 작업을 골라 주세요.`;
     else if (out.errors.length) { gh.status = 'error'; text = '레포를 다 읽지 못했어요.'; gh.error = out.errors.join(' '); }
     else { gh.status = 'empty'; gh.madeIds = out.made.map((x) => x.card.id); text = gh.madeIds.length ? '새로 카드로 만들 작업은 없어요. 이 레포에서 만든 경험 카드예요.' : '카드로 만들 만한 작업을 찾지 못했어요. 새 채팅에서 있었던 일을 직접 들려주셔도 좋아요.'; }
@@ -220,7 +220,7 @@
   const connectThenFind = (projectId, then) => App.repoFlow.connect(projectId, () => { if (S.getProject(projectId)) then(); }, { keepAccount: true });
 
   /* ---------------- 사용자의 말 → AI 답 ---------------- */
-  // 화면을 떠나도 답은 대화에 남는다. 그사이 로그아웃하거나 채팅·프로젝트가 휴지통으로 가면 쓰지 않는다
+  // 화면을 떠나도 답은 대화에 남는다. 그사이 로그아웃하거나 채팅·프로젝트를 지우거나 보관하면 쓰지 않는다
   async function answer(chatId) {
     const u = U(); const tok = (u.typing[chatId] = {}); refresh(chatId, { jump: true });
     await App.ai.think(650);
@@ -232,7 +232,6 @@
     if (c.last && c.last.rev !== rev) u.fresh[chatId] = c.last.rev; else delete u.fresh[chatId];
     if (c.last && c.last.rev !== rev) delete u.made[chatId];
     S.addMsg(chatId, msg);
-    if (msg.trash && view && view.chatId === chatId) { view.rerender(); return; } // 카드를 휴지통으로 옮긴 답: 사이드바의 휴지통 수까지
     refresh(chatId);
   }
 
@@ -260,9 +259,9 @@
       if ((b.keywords || []).join() !== (a.keywords || []).join()) rows += row('역량', `<span class="chat-kws">${kwsHTML(a.keywords, (k) => show && !(b.keywords || []).includes(k))}</span>`);
       if ((b.resumeLine || '') !== (a.resumeLine || '')) rows += row('이력서 한 줄', diffHTML(b.resumeLine || '', a.resumeLine || '', show));
     }
-    const yes = { create: '만들기', update: '반영하기', delete: '휴지통으로 옮기기' }[p.op];
+    const yes = { create: '만들기', update: '반영하기', delete: '삭제하기' }[p.op];
     const done = { ok: ['허용했어요', 'check'], no: ['거절했어요', 'close'], fail: ['반영하지 못했어요', 'warning'] }[st];
-    const foot = wait ? `<div class="cf-foot"><button type="button" class="btn ${p.op === 'delete' ? 'btn-danger' : 'btn-primary'} btn-sm" data-do="cf-ok" data-id="${m.id}">${I(p.op === 'delete' ? 'trash' : 'check', 15)}${yes}</button><button type="button" class="btn btn-sm" data-do="cf-all" data-id="${m.id}" title="앞으로는 묻지 않고 바로 카드에 반영해요. 입력창 위의 「카드 바꾸기 전에 묻기」로 다시 켤 수 있어요">항상 허용</button><button type="button" class="btn btn-ghost btn-sm" data-do="cf-no" data-id="${m.id}">거절</button></div>`
+    const foot = wait ? `<div class="cf-foot"><button type="button" class="btn ${p.op === 'delete' ? 'btn-danger' : 'btn-primary'} btn-sm" data-do="cf-ok" data-id="${m.id}">${I(p.op === 'delete' ? 'trash' : 'check', 15)}${yes}</button>${p.op === 'delete' ? '' : `<button type="button" class="btn btn-sm" data-do="cf-all" data-id="${m.id}" title="앞으로는 묻지 않고 바로 카드에 반영해요. 입력창 위의 「카드 바꾸기 전에 묻기」로 다시 켤 수 있어요">항상 허용</button>`}<button type="button" class="btn btn-ghost btn-sm" data-do="cf-no" data-id="${m.id}">거절</button></div>`
       : `<p class="cf-st">${I(done[1], 15)}${done[0]}</p>`;
     if (p.op === 'delete') return wait ? foot : ''; // 지운 뒤에는 이어지는 답이 결과를 말한다
     return `<div class="cf ${wait ? '' : 'is-closed'}" role="group" aria-label="바뀔 내용">${rows ? `<dl class="cf-rows">${rows}</dl>` : ''}${foot}</div>`;
@@ -270,8 +269,8 @@
   // 경험 카드 권한 토글: 켜면 AI가 카드를 만들고 고치고 지우기 전에 묻는다, 끄면 바로 반영한다
   const permHTML = () => `<label class="chat-perm" title="끄면 묻지 않고 바로 카드에 반영해요. 「되돌리기」로 마지막 변경을 취소할 수 있어요"><span class="switch"><input type="checkbox" role="switch" data-perm ${S.cardPerm() === 'ask' ? 'checked' : ''} /><span></span></span>카드 바꾸기 전에 묻기</label>`;
   // 이 답에서 바꾼 카드: 누르면 오른쪽에서 그 카드를 펼친다
-  // 카드가 휴지통에 있거나 지워졌어도 모습은 같다. 누르면 그때 알려 준다 (see)
-  const titleOf = (id, saved) => { const e = S.get(id) || App.ui.trashedCard(id); return e ? e.title : saved || '경험 카드'; };
+  // 카드가 보관함에 있거나 지워졌어도 모습은 같다. 누르면 그때 알려 준다 (see)
+  const titleOf = (id, saved) => { const e = S.get(id) || S.archivedCard(id); return e ? e.title : saved || '경험 카드'; };
   function touchHTML(t) {
     const names = (t.fields || []).map((f) => C.LABEL[f] || (f === 'keywords' ? '역량' : '')).filter(Boolean);
     return `<button type="button" class="chat-touch" data-do="see" data-id="${esc(t.card)}">${I('card', 16)}<span class="chat-touch-title">${esc(titleOf(t.card, t.title))}</span>${names.length ? `<span class="chat-touch-f"><span class="sr-only">바뀐 칸: </span>${names.join(', ')}</span>` : ''}</button>`;
@@ -320,7 +319,7 @@
       <p>${hasRepos(p) ? '아래 「GitHub에서 찾기」를 누르면 커밋과 PR에서도 경험을 찾을 수 있어요.' : 'GitHub를 연결하면 커밋과 PR에서도 경험을 찾을 수 있어요.'}</p></section>`;
   }
   function emptyHTML(cur) {
-    if (cur.missing) return `${isMobile() ? headHTML({ title: 'AI 채팅' }) : ''}<div class="empty chat-empty"><div class="empty-title">휴지통에 있거나 지워진 대화방이에요</div><a class="btn" href="#/trash">휴지통 보기</a></div>`;
+    if (cur.missing) return `${isMobile() ? headHTML({ title: 'AI 채팅' }) : ''}<div class="empty chat-empty"><div class="empty-title">보관함에 있거나 지워진 대화방이에요</div><a class="btn" href="#/archive">보관함 보기</a></div>`;
     return S.projects().length ? '<div class="empty chat-empty"><div class="empty-title">아직 채팅이 없어요</div><p>있었던 일을 한 줄만 적어도 이야기가 시작돼요.</p></div>'
       : '<div class="empty chat-empty"><div class="empty-title">첫 프로젝트를 만들어 주세요</div><p>GitHub 레포에서 가져오거나 직접 만들 수 있어요.</p></div>';
   }
@@ -399,7 +398,7 @@
         S.addMsg(c.id, { who: 'me', text }); answer(c.id);
         location.replace('#/chat/' + c.id);
       }
-      // 지금 보던 자리를 지키며 화면 전체를 다시 그린다 (사이드바의 휴지통 수까지 바뀔 때)
+      // 지금 보던 자리를 지키며 화면 전체를 다시 그린다
       function rerender() { const b = $('[data-body]'); u.keep = { chatId: cur.chatId, top: b ? b.scrollTop : 0 }; App.rerender(); }
       function setPicked(m, keys) { S.updateMsg(cur.chatId, m.id, { gh: Object.assign({}, m.gh, { picked: keys }) }); }
       function afterMade(m, ids) {
@@ -410,11 +409,12 @@
       function decideNow(id, yes) {
         const r = C.decide(cur.chatId, id, yes); if (!r) { draw({ stay: true }); return; }
         const c = chatNow(); if (r.changed && c.last) { u.fresh[cur.chatId] = c.last.rev; delete u.made[cur.chatId]; }
-        S.addMsg(cur.chatId, r.msg); if (r.removed) { rerender(); return; }
+        S.addMsg(cur.chatId, r.msg);
         draw({ jump: true }); drawTree();
       }
       const startNew = (pid) => App.startChat({ projectId: pid || '', keyword: cur.isNew ? params.kw || '' : '', text: cur.isNew ? params.text || '' : '', github: cur.isNew && !!params.github });
 
+      const left = (mine) => { if (mine && location.hash !== '#/chat') App.navigate('#/chat'); else rerender(); }; // 보던 방이 없어졌으면 채팅 첫 화면으로
       const DO = {
         'new-chat': (id) => { const l = S.projects(); App.startChat({ projectId: id || (l.length === 1 ? l[0].id : '') }); },
         'new-project': () => App.repoFlow.openNewProject((p) => { if (hasRepos(p) && !(cur.isNew && params.text)) App.startChat({ projectId: p.id, github: true }); else startNew(p.id); }, { keepAccount: true }),
@@ -429,14 +429,12 @@
             onConfirm(r) { const v = r.querySelector('#chat-name').value.trim(); if (!v) return false; S.rename(id, v); rerender(); setTimeout(() => { const l = document.querySelector(`.chat-row-link[href="#/chat/${id}"]`); if (l) l.focus({ preventScroll: true }); }, 0); return true; },
           });
         },
-        'del-chat': (id) => { const t = S.removeChat(id); if (!t) return; if (id === cur.chatId) App.navigate('#/chat'); else rerender(); App.ui.trashed(t); },
-        'del-project': (id) => {
-          const p = S.getProject(id); if (!p) return; const n = [[S.chatsOf(id).length, '대화방', '개'], [S.cardsOf(id).length, '경험 카드', '장']].filter((x) => x[0]).map(([k, w, s]) => `${w} ${k}${s}`);
-          App.ui.modal({
-            title: `「${p.title}」 프로젝트를 휴지통으로 옮길까요?`, danger: true, confirmText: '휴지통으로 옮기기', body: `<p>${n.length ? `${n.join('와 ')}도 함께 옮겨져요. ` : ''}${S.TRASH_DAYS}일 안에는 되돌릴 수 있어요.</p>`,
-            onConfirm() { const t = S.removeProject(id); if (id === cur.projectId) setTimeout(() => App.navigate('#/chat'), 0); else rerender(); App.ui.trashed(t); return true; },
-          });
+        'del-chat': (id) => {
+          const c = S.getChat(id); if (!c) return;
+          App.ui.confirmRemove({ title: '대화방을 삭제할까요?', body: `<p>「${esc(c.title)}」 대화가 모두 지워져요. 경험 카드는 그대로 남아요.</p>`, onConfirm() { S.removeChat(id); left(id === cur.chatId); App.ui.toast('대화방을 삭제했어요'); } });
         },
+        'put-project': (id) => App.ui.archiveProject(S.getProject(id), () => left(id === cur.projectId)),
+        'del-project': (id) => App.ui.removeProject(S.getProject(id), () => left(id === cur.projectId)),
         connect: (id) => connectThenFind(id, () => startGithubChat(id)),
         find: (id) => startGithubChat(id),
         'find-here': () => { if (cur.chatId) addGithub(cur.chatId); else startGithubChat(cur.projectId, true); },
@@ -446,7 +444,7 @@
         panel: () => { const on = root.querySelector('.chat-app').classList.toggle('is-card-open'); u.panel = on; const b = $(on ? '.chat-card-x' : '.chat-head-card'); if (b) b.focus(); },
         revert: () => {
           const r = S.revert(cur.chatId); if (!r) return; delete u.fresh[cur.chatId];
-          if (r.removed) { S.setFocus(cur.chatId, null); S.addMsg(cur.chatId, { who: 'ai', text: `방금 만든 「${r.removed.title}」 카드를 휴지통으로 옮겼어요.` }); rerender(); return; }
+          if (r.removed) { S.setFocus(cur.chatId, null); S.addMsg(cur.chatId, { who: 'ai', text: `방금 만든 「${r.removed.title}」 카드를 지웠어요.` }); draw({ jump: true }); drawTree(); return; }
           S.addMsg(cur.chatId, { who: 'ai', text: `「${r.card.title}」 카드에 방금 담은 내용을 되돌렸어요.` }); draw({ jump: true }); drawTree();
         },
         // 허락 받기
@@ -455,8 +453,8 @@
         'cf-no': (id) => decideNow(id, false),
         // 오른쪽에서 카드 펼치기 (id 가 비면 모든 카드)
         see: (id, b) => {
-          if (id && !S.get(id)) { // 휴지통에 있거나 지워진 카드
-            if (C.cardState(id) === 'trash') App.ui.toast('휴지통으로 옮긴 카드예요', { action: '휴지통 보기', onAction: () => App.navigate('#/trash') });
+          if (id && !S.get(id)) { // 보관함에 있거나 지워진 카드
+            if (C.cardState(id) === 'archive') App.ui.toast('보관함에 있는 카드예요', { action: '보관함 보기', onAction: () => App.navigate('#/archive') });
             else App.ui.toast('지워진 카드예요');
             return;
           }

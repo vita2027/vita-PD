@@ -96,7 +96,7 @@
         const acts = {
           done: () => App.ui.setProjectDone(id, true), reopen: () => App.ui.setProjectDone(id, false),
           edit: () => App.ui.openProjectModal(S.getProject(id), () => { App.rerender(); App.ui.toast('저장했어요'); }),
-          remove: () => App.ui.removeProject(S.getProject(id)),
+          archive: () => App.ui.archiveProject(S.getProject(id), App.rerender), remove: () => App.ui.removeProject(S.getProject(id), App.rerender),
           new: () => App.repoFlow.openNewProject((p) => App.navigate('#/vault/p/' + encodeURIComponent(p.id)), { category: st.cat }),
           'new-card': openNewCard,
           clear: () => App.navigate(st.view === 'cards' ? '#/vault?view=cards' : '#/vault'),

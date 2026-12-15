@@ -55,7 +55,7 @@
         <div class="menu"><button type="button" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-label="${name} 더 보기"><img src="assets/figma/more-vertical.svg" width="16" height="16" alt="" draggable="false" /></button>
           <div class="menu-list"><span class="ap-menu-label">상태 바꾸기</span>
             ${STATUS_ORDER.map((s) => `<button type="button" data-move="${s}" ${s === a.status ? 'aria-current="true"' : ''}><span class="dot" data-status="${s}"></span>${STATUS[s]}${s === a.status ? I('check', 16) : ''}</button>`).join('')}
-            <hr><button type="button" class="is-danger" data-act="trash">${I('trash', 16)}휴지통으로 옮기기</button></div></div></div>
+            <hr><button type="button" class="is-danger" data-act="remove">${I('trash', 16)}삭제하기</button></div></div></div>
       <div class="ap-card-foot">${dday(a)}${url ? `<a class="icon-btn" href="${esc(url)}" target="_blank" rel="noopener" draggable="false" title="채용공고" aria-label="${name} 채용공고 새 창에서 열기">${I('external', 16)}</a>` : ''}</div></div></article>`;
   }
   function renderBoard() {
@@ -76,7 +76,10 @@
     movedToast(a, status); App.rerender();
   }
   const movedToast = (a, status) => App.ui.toast(status === 'passed' ? `${a.company} 합격을 축하해요` : `${a.company} 상태를 ‘${STATUS[status]}’${status === 'applied' ? '로' : '으로'} 바꿨어요`);
-  function trashApp(id) { const t = App.store.removeApp(id); if (location.hash === '#/apply') App.rerender(); else App.navigate('#/apply'); App.ui.trashed(t); }
+  function removeApp(id) {
+    const a = App.store.getApp(id); if (!a) return;
+    App.ui.confirmRemove({ title: '지원 기업을 삭제할까요?', body: `<p>「${esc(a.company)}」의 자소서와 면접 준비도 함께 지워져요.</p>`, onConfirm() { App.store.removeApp(id); if (location.hash === '#/apply') App.rerender(); else App.navigate('#/apply'); App.ui.toast(`${a.company} 지원 기업을 삭제했어요`); } });
+  }
 
   // 마우스로 끌어서 옮기기 (터치·키보드는 카드의 ⋯ 메뉴)
   function mountBoard(root) {
@@ -86,7 +89,7 @@
       const b = ev.target.closest('[data-act], [data-move]'); if (!b) return;
       if (b.dataset.act === 'add') { openAppModal(null); return; }
       const card = b.closest('.ap-card'); const a = card && App.store.getApp(card.dataset.id); if (!a) return;
-      if (b.dataset.act === 'trash') { trashApp(a.id); return; }
+      if (b.dataset.act === 'remove') { removeApp(a.id); return; }
       moveTo(a, b.dataset.move);
       const btn = document.querySelector(`.ap-card[data-id="${CSS.escape(a.id)}"] .menu > button`); if (btn) btn.focus();
     };
@@ -172,21 +175,19 @@
       <div class="page-head-actions">${link}
         <select class="select ap-status" data-act="status" aria-label="지원 상태">${STATUS_ORDER.map((s) => `<option value="${s}" ${a.status === s ? 'selected' : ''}>${STATUS[s]}</option>`).join('')}</select>
         <div class="menu"><button type="button" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-label="더 보기">${I('more')}</button>
-          <div class="menu-list"><button type="button" data-act="edit">${I('edit', 16)}정보 수정</button><hr><button type="button" class="is-danger" data-act="trash">${I('trash', 16)}휴지통으로 옮기기</button></div></div>
+          <div class="menu-list"><button type="button" data-act="edit">${I('edit', 16)}정보 수정</button><hr><button type="button" class="is-danger" data-act="remove">${I('trash', 16)}삭제하기</button></div></div>
       </div></header>
       <div class="tabs" role="tablist">${TAB_ORDER.map((t) => `<a class="tab ${t === tab ? 'is-on' : ''}" role="tab" aria-selected="${t === tab}" href="${hrefOf(a.id, t)}">${esc(App.applyTabs[t].label)}${n[t] ? `<span class="tab-count">${n[t]}</span>` : ''}</a>`).join('')}</div>`;
   }
   function renderDetail(params) {
     const a = App.store.getApp(params.id);
-    const t = !a && App.store.trash().find((x) => x.type === 'app' && x.data.applications[0].id === params.id);
-    if (t) return `<div class="page"><div class="empty"><div class="empty-title">휴지통에 있는 지원 기업이에요</div><p>${esc(t.title)}</p><button type="button" class="btn btn-primary" data-restore="${esc(t.id)}">복원</button></div></div>`;
     if (!a) return `<div class="page"><div class="empty"><div class="empty-title">지원 기업을 찾을 수 없어요</div><a class="btn" href="#/apply">지원 기업 보기</a></div></div>`;
     const tab = normTab(params.tab);
     return `<div class="page ap-page" data-tab="${tab}"><div id="ap-head">${headHtml(a, tab)}</div><div id="ap-body">${App.applyTabs[tab].render(a)}</div></div>`;
   }
   function mountDetail(root, params) {
     const id = params.id; const tab = normTab(params.tab); const T = App.applyTabs[tab];
-    if (!App.store.getApp(id)) { const b = root.querySelector('[data-restore]'); if (b) b.onclick = () => { if (App.store.restore(b.dataset.restore)) { App.rerender(); App.ui.toast('복원했어요'); } }; return null; }
+    if (!App.store.getApp(id)) return null;
     const head = root.querySelector('#ap-head'); let body = root.querySelector('#ap-body'); let off = null; let adding = false;
     const ctx = {
       refreshHead() { const a = App.store.getApp(id); if (!a || !head.isConnected) return; const u = head.querySelector('[name=url]'); const typed = u && u.value; const had = u && document.activeElement === u; head.innerHTML = headHtml(a, tab, adding); const n = head.querySelector('[name=url]'); if (n && u) { n.value = typed; if (had) n.focus(); } },
@@ -203,7 +204,7 @@
       if (act === 'url-add') { adding = true; ctx.refreshHead(); head.querySelector('[name=url]').focus(); }
       else if (act === 'url-cancel') { adding = false; ctx.refreshHead(); }
       else if (act === 'edit') openAppModal(a);
-      else if (act === 'trash') trashApp(id);
+      else if (act === 'remove') removeApp(id);
     });
     head.addEventListener('submit', (ev) => { ev.preventDefault(); if (saveUrl(ev.target, id)) { adding = false; if (tab === 'overview') ctx.refresh(); else ctx.refreshHead(); } });
     head.addEventListener('change', (ev) => {
@@ -292,11 +293,11 @@
     },
     kwPicker(sel) { return `<div class="ap-kws" data-kwpick>${App.keywords.all().map((k) => `<button type="button" class="kw" data-kwpick-k="${esc(k.name)}" aria-pressed="${(sel || []).includes(k.name)}" title="${esc(k.desc)}">${esc(k.name)}</button>`).join('')}</div>`; },
     kwPicked(root) { return [...root.querySelectorAll('[data-kwpick-k][aria-pressed="true"]')].map((b) => b.dataset.kwpickK); },
-    // 프로젝트 + 카드 제목 (경험 카드의 검은 면을 줄인 알약). 휴지통에 있으면 회색
+    // 프로젝트 + 카드 제목 (경험 카드의 검은 면을 줄인 알약). 지워졌으면 회색
     cardRef(id) {
       const e = App.store.get(id);
       return e ? `<span class="ap-ref">${App.ui.projChip(e.projectId)}<span class="ap-ref-t">${esc(e.title)}</span></span>`
-        : `<span class="ap-ref is-gone">${I('trash', 15)}${App.ui.goneCard(id)}</span>`;
+        : `<span class="ap-ref is-gone">${I('trash', 15)}<span>지워진 카드</span></span>`;
     },
   };
   document.addEventListener('click', (ev) => {

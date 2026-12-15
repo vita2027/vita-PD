@@ -77,7 +77,6 @@
 .rs-line-text:hover { background: var(--surface-2); }
 .rs-line-text:hover svg, .rs-line-text:focus-visible svg { opacity: 1; }
 .rs-line-new { font-size: var(--fs-sm); padding: 2px 0; }
-.rs-line.is-gone { padding-left: 30px; font-size: var(--fs-sm); color: var(--text-3); }
 .rs-edit .textarea { min-height: 64px; margin-top: 4px; font-size: var(--fs-sm); resize: none; overflow: hidden; }
 .rs-edit-foot { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .rs-edit-foot .field-hint { flex: 1 1 100%; margin: 0; }
@@ -145,7 +144,6 @@
 @media (max-width: 600px) {
   .rs-sec { padding: 0 16px; }
   .rs-entry-body { padding-left: 0; }
-  .rs-line.is-gone { padding-left: 30px; }
   .rs-grid:not(.rs-form) { grid-template-columns: minmax(0, 1fr); }
   .rs-v { flex-wrap: wrap; }
 }

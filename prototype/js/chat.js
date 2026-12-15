@@ -103,10 +103,10 @@
     return shorten(name, 30);
   }
   function shorten(t, max) { const x = App.ai.brief(t, max); return /…$/.test(x) ? x.slice(0, -1).replace(/\s+\S*$/, '') : x; }
-  // 카드가 지금 어디에 있는가: 'alive' | 'trash' | 'gone'
+  // 카드가 지금 어디에 있는가: 'alive' | 'archive' | 'gone'
   function cardState(id) {
     if (!id) return 'gone'; if (S.get(id)) return 'alive';
-    return S.trash().some((t) => (t.data.experiences || []).some((e) => e.id === id)) ? 'trash' : 'gone';
+    return S.archivedCard(id) ? 'archive' : 'gone';
   }
   // 담은 뒤의 카드에서 제목·요약·이력서 한 줄을 정한다. 사용자가 직접 정한 제목과 줄은 건드리지 않는다
   function settle(added, retitle) {
@@ -206,17 +206,16 @@
     const pool = alt ? F.alt : F[stage];
     return { who: 'ai', stage: alt ? null : stage, text: pool.find((t) => !asked.includes(t)) || pool[0] };
   }
-  // 「이 카드 지워 줘」: 펼쳐 둔 카드를 휴지통으로
-  const DEL = /^(이|지금|펼친|고른|펼쳐 둔|이번)?\s?(경험\s?)?카드(를|을|는)?\s*(통째로\s*)?(지워|삭제해|없애|버려|휴지통(?:으로|에)\s*(?:옮겨|넣어|보내))\s?(줘|줘요|주세요|줄래요?|주실래요?)[.!?~]*$/;
+  // 「이 카드 지워 줘」: 펼쳐 둔 카드를 지운다. 되살릴 수 없으므로 늘 먼저 묻는다
+  const DEL = /^(이|지금|펼친|고른|펼쳐 둔|이번)?\s?(경험\s?)?카드(를|을|는)?\s*(통째로\s*)?(지워|삭제해|없애|버려)\s?(줘|줘요|주세요|줄래요?|주실래요?)[.!?~]*$/;
   const wantsDelete = (t) => DEL.test(String(t || '').trim());
-  // 사용자의 마지막 말을 듣고 카드에 담은 뒤, AI 가 할 말을 돌려준다. opt.ask: 지우기는 하지 않고 허락을 구하는 말을 돌려준다
-  function reply(chat, opt = {}) {
+  // 사용자의 마지막 말을 듣고 카드에 담은 뒤, AI 가 할 말을 돌려준다.
+  function reply(chat) {
     const me = chat.msgs[chat.msgs.length - 1]; const text = me.text.trim(); const focus = focusCard(chat) ? chat.focus : null;
     const skip = (m) => { S.updateMsg(chat.id, me.id, { command: true }); return m; };
     if (wantsDelete(text)) {
       const card = focusCard(chat); if (!card) return skip({ who: 'ai', text: '어느 카드를 지울까요? 오른쪽에서 카드를 먼저 골라 주세요.' });
-      if (opt.ask) return skip(proposal({ op: 'delete', cardId: card.id, before: JSON.parse(JSON.stringify(card)), after: null, fields: [], ids: [], cmd: '' }));
-      const t = S.remove(card.id); return skip({ who: 'ai', trash: t ? t.id : '', text: `「${card.title}」 카드를 휴지통으로 옮겼어요. 대화방은 그대로 남아요.` });
+      return skip(proposal({ op: 'delete', cardId: card.id, before: JSON.parse(JSON.stringify(card)), after: null, fields: [], ids: [], cmd: '' }));
     }
     const cmd = command(chat, text); if (cmd) return skip(cmd);
     if (wantsGithub(text)) return skip({ who: 'ai', kind: 'link', link: 'github', text: 'GitHub에서 찾은 작업은 이 프로젝트의 경험 카드로 만들어져요.' });
@@ -235,17 +234,17 @@
     const title = (p.after || p.before).title;
     const names = (p.fields || []).map((f) => LABEL[f] || (f === 'keywords' ? '역량' : '')).filter(Boolean);
     const text = p.op === 'create' ? `새 경험 카드 「${title}」${josa(title, '을', '를').slice(-1)} 만들까요?`
-      : p.op === 'delete' ? `「${title}」 카드를 휴지통으로 옮길까요? ${S.TRASH_DAYS}일 안에는 되돌릴 수 있어요.`
+      : p.op === 'delete' ? `「${title}」 카드를 삭제할까요? 삭제하면 되돌릴 수 없어요.`
       : `「${title}」 카드의 ${names.length ? josa(names.join('·'), '을', '를') : '내용을'} 이렇게 바꿀까요?`;
     return { who: 'ai', kind: 'confirm', card: p.op === 'create' ? null : p.cardId, text, pending: Object.assign({ status: 'wait' }, p) };
   }
   function respond(chat) {
     if (S.cardPerm() !== 'ask') return reply(chat);
     const me = chat.msgs[chat.msgs.length - 1];
-    if (wantsDelete(me.text)) return reply(chat, { ask: true });
+    if (wantsDelete(me.text)) return reply(chat);
     const rev0 = chat.last && chat.last.rev; const done0 = new Set(chat.msgs.filter((m) => m.done).map((m) => m.id));
     const r = S.dry(() => {
-      const c = S.getChat(chat.id); const msg = reply(c, { ask: true }); const l = c.last;
+      const c = S.getChat(chat.id); const msg = reply(c); const l = c.last;
       if (!l || l.rev === rev0) return null; // 카드를 바꾸지 않는 답
       return { msg, cardId: l.cardId, before: l.before, after: S.get(l.cardId), ids: c.msgs.filter((m) => m.who === 'me' && m.done && !done0.has(m.id)).map((m) => m.id) };
     });
@@ -263,9 +262,9 @@
     const close = (status) => S.updateMsg(chatId, msgId, { pending: Object.assign({}, p, { status }) });
     if (!yes) { release({ command: true }); close('no'); return { msg: { who: 'ai', text: p.op === 'delete' ? '카드를 지우지 않았어요.' : '카드는 그대로 두었어요. 다르게 담고 싶으면 다시 말씀해 주세요.' } }; }
     const r = S.applyProposal(chatId, p);
-    if (r.error) { release({ command: true }); close('fail'); return { msg: { who: 'ai', text: r.error === 'changed' ? '그사이 카드가 바뀌어서 반영하지 않았어요. 다시 말씀해 주시면 지금 카드에 맞춰 담을게요.' : '카드나 프로젝트가 휴지통에 있어서 반영하지 못했어요.' } }; }
+    if (r.error) { release({ command: true }); close('fail'); return { msg: { who: 'ai', text: r.error === 'changed' ? '그사이 카드가 바뀌어서 반영하지 않았어요. 다시 말씀해 주시면 지금 카드에 맞춰 담을게요.' : '카드나 프로젝트가 지워져서 반영하지 못했어요.' } }; }
     close('ok');
-    if (r.removed) return { removed: true, msg: { who: 'ai', trash: r.trash ? r.trash.id : '', text: `「${r.removed.title}」 카드를 휴지통으로 옮겼어요. 대화방은 그대로 남아요.` } };
+    if (r.removed) return { removed: true, msg: { who: 'ai', text: `「${r.removed.title}」 카드를 삭제했어요. 대화방은 그대로 남아요.` } };
     release({ done: true, card: r.card.id });
     return { changed: true, msg: Object.assign({ who: 'ai' }, p.next) };
   }

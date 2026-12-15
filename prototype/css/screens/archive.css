@@ -1,0 +1,12 @@
+/* 보관함 (.ar-*) */
+.ar-page > .empty { max-width: none; }
+.ar-list { padding: 8px 24px; background: var(--surface); border: 1px solid var(--surface-3); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
+.ar-row { gap: 16px; padding: 14px 0; border-bottom: 0; }
+.ar-row > svg { box-sizing: content-box; padding: 9px; border-radius: 50%; background: var(--surface-3); }
+.ar-row > .list-row-actions > .btn-ghost { margin-right: -13px; }
+.ar-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 4px; }
+@media (max-width: 600px) {
+  .ar-list { padding: 8px 16px; }
+  .ar-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 12px; align-items: start; }
+  .ar-row > .list-row-actions { grid-column: 2; }
+}

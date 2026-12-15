@@ -92,7 +92,7 @@
     const ids = idsOf(q); const n = liveIds(q).length; const busy = writing.has(keyOf(q.id)); const redo = written(q);
     const hint = !n ? '경험 카드를 하나 이상 골라 주세요' : n > 2 ? '1~2장을 고르면 한 경험을 더 자세히 쓸 수 있어요' : redo && cardsChanged(q) ? '다시 생성하면 바꾼 카드로 새로 써요' : '';
     return `<div class="ae-picked"><div class="ae-picked-main"><div class="label">고른 경험 카드 ${n ? `<span class="count">${n}</span>` : ''}</div>
-        ${ids.length ? `<ul>${ids.map((id) => `<li class="ae-chip">${App.store.get(id) ? App.ui.character(App.store.get(id).keywords, 'ae-chip-char') : ''}${U().cardRef(id)}<button type="button" class="chip-x" data-ae-unpick="${esc(id)}" aria-label="${esc((App.store.get(id) || { title: '휴지통에 있는 카드' }).title)} 빼기">${I('close', 14)}</button></li>`).join('')}</ul>` : ''}
+        ${ids.length ? `<ul>${ids.map((id) => `<li class="ae-chip">${App.store.get(id) ? App.ui.character(App.store.get(id).keywords, 'ae-chip-char') : ''}${U().cardRef(id)}<button type="button" class="chip-x" data-ae-unpick="${esc(id)}" aria-label="${esc((App.store.get(id) || { title: '지워진 카드' }).title)} 빼기">${I('close', 14)}</button></li>`).join('')}</ul>` : ''}
         ${hint ? `<p class="subtle">${hint}</p>` : ''}</div>
       <div class="ae-picked-go">${!redo && !busy ? '<button type="button" class="btn btn-ghost" data-ae="manual">직접 쓰기</button>' : ''}<button type="button" class="btn ${!redo || cardsChanged(q) ? 'btn-primary' : ''}" data-ae="write" ${!n || busy ? 'disabled' : ''}>${busy ? '<span class="spinner"></span>쓰는 중' : redo ? `${I('refresh', 16)}다시 생성` : `${I('sparkle', 16)}AI로 자소서 생성`}</button></div></div>`;
   }

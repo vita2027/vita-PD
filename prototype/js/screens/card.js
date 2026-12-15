@@ -16,7 +16,7 @@
       <div class="cd-under">${meta}
         <div class="cd-acts"><button type="button" class="btn btn-primary cd-fix" ${chatAttrs(e)}>${App.icon('chat', 16)}AI 채팅으로 채우기</button>
           <div class="menu"><button type="button" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-label="경험 카드 메뉴">${App.icon('more')}</button>
-            <div class="menu-list"><button type="button" data-act="title">${App.icon('edit', 16)}제목 바꾸기</button><hr><button type="button" class="is-danger" data-act="remove">${App.icon('trash', 16)}휴지통으로 옮기기</button></div></div></div></div>
+            <div class="menu-list"><button type="button" data-act="title">${App.icon('edit', 16)}제목 바꾸기</button><hr><button type="button" class="is-danger" data-act="remove">${App.icon('trash', 16)}삭제하기</button></div></div></div></div>
     </header>`;
   }
 
@@ -87,8 +87,8 @@
   }
 
   function missingHTML(id) {
-    const t = S.trash().find((x) => (x.data.experiences || []).some((e) => e.id === id));
-    return `<div class="page"><div class="empty"><div class="empty-title">${t ? '휴지통에 있는 카드예요' : '지워진 카드예요'}</div>${t ? `<p>${t.type === 'project' ? `「${esc(t.title)}」 프로젝트와 함께 들어 있어요.` : `「${esc(t.title)}」`}</p><button type="button" class="btn btn-primary" data-restore="${esc(t.id)}">복원하기</button>` : '<a class="btn" href="#/vault?view=cards">전체 카드 보기</a>'}</div></div>`;
+    const c = S.archivedCard(id);
+    return `<div class="page"><div class="empty"><div class="empty-title">${c ? '보관함에 있는 카드예요' : '지워진 카드예요'}</div>${c ? `<p>「${esc(S.getArchived(c.projectId).project.title)}」 프로젝트와 함께 들어 있어요. 프로젝트를 꺼내면 다시 볼 수 있어요.</p><a class="btn btn-primary" href="#/archive">보관함 보기</a>` : '<a class="btn" href="#/vault?view=cards">전체 카드 보기</a>'}</div></div>`;
   }
 
   App.screens.card = {
@@ -100,8 +100,7 @@
     },
     mount(root, params) {
       const e = S.get(params.id); const q = (s) => root.querySelector(s);
-      root.onclick = (ev) => { const r = ev.target.closest('[data-restore]'); if (!r) return; const x = S.restore(r.dataset.restore); if (x) { App.rerender(); App.ui.toast(x.withProject ? `「${x.withProject}」 프로젝트도 함께 복원했어요` : '복원했어요'); } };
-      if (!e) return () => { root.onclick = null; };
+      if (!e) return null;
       const line = q('#cd-line'), retro = q('#cd-retro'), reset = q('[data-act=reset]'), count = q('[data-count]'); const stars = [...root.querySelectorAll('[data-star]')];
       const grow = (t) => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
       const fit = () => { grow(line); stars.forEach(grow); count.textContent = one(line.value).length; };
@@ -125,10 +124,13 @@
       };
       q('[data-act=title]').onclick = () => { flush(); titleModal(S.get(e.id)); };
       q('[data-act=keywords]').onclick = () => { flush(); keywordModal(S.get(e.id)); };
-      q('[data-act=remove]').onclick = () => { flush(); const to = '#/vault/p/' + encodeURIComponent(e.projectId); const t = S.remove(e.id); App.navigate(to); App.ui.trashed(t); };
+      q('[data-act=remove]').onclick = () => {
+        flush(); const used = S.linkCount([e.id]);
+        App.ui.confirmRemove({ title: '경험 카드를 삭제할까요?', body: `<p>「${esc(S.get(e.id).title)}」${used ? ' 카드를 쓰고 있는 이력서와 지원 기업에서도 빠져요.' : ' 카드를 지워요.'} 대화방은 그대로 남아요.</p>`, onConfirm() { S.remove(e.id); App.navigate('#/vault/p/' + encodeURIComponent(e.projectId)); App.ui.toast('경험 카드를 삭제했어요'); } });
+      };
       fit(); window.addEventListener('resize', fit); window.addEventListener('beforeunload', flush);
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (line.isConnected) fit(); });
-      return () => { flush(); root.onclick = null; window.removeEventListener('resize', fit); window.removeEventListener('beforeunload', flush); };
+      return () => { flush(); window.removeEventListener('resize', fit); window.removeEventListener('beforeunload', flush); };
     },
   };
 })(window.App);

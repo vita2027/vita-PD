@@ -39,8 +39,8 @@
       </form>`;
     }
     function rowHTML(r) {
-      const linked = S.projectOfRepo(r.owner, r.name); const k = keyOf(r); const on = st.picked === k;
-      const where = !linked ? '' : linked.id === opts.projectId ? '이 프로젝트에 연결됨' : `「${linked.title}」에 연결됨`;
+      const put = S.archivedOfRepo(r.owner, r.name); const linked = S.projectOfRepo(r.owner, r.name) || put; const k = keyOf(r); const on = st.picked === k;
+      const where = !linked ? '' : linked.id === opts.projectId ? '이 프로젝트에 연결됨' : `${linked === put ? '보관함의 ' : ''}「${linked.title}」에 연결됨`;
       return `<label class="choice rf-repo ${on ? 'is-on' : ''}"><input type="radio" name="rf-repo" value="${esc(k)}" ${on ? 'checked' : ''} ${linked ? 'disabled' : ''} />
         <span class="choice-main"><span class="choice-title">${esc(r.name)}</span><span class="choice-sub">${esc(r.description || r.ownerName)}</span></span>
         <span class="rf-repo-meta">${where ? `<span>${esc(where)}</span>` : `<span>${esc(r.language || '')}</span><span>${ym(r.pushedAt)}</span>`}</span></label>`;
@@ -179,13 +179,13 @@
   }
 
   /* ---------------- ④ 분석 ---------------- */
-  // onProgress({ step, text, repo, index, total }). drafts 는 아직 카드로 만들지 않은 것(trashed: 만들었다가 휴지통에 버린 것), made 는 이미 카드가 있는 것 [{ draft, card }]
+  // onProgress({ step, text, repo, index, total }). drafts 는 아직 카드로 만들지 않은 것(보관함에 있는 카드로 만든 것은 빼고 notes 에 적는다), made 는 이미 카드가 있는 것 [{ draft, card }]
   async function analyze(projectId, opts = {}) {
     const p = S.getProject(projectId); const repos = (p && p.repos) || []; const g = S.github(); const me = (App.auth.current() || {}).id;
     const login = g && g.source === 'github' && g.type !== 'org' ? g.login : '';
     const out = { drafts: [], made: [], errors: [], notes: [], commits: 0, prs: 0, sample: false };
     const alive = () => (!opts.isAlive || opts.isAlive()) && (App.auth.current() || {}).id === me && !!S.getProject(projectId);
-    const trashed = new Set(S.trash().flatMap((t) => (t.data.experiences || []).flatMap((e) => [e.key, ...((e.evidence || {}).keys || [])]).filter(Boolean)));
+    let kept = 0;
     for (let i = 0; i < repos.length; i++) {
       const r = repos[i];
       try { // 연결할 때는 기본 브랜치를 모르므로(main 으로 적어 둠) 브랜치는 넘기지 않고 GitHub 의 기본 브랜치를 읽는다
@@ -194,9 +194,10 @@
         const at = S.projectOfRepo(r.owner, r.name); if (!at || at.id !== projectId) continue; // 분석하는 사이 연결을 끊은 레포
         S.linkRepo(projectId, Object.assign({}, res.repo, { owner: r.owner, name: r.name }));
         out.commits += res.repo.commits || 0; out.prs += res.repo.prs || 0; if (res.source === 'sample') out.sample = true; if (res.note) out.notes.push(res.note);
-        res.drafts.forEach((d) => { const card = S.cardByKey(d.key); if (card) out.made.push({ draft: d, card }); else out.drafts.push(Object.assign({}, d, trashed.has(d.key) ? { trashed: true } : {})); });
+        res.drafts.forEach((d) => { const card = S.cardByKey(d.key); if (card) out.made.push({ draft: d, card }); else if (S.archivedByKey(d.key)) kept++; else out.drafts.push(d); });
       } catch (e) { if (!alive()) return null; out.errors.push(`${r.name}: ${e.message}`); }
     }
+    if (kept) out.notes.push(`보관함에 있는 경험 카드로 만든 작업 ${kept}개는 빼고 보여 드려요.`);
     return out;
   }
   const STEPS = () => App.github.STEPS;
@@ -210,14 +211,13 @@
       const ev = App.ui.evidence(d.evidence); const on = picked.has(d.key);
       return `<div class="rf-draft"><label class="choice ${on ? 'is-on' : ''}"><input type="checkbox" data-draft="${esc(d.key)}" ${on ? 'checked' : ''} ${opts.disabled ? 'disabled' : ''} />
           <span class="choice-main"><span class="choice-title">${esc(d.title)}</span><span class="choice-sub">${esc(App.ai.resumeLine(d))}</span>
-            <span class="rf-draft-kws">${d.keywords.map((k) => `<span class="exp-kw" data-kw="${esc(k)}"># ${esc(k)}</span>`).join('')}${d.trashed ? '<span class="tag">휴지통에 있는 카드</span>' : ''}</span></span></label>
+            <span class="rf-draft-kws">${d.keywords.map((k) => `<span class="exp-kw" data-kw="${esc(k)}"># ${esc(k)}</span>`).join('')}</span></span></label>
         <details class="rf-draft-more"><summary>${App.icon('chevron-right', 16)}자세히 보기${ev ? `<span class="meta">${ev.counts}</span>` : ''}</summary>
           <dl class="rf-star">${STAR.map(([k, l]) => `<div><dt>${l}</dt><dd>${d.star[k] ? esc(d.star[k]) : '<span class="subtle">비어 있어요. AI 채팅에서 채울 수 있어요.</span>'}</dd></div>`).join('')}</dl>
           ${ev ? `<div class="cd-ev-body rf-ev">${ev.body}</div>` : ''}</details></div>`;
     }).join('');
   }
-  // trashed 같은 표시용 값은 카드에 남기지 않는다
-  function saveDrafts(projectId, drafts) { return S.addGithubCards(projectId, drafts.map((d) => { const c = Object.assign({}, d); delete c.trashed; return c; })); }
+  function saveDrafts(projectId, drafts) { return S.addGithubCards(projectId, drafts); }
 
   App.repoFlow = { mountPicker, mountCreate, openNewProject, connect, analyze, stepsHTML, draftsHTML, saveDrafts };
 })(window.App);

@@ -19,15 +19,15 @@
     let res = null;
     try { res = await App.repoFlow.analyze(p.id, { isAlive: alive, onProgress: (x) => { run.prog = x; if (shown(key)) paintSteps(run); } }); } catch (e) { console.warn('[github] analyze', e); if (alive()) res = { drafts: [], made: [], errors: ['분석을 마치지 못했어요. 다시 시도해 주세요.'], notes: [], commits: 0, prs: 0, sample: false }; }
     if (!alive() || !res) { if (runs.get(key) === run) runs.delete(key); return; } // 그만두었거나 그사이 로그아웃했으면 버린다
-    run.res = res; res.drafts.forEach((d) => { if (!d.trashed) run.picked.add(d.key); });
+    run.res = res; res.drafts.forEach((d) => { run.picked.add(d.key); });
     if (shown(key)) paint();
   }
   const shown = (key) => !!view && view.key === key && view.root.isConnected;
 
-  // 그사이 카드로 만들었거나 휴지통에 버린 것도 맞게 나눈다
+  // 그사이 카드로 만든 것도 맞게 나눈다
   function split(run) {
     const all = run.res.drafts.concat(run.res.made.map((m) => m.draft)); const drafts = []; const made = [];
-    all.forEach((d) => { const card = S.cardByKey(d.key); if (card) made.push(card); else drafts.push(d); });
+    all.forEach((d) => { const card = S.cardByKey(d.key); if (card) made.push(card); else if (!S.archivedByKey(d.key)) drafts.push(d); });
     return { drafts, made: made.filter((c, i) => made.findIndex((x) => x.id === c.id) === i) };
   }
 

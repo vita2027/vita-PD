@@ -26,15 +26,20 @@
     App.ui.toast(done ? `「${p.title}」 프로젝트를 완료했어요` : `「${p.title}」 프로젝트를 다시 진행해요`, { action: '되돌리기', onAction: () => { if (me() !== who || !S.getProject(id)) return; S.updateProject(id, before); App.rerender(); App.ui.toast('되돌렸어요'); } });
   };
 
-  function remove(p) {
-    const n = [[S.cardsOf(p.id).length, '경험 카드', '장'], [S.chatsOf(p.id).length, '대화방', '개']].filter(([c]) => c).map(([c, l, u]) => `${l} ${c}${u}`).join(', ');
-    App.ui.modal({
-      title: '프로젝트를 휴지통으로 옮길까요?', confirmText: '휴지통으로 옮기기', danger: true,
-      body: `<p>「${esc(p.title)}」${n ? ` 안의 ${n}도 함께 옮겨요.` : ' 프로젝트를 옮겨요.'} ${S.TRASH_DAYS}일 안에 되돌릴 수 있어요.</p>`,
-      onConfirm() { const t = S.removeProject(p.id); App.navigate('#/vault'); App.ui.trashed(t); },
+  // 지우기·보관하기. 프로젝트 화면, 경험 위키의 폴더 메뉴, AI 채팅의 프로젝트 메뉴에서 쓴다. after: 끝난 뒤 (기본은 경험 위키로)
+  const toVault = () => App.navigate('#/vault');
+  App.ui.removeProject = function (p, after = toVault) {
+    const n = [[S.cardsOf(p.id).length, '경험 카드', '장'], [S.chatsOf(p.id).filter((c) => !c.daily).length, '대화방', '개']].filter(([c]) => c).map(([c, l, u]) => `${l} ${c}${u}`).join(', ');
+    App.ui.confirmRemove({
+      title: '프로젝트를 삭제할까요?', body: `<p>「${esc(p.title)}」${n ? ` 안의 ${n}도 함께 지워져요.` : ' 프로젝트를 지워요.'} 다시 쓸 수도 있다면 보관함으로 옮겨 두세요.</p>`,
+      onConfirm() { S.removeProject(p.id); after(); App.ui.toast(`「${p.title}」 프로젝트를 삭제했어요`); },
     });
-  }
-  App.ui.removeProject = remove; // 경험 위키의 폴더 메뉴에서도 쓴다
+  };
+  App.ui.archiveProject = function (p, after = toVault) {
+    const go = () => { S.archiveProject(p.id); after(); App.ui.toast(`「${p.title}」 프로젝트를 보관함으로 옮겼어요`, { action: '보관함 보기', onAction: () => App.navigate('#/archive') }); };
+    if (!S.linkCount(S.cardsOf(p.id).map((e) => e.id), p.id)) { go(); return; } // 끊길 연결이 있을 때만 묻는다
+    App.ui.modal({ title: '보관함으로 옮길까요?', confirmText: '보관함으로 옮기기', body: `<p>「${esc(p.title)}」 프로젝트의 경험 카드가 이력서나 지원 기업에 쓰이고 있어요. 옮기면 그 연결이 끊기고, 다시 꺼내도 돌아오지 않아요.</p>`, onConfirm() { setTimeout(go, 0); return true; } });
+  };
 
   /* ---------- 머리 ---------- */
   const infoHTML = (p) => { const rows = App.projectForm.info(p); return rows.length ? `<dl class="pj-info">${rows.map(([l, v]) => `<div><dt>${esc(l)}</dt><dd>${v}</dd></div>`).join('')}</dl>` : ''; };
@@ -45,7 +50,7 @@
         ${p.summary ? `<p class="pj-summary">${esc(p.summary)}</p>` : ''}${infoHTML(p)}</div>
       <div class="page-head-actions">${p.status === 'done' ? `<button type="button" class="btn btn-ghost" data-act="reopen">${App.icon('restore', 16)}다시 진행하기</button>` : `<button type="button" class="btn" data-act="done">${App.icon('check', 16)}프로젝트 완료</button>`}
         <div class="menu"><button type="button" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-label="프로젝트 메뉴">${App.icon('more')}</button>
-        <div class="menu-list"><button type="button" data-act="edit">${App.icon('edit', 16)}수정</button><button type="button" class="is-danger" data-act="remove">${App.icon('trash', 16)}휴지통으로 옮기기</button></div></div></div>
+        <div class="menu-list"><button type="button" data-act="edit">${App.icon('edit', 16)}수정</button><button type="button" data-act="archive">${App.icon('archive', 16)}보관함으로 옮기기</button><hr><button type="button" class="is-danger" data-act="remove">${App.icon('trash', 16)}삭제하기</button></div></div></div>
     </header>`;
   }
 
@@ -91,8 +96,8 @@
         : `<div class="empty pj-empty"><div class="empty-title">아직 경험 카드가 없어요</div><p>${linked ? '연결한 GitHub에서 여러 장을 한 번에 만들거나, AI와 이야기하며 한 장씩 만들 수 있어요.' : 'AI와 이야기하면 첫 카드가 만들어져요. GitHub를 연결하면 여러 장을 한 번에 만들 수도 있어요.'} AI 없이 직접 써도 돼요.</p>${makeBtns(p, primary)}</div>`}</section>`;
   }
   function missingHTML(id) {
-    const t = S.trash().find((x) => x.type === 'project' && x.projectId === id);
-    return `<div class="page"><div class="empty"><div class="empty-title">${t ? '휴지통에 있는 프로젝트예요' : '프로젝트를 찾을 수 없어요'}</div>${t ? `<p>「${esc(t.title)}」</p><button type="button" class="btn btn-primary" data-restore="${esc(t.id)}">복원하기</button>` : '<a class="btn" href="#/vault">경험 위키로</a>'}</div></div>`;
+    const a = S.getArchived(id);
+    return `<div class="page"><div class="empty"><div class="empty-title">${a ? '보관함에 있는 프로젝트예요' : '프로젝트를 찾을 수 없어요'}</div>${a ? `<p>「${esc(a.project.title)}」</p><button type="button" class="btn btn-primary" data-out>꺼내기</button>` : '<a class="btn" href="#/vault">경험 위키로</a>'}</div></div>`;
   }
 
   App.screens.projects = {
@@ -109,7 +114,8 @@
         done: () => App.ui.setProjectDone(id, true),
         reopen: () => App.ui.setProjectDone(id, false),
         edit: () => App.ui.openProjectModal(S.getProject(id), () => { App.rerender(); App.ui.toast('저장했어요'); }),
-        remove: () => remove(S.getProject(id)),
+        archive: () => App.ui.archiveProject(S.getProject(id)),
+        remove: () => App.ui.removeProject(S.getProject(id)),
         connect: () => App.repoFlow.connect(id, () => App.rerender()),
         manual: () => App.ui.openManualCard(id),
         unlink: (b) => {
@@ -119,7 +125,7 @@
         },
       };
       root.onclick = (ev) => {
-        const r = ev.target.closest('[data-restore]'); if (r) { if (S.restore(r.dataset.restore)) { App.rerender(); App.ui.toast('복원했어요'); } return; }
+        if (ev.target.closest('[data-out]')) { if (S.unarchive(id)) { App.rerender(); App.ui.toast('프로젝트를 꺼냈어요'); } return; }
         const b = ev.target.closest('[data-act]'); if (b && S.getProject(id)) acts[b.dataset.act](b);
       };
       return () => { root.onclick = null; };

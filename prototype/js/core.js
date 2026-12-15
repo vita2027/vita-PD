@@ -2,9 +2,8 @@
 window.App = window.App || {};
 (function (App) {
   // v14: 대화방은 프로젝트의 것 (chat.cardId 없음, focus 로 오른쪽 카드를 펼친다)
-  // v13: 계정별 저장 · 휴지통 · 카드의 이력서 한 줄(resumeLine) · 자소서 여러 카드(expIds)와 본문(answer) · 지원 기업의 역량 맵 제거
+  // v13: 계정별 저장 · 카드의 이력서 한 줄(resumeLine) · 자소서 여러 카드(expIds)와 본문(answer) · 지원 기업의 역량 맵 제거
   const dataKey = (accountId) => `rewrite-proto-v14:${accountId}`;
-  const TRASH_DAYS = 30;
   const clone = (o) => JSON.parse(JSON.stringify(o));
   // 프로젝트 카테고리 13개 고정 (docs/requirements.md 5.0). 새로 만들 수 없다. 카테고리별 입력 항목은 js/project-form.js
   App.categories = ['직장', '인턴', '아르바이트', '공모전 및 대회', '대외활동', '동아리', '학업', '스터디 및 교육', '사이드 프로젝트', '봉사 활동', '해외 경험', '창업 및 프리랜서', '기타'];
@@ -21,20 +20,33 @@ window.App = window.App || {};
   }
 
   /* ---------------- Store ---------------- */
-  const blank = (me) => ({ user: { name: (me && me.name) || '', email: (me && me.email) || '', targetJob: '', onboarded: false }, projects: [], experiences: [], chats: [], github: null, applications: [], resume: Object.assign(EMPTY_RESUME(), { profile: Object.assign(EMPTY_RESUME().profile, { name: (me && me.name) || '', email: (me && me.email) || '' }) }), trash: [] });
+  const blank = (me) => ({ user: { name: (me && me.name) || '', email: (me && me.email) || '', targetJob: '', onboarded: false }, projects: [], experiences: [], chats: [], github: null, applications: [], resume: Object.assign(EMPTY_RESUME(), { profile: Object.assign(EMPTY_RESUME().profile, { name: (me && me.name) || '', email: (me && me.email) || '' }) }), archive: [] });
   let owner = null; // 지금 state 가 누구의 것인지 (다른 탭에서 계정이 바뀐 뒤 남의 저장소에 쓰지 않도록)
   function load() {
     const me = App.auth.current(); owner = me ? me.id : null;
     if (!me) return blank(null);
     let s = null;
     try { const raw = localStorage.getItem(dataKey(me.id)); if (raw) s = JSON.parse(raw); } catch (e) { /* ignore */ }
-    if (!s && me.demo) { const d = clone(window.SEED); s = { user: Object.assign(d.user, { email: me.email }), projects: d.projects, experiences: d.experiences, chats: d.chats, github: d.github || null, applications: d.applications, resume: d.resume || EMPTY_RESUME(), trash: d.trash || [] }; }
+    if (!s && me.demo) { const d = clone(window.SEED); s = { user: Object.assign(d.user, { email: me.email }), projects: d.projects, experiences: d.experiences, chats: d.chats, github: d.github || null, applications: d.applications, resume: d.resume || EMPTY_RESUME(), archive: d.archive || [] }; }
     if (!s) s = blank(me);
     if (me.demo) addLaterSeed(s);
-    s.projects.concat((s.trash || []).flatMap((t) => (t.data && t.data.projects) || [])).forEach((p) => fixProject(p, me.demo));
-    s.experiences.forEach((e) => { delete e.period; }); // 기간은 프로젝트에만 있다
-    s.trash = (s.trash || []).filter((t) => daysLeft(t) > 0); // 기간이 지난 휴지통 항목은 지운다
+    // 휴지통이 있던 때의 데이터: 버려 둔 프로젝트는 보관함으로 옮기고, 따로 버린 채팅·카드·지원 기업은 지운다
+    s.archive = (s.archive || []).concat((s.trash || []).filter((t) => t.type === 'project').map((t) => ({ project: t.data.projects[0], chats: t.data.chats || [], experiences: t.data.experiences || [], archivedAt: t.deletedAt }))); delete s.trash;
+    s.projects.concat(s.archive.map((a) => a.project)).forEach((p) => fixProject(p, me.demo));
+    s.experiences.concat(s.archive.flatMap((a) => a.experiences)).forEach((e) => { delete e.period; }); // 기간은 프로젝트에만 있다
+    dropRefs(s);
     return s;
+  }
+  // 지우거나 보관한 프로젝트·카드를 가리키던 연결을 끊는다: 대화방이 펼쳐 둔 카드, 자소서·면접에 고른 카드, 이력서의 줄과 프로젝트 항목. 보관함에서 꺼내도 돌아오지 않는다
+  function dropRefs(s) {
+    const cards = new Set(s.experiences.map((e) => e.id)); const projects = new Set(s.projects.map((p) => p.id));
+    s.chats.forEach((c) => { if (c.focus && !cards.has(c.focus)) c.focus = null; if (c.last && !cards.has(c.last.cardId)) c.last = null; });
+    s.applications.forEach((a) => {
+      (a.essays || []).forEach((q) => { q.expIds = (q.expIds || []).filter((id) => cards.has(id)); });
+      (a.interview || []).forEach((q) => { if (q.expId && !cards.has(q.expId)) q.expId = null; });
+    });
+    s.resume.entries = s.resume.entries.filter((e) => !e.projectId || projects.has(e.projectId));
+    s.resume.entries.forEach((e) => { e.bullets = e.bullets.filter((b) => !(b.source && b.source.type === 'card') || cards.has(b.source.expId)); });
   }
   // 예시 계정: 나중에 더한 예시 대화방(SEED.later)을 이미 저장된 데이터에도 한 번 넣는다. 지운 방은 다시 넣지 않는다 (seeded 에 남긴다)
   function addLaterSeed(s) {
@@ -44,8 +56,9 @@ window.App = window.App || {};
       const c = window.SEED.chats.find((y) => y.id === x.chat);
       if (!c || s.chats.some((y) => y.id === c.id) || !s.projects.some((p) => p.id === c.projectId)) return;
       s.chats.push(clone(c));
-      (x.trash || []).forEach((id) => { const t = (window.SEED.trash || []).find((y) => y.id === id); if (t && !(s.trash || []).some((y) => y.id === id)) s.trash = (s.trash || []).concat(clone(t)); });
     });
+    // 예시 대화방에 남은 휴지통 이야기는 지금 문구로
+    s.chats.forEach((c) => { const from = window.SEED.chats.find((y) => y.id === c.id); if (from) c.msgs.forEach((m) => { const n = /휴지통/.test(m.text) && from.msgs.find((y) => y.id === m.id); if (n) m.text = n.text; }); });
   }
   function EMPTY_RESUME() { return { profile: { name: '', headline: '', email: '', phone: '', github: '', blog: '', intro: '' }, skills: [], entries: [], versions: [] }; }
   function persist() { const me = App.auth.current(); if (!me || me.id !== owner) return; try { localStorage.setItem(dataKey(me.id), JSON.stringify(state)); } catch (e) { /* ignore */ } }
@@ -58,11 +71,11 @@ window.App = window.App || {};
   const today = localDay;
   const nowAt = () => { const d = new Date(); return `${fmtDay(d)} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
   const parseDay = (s) => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y || 1970, (m || 1) - 1, d || 1); };
-  const daysLeft = (t) => TRASH_DAYS - Math.floor((parseDay(today()) - parseDay(String(t.deletedAt).slice(0, 10))) / 86400000);
   const uid = (p) => p + Math.random().toString(36).slice(2, 8);
   let state = load();
   // 역량은 정해 둔 12개 안에서만 (없는 이름은 버린다)
   const cleanKw = (list) => [...new Set((list || []).filter((k) => window.SEED.keywords.some((x) => x.name === k)))];
+  const hasKey = (e, key) => e.key === key || ((e.evidence || {}).keys || []).includes(key); // 이 GitHub 초안으로 만든 카드인가
   const EMPTY_STAR = () => ({ situation: '', task: '', action: '', result: '' });
 
   App.store = {
@@ -73,9 +86,9 @@ window.App = window.App || {};
     touch() { emit(); },
     dataKey,
     // 로그인·로그아웃한 뒤 그 계정의 데이터로 바꾼다
-    switchAccount() { state = load(); this._dropRefs(); if (App.auth.current()) emit(); },
+    switchAccount() { state = load(); if (App.auth.current()) emit(); },
     // 다른 탭에서 저장한 내용을 다시 읽는다 (저장하지 않음)
-    reload() { state = load(); this._dropRefs(); },
+    reload() { state = load(); },
 
     // ---------------- 경험 카드 (projectId 필수) ----------------
     // 대화방(feed), GitHub 레포 분석(addGithubCards), 직접 만들기(createManual)로 생긴다. 사용자는 카드에서 제목·STAR·역량(edit), 이력서 한 줄(setResumeLine), 회고(setRetrospect)를 직접 고친다
@@ -114,54 +127,34 @@ window.App = window.App || {};
       e.resumeLine = String(text || '').trim().replace(/\s+/g, ' '); e.resumeLineEdited = true; this._syncLine(e); emit(); return e;
     },
     _syncLine(e) { if (e.resumeLine) state.resume.entries.forEach((en) => en.bullets.forEach((b) => { if (b.source && b.source.type === 'card' && b.source.expId === e.id && !b.edited) b.text = e.resumeLine; })); },
-    // 경험 카드를 휴지통으로. 대화방은 프로젝트의 것이라 그대로 남는다
-    remove(id) {
-      const e = this.get(id); if (!e) return null;
-      state.experiences = state.experiences.filter((x) => x.id !== id);
-      state.chats.forEach((c) => { if (c.focus === id) c.focus = null; if (c.last && c.last.cardId === id) c.last = null; });
-      return this._toTrash('card', e.title, e.projectId, { experiences: [e] });
-    },
-    // 완전히 지워진 카드를 가리키던 채팅·지원 기업 연결을 푼다 (휴지통에 있는 카드는 되살릴 수 있으므로 남겨 둔다)
-    _dropRefs() {
-      const kept = new Set(state.trash.flatMap((t) => (t.data.experiences || []).map((e) => e.id)));
-      const ok = (id) => kept.has(id) || state.experiences.some((e) => e.id === id);
-      const chats = state.chats.concat(state.trash.flatMap((t) => t.data.chats || []));
-      const apps = state.applications.concat(state.trash.flatMap((t) => t.data.applications || []));
-      chats.forEach((c) => { if (c.focus && !ok(c.focus)) c.focus = null; });
-      apps.forEach((a) => {
-        (a.essays || []).forEach((q) => { q.expIds = (q.expIds || []).filter(ok); });
-        (a.interview || []).forEach((q) => { if (q.expId && !ok(q.expId)) q.expId = null; });
-      });
+    // 경험 카드를 지운다 (되살릴 수 없다). 대화방은 프로젝트의 것이라 그대로 남는다
+    remove(id) { const e = this.get(id); if (!e) return null; state.experiences = state.experiences.filter((x) => x.id !== id); dropRefs(state); emit(); return e; },
+    // 이 카드들(과 프로젝트)이 쓰인 이력서·자소서·면접의 수. 지우거나 보관하면 끊기는 연결이다
+    linkCount(cardIds, projectId) {
+      const has = (id) => cardIds.includes(id); let n = state.resume.entries.filter((e) => (projectId && e.projectId === projectId) || e.bullets.some((b) => b.source && has(b.source.expId))).length;
+      state.applications.forEach((a) => { n += (a.essays || []).filter((q) => (q.expIds || []).some(has)).length + (a.interview || []).filter((q) => has(q.expId)).length; }); return n;
     },
 
-    // ---------------- 휴지통 ----------------
-    // state.trash = [{ id, type:'project'|'chat'|'card'|'app', title, projectId, deletedAt, data:{ projects?, chats?, experiences?, applications? } }]
-    // 프로젝트를 버리면 그 안의 채팅·경험 카드가 한 묶음으로 들어간다. 30일이 지나면 저절로 지워진다
-    TRASH_DAYS, daysLeft,
-    trash() { return state.trash.slice().reverse().sort((a, b) => b.deletedAt.localeCompare(a.deletedAt)); },
-    getTrash(id) { return state.trash.find((t) => t.id === id) || null; },
-    _toTrash(type, title, projectId, data) { const t = { id: uid('t'), type, title, projectId: projectId || null, deletedAt: nowAt(), data: clone(data) }; state.trash.push(t); emit(); return t; },
-    // 되살리기. 속한 프로젝트도 휴지통에 있으면 함께 되살린다 → { hash: 되살린 것의 주소, withProject: 함께 되살린 프로젝트 이름 }
-    restore(id) {
-      const t = this.getTrash(id); if (!t) return null; let withProject = '';
-      if (t.type !== 'project' && t.projectId && !this.getProject(t.projectId)) {
-        const pt = state.trash.find((x) => x.type === 'project' && x.projectId === t.projectId); if (!pt) return null;
-        this.restore(pt.id); withProject = pt.title;
-      }
-      const d = t.data;
-      (d.projects || []).forEach((p) => { p.repos = (p.repos || []).filter((r) => !this.projectOfRepo(r.owner, r.name)); state.projects.push(p); });
-      state.chats.push(...(d.chats || [])); state.experiences.push(...(d.experiences || [])); state.applications.push(...(d.applications || []));
-      state.trash = state.trash.filter((x) => x.id !== id); emit();
-      const one = { project: () => '#/vault/p/' + d.projects[0].id, chat: () => '#/chat/' + d.chats[0].id, card: () => '#/card/' + d.experiences[0].id, app: () => '#/apply/' + d.applications[0].id }[t.type]();
-      return { hash: one, withProject };
+    // ---------------- 보관함 (프로젝트만) ----------------
+    // state.archive = [{ project, chats, experiences, archivedAt }]. 보관한 프로젝트와 그 안의 대화방·카드는 보관함 말고는 어디에도 보이지 않는다
+    archive() { return state.archive.slice().reverse().sort((a, b) => b.archivedAt.localeCompare(a.archivedAt)); },
+    getArchived(projectId) { return state.archive.find((a) => a.project.id === projectId) || null; },
+    archivedCard(id) { return (id && state.archive.flatMap((a) => a.experiences).find((e) => e.id === id)) || null; },
+    _take(id) {
+      const p = this.getProject(id); if (!p) return null; const mine = (x) => x.projectId === id; const not = (x) => !mine(x);
+      const a = { project: p, chats: state.chats.filter(mine), experiences: state.experiences.filter(mine), archivedAt: nowAt() };
+      state.projects = state.projects.filter((x) => x.id !== id); state.chats = state.chats.filter(not); state.experiences = state.experiences.filter(not);
+      dropRefs(state); return a;
     },
-    // 완전 삭제. 프로젝트를 완전히 지우면 그 프로젝트에서 따로 버린 채팅·카드도 함께 지운다
-    purge(id) {
-      const t = this.getTrash(id); if (!t) return;
-      state.trash = state.trash.filter((x) => x.id !== id && !(t.type === 'project' && x.projectId === t.projectId));
-      this._dropRefs(); emit();
+    archiveProject(id) { const a = this._take(id); if (!a) return null; state.archive.push(a); emit(); return a; },
+    // 꺼내기. 그사이 다른 프로젝트에 연결된 레포는 빼고 돌아온다
+    unarchive(id) {
+      const a = this.getArchived(id); if (!a) return null; const p = a.project;
+      p.repos = (p.repos || []).filter((r) => !this.projectOfRepo(r.owner, r.name));
+      state.projects.push(p); state.chats.push(...a.chats); state.experiences.push(...a.experiences);
+      state.archive = state.archive.filter((x) => x !== a); emit(); return p;
     },
-    emptyTrash() { state.trash = []; this._dropRefs(); emit(); },
+    removeArchived(id) { state.archive = state.archive.filter((a) => a.project.id !== id); emit(); },
 
     // ---------------- 프로젝트 (해커톤·팀과제·알바·스터디도 모두 프로젝트). status: ongoing | done ----------------
     // details: 카테고리별 추가 항목 · stack: 기술 스택. 항목 이름은 js/project-form.js
@@ -181,14 +174,8 @@ window.App = window.App || {};
       const p = this.getProject(id); if (!p) return null; const { start = '', end = '' } = p.period || {}; const now = today();
       return this.updateProject(id, { status: done ? 'done' : 'ongoing', period: { start, end: !done ? '' : end || (start && (start > now ? start : now)) } });
     },
-    // 프로젝트를 휴지통으로 (그 안의 채팅·경험 카드까지 한 묶음)
-    removeProject(id) {
-      const p = this.getProject(id); if (!p) return null;
-      const mine = (x) => x.projectId === id;
-      const data = { projects: [p], chats: state.chats.filter(mine), experiences: state.experiences.filter(mine) };
-      state.projects = state.projects.filter((x) => x.id !== id); state.chats = state.chats.filter((x) => !mine(x)); state.experiences = state.experiences.filter((x) => !mine(x));
-      return this._toTrash('project', p.title, id, data);
-    },
+    // 프로젝트를 지운다: 그 안의 채팅·경험 카드까지 (되살릴 수 없다)
+    removeProject(id) { const a = this._take(id); if (a) emit(); return a && a.project; },
 
     // ---------------- 대화방 (프로젝트마다 여러 개. 나누는 기준은 사용자가 정한다) ----------------
     // chat = { id, projectId, title, focus, last?, msgs:[{ id, who:'ai'|'me', text, at, card?, kind?:'github'|'link', stage?, touch? }], createdAt, updatedAt }
@@ -223,7 +210,7 @@ window.App = window.App || {};
     removeChat(id) {
       const c = this.getChat(id); if (!c || c.daily) return null; // 오늘의 질문 방은 지우지 않는다
       state.chats = state.chats.filter((x) => x.id !== id);
-      return this._toTrash('chat', c.title, c.projectId, { chats: [c] });
+      emit(); return c;
     },
     addMsg(chatId, msg) {
       const c = this.getChat(chatId); if (!c) return null;
@@ -260,10 +247,10 @@ window.App = window.App || {};
     cardPerm() { return state.user.cardPerm === 'ask' ? 'ask' : 'auto'; },
     setCardPerm(v) { state.user.cardPerm = v === 'ask' ? 'ask' : 'auto'; emit(); },
     /* 허락받은 제안을 반영한다. p = { op:'create'|'update'|'delete', cardId, before, after }
-       → { card, created } | { removed, trash } | { error:'gone'|'changed'|'project' }. 제안한 뒤에 카드가 바뀌었으면 반영하지 않는다 */
+       → { card, created } | { removed } | { error:'gone'|'changed'|'project' }. 제안한 뒤에 카드가 바뀌었으면 반영하지 않는다 */
     applyProposal(chatId, p) {
       const c = this.getChat(chatId); if (!c) return { error: 'gone' };
-      if (p.op === 'delete') { const e = this.get(p.cardId); if (!e) return { error: 'gone' }; return { removed: e, trash: this.remove(e.id) }; }
+      if (p.op === 'delete') { const e = this.get(p.cardId); if (!e) return { error: 'gone' }; this.remove(e.id); return { removed: e }; }
       if (p.op === 'create') {
         const pr = this.getProject(c.projectId); if (!pr) return { error: 'project' };
         if (this.get(p.after.id)) return { error: 'changed' };
@@ -278,11 +265,11 @@ window.App = window.App || {};
       const pr = this.getProject(c.projectId); if (pr) pr.updatedAt = today();
       emit(); return { card: e, created: false };
     },
-    // 마지막으로 담은 일만 되돌린다. 그 뒤에 카드가 바뀌었으면 되돌리지 않는다. 새로 만든 카드는 휴지통으로. 회고와 직접 고친 이력서 한 줄은 그대로 둔다
+    // 마지막으로 담은 일만 되돌린다. 그 뒤에 카드가 바뀌었으면 되돌리지 않는다. 새로 만든 카드는 지운다. 회고와 직접 고친 이력서 한 줄은 그대로 둔다
     canRevert(chatId) { const c = this.getChat(chatId); const e = c && c.last && this.get(c.last.cardId); return !!(e && c.last.rev === e.rev); },
     revert(chatId) {
       if (!this.canRevert(chatId)) return null; const c = this.getChat(chatId); const i = state.experiences.findIndex((x) => x.id === c.last.cardId); const cur = state.experiences[i];
-      if (!c.last.before) { c.last = null; const t = this.remove(cur.id); return { removed: cur, trash: t }; }
+      if (!c.last.before) { c.last = null; this.remove(cur.id); return { removed: cur }; }
       const line = cur.resumeLineEdited ? { resumeLine: cur.resumeLine, resumeLineEdited: true, aiLine: cur.aiLine } : {};
       state.experiences[i] = Object.assign(clone(c.last.before), { retrospect: cur.retrospect }, line);
       c.last = null; this._syncLine(state.experiences[i]); emit(); return { card: state.experiences[i] };
@@ -294,6 +281,8 @@ window.App = window.App || {};
     setGithub(account) { state.github = account ? clone(account) : null; emit(); return state.github; },
     // 이 레포를 연결한 프로젝트
     projectOfRepo(owner, name) { const k = `${owner}/${name}`.toLowerCase(); return state.projects.find((p) => (p.repos || []).some((r) => `${r.owner}/${r.name}`.toLowerCase() === k)) || null; },
+    // 이 레포를 연결한 채 보관함에 있는 프로젝트
+    archivedOfRepo(owner, name) { const k = `${owner}/${name}`.toLowerCase(); const a = state.archive.find((x) => (x.project.repos || []).some((r) => `${r.owner}/${r.name}`.toLowerCase() === k)); return a ? a.project : null; },
     // repo = { owner, name, url, branch, analyzedAt, commits, prs }
     linkRepo(projectId, repo) {
       const p = this.getProject(projectId); if (!p) return null;
@@ -316,12 +305,8 @@ window.App = window.App || {};
     },
     // 레포 분석 결과(STAR 초안) → 경험 카드. drafts: [{ key, title, summary, star, keywords, period?, role?, evidence }]. key 가 같은 카드가 이미 있으면 건너뛴다
     addGithubCards(projectId, drafts) {
-      // 같은 작업으로 만든 카드가 휴지통에 있으면 새로 만들지 않고 되살린다
-      const made = drafts.filter((d) => !this.cardByKey(d.key)).map((d) => {
-        const t = state.trash.find((x) => x.type === 'card' && x.projectId === projectId && x.data.experiences.some((e) => e.key === d.key || ((e.evidence || {}).keys || []).includes(d.key)));
-        if (t) { this.restore(t.id); return this.get(t.data.experiences[0].id); }
-        const { trashed, ...draft } = d; return this.create(Object.assign(draft, { projectId, source: 'github' }));
-      }).filter(Boolean);
+      // 같은 작업으로 만든 카드가 보관함에 있으면 다시 만들지 않는다
+      const made = drafts.filter((d) => !this.cardByKey(d.key) && !this.archivedByKey(d.key)).map((d) => this.create(Object.assign({}, d, { projectId, source: 'github' }))).filter(Boolean);
       // 기간을 비워 둔 프로젝트는 커밋·PR 의 기간으로 채운다. 마지막 작업이 두 달보다 오래됐으면 끝난 프로젝트
       const p = this.getProject(projectId);
       if (p && made.length && !(p.period && p.period.start)) {
@@ -331,7 +316,8 @@ window.App = window.App || {};
       }
       return made;
     },
-    cardByKey(key) { return (key && state.experiences.find((e) => e.key === key || (e.evidence && (e.evidence.keys || []).includes(key)))) || null; },
+    cardByKey(key) { return (key && state.experiences.find((e) => hasKey(e, key))) || null; },
+    archivedByKey(key) { return (key && state.archive.flatMap((a) => a.experiences).find((e) => hasKey(e, key))) || null; },
 
     // 지원 기업 (기업 + 직무 단위로 자소서·면접 준비를 따로 관리)
     // essay = { id, text, limit, keywords, expIds:[고른 경험 카드], answer:'자소서 본문', note } · interview = { id, text, keywords, source, expId, note, checked }
@@ -361,7 +347,7 @@ window.App = window.App || {};
       state.applications.push(this._cleanApp(app)); emit(); return app;
     },
     updateApp(id, patch) { const a = this.getApp(id); if (!a) return null; this._cleanApp(Object.assign(a, clone(patch), { updatedAt: today() })); emit(); return a; },
-    removeApp(id) { const a = this.getApp(id); if (!a) return null; state.applications = state.applications.filter((x) => x.id !== id); return this._toTrash('app', a.company, null, { applications: [a] }); },
+    removeApp(id) { const a = this.getApp(id); if (!a) return null; state.applications = state.applications.filter((x) => x.id !== id); emit(); return a; },
     // list: 'essays' | 'interview'
     addAppItem(appId, list, item) {
       const a = this.getApp(appId); if (!a) return null;
@@ -437,7 +423,7 @@ window.App = window.App || {};
     },
     restoreResumeVersion(id) {
       const r = state.resume; const v = r.versions.find((x) => x.id === id); if (!v) return;
-      Object.assign(r, clone(v.snapshot));
+      Object.assign(r, clone(v.snapshot)); dropRefs(state); // 그 뒤에 지우거나 보관한 프로젝트·카드는 빼고
       emit();
     },
     removeResumeVersion(id) { state.resume.versions = state.resume.versions.filter((x) => x.id !== id); emit(); },
@@ -446,7 +432,6 @@ window.App = window.App || {};
     updateUser(patch) { Object.assign(state.user, patch); if (patch.name) App.auth.rename(patch.name); emit(); },
   };
 
-  App.store._dropRefs();
 
   /* ---------------- Keywords ---------------- */
   // 역량 카테고리 12개 고정 (window.SEED.keywords). 새로 만들 수 없다
@@ -567,13 +552,9 @@ window.App = window.App || {};
     date(s) { const d = parseDay(String(s || '').slice(0, 10)); return s ? `${d.getMonth() + 1}월 ${d.getDate()}일` : ''; },
     // 어느 프로젝트의 카드인지 — 경험 카드가 보이는 모든 곳에 붙인다. opts.link 면 프로젝트로 가는 링크
     projChip(projectId, opts = {}) {
-      const p = App.store.getProject(projectId); const pt = p ? null : App.store.trash().find((t) => t.type === 'project' && t.projectId === projectId); const name = p ? p.title : pt ? pt.title : '지워진 프로젝트';
+      const p = App.store.getProject(projectId); const a = p ? null : App.store.getArchived(projectId); const name = p ? p.title : a ? a.project.title : '지워진 프로젝트';
       return opts.link && p ? `<a class="proj-chip" href="#/vault/p/${encodeURIComponent(p.id)}">${App.icon('folder', 15)}<span>${esc(name)}</span></a>` : `<span class="proj-chip">${App.icon('folder', 15)}<span>${esc(name)}</span></span>`;
     },
-    // 휴지통에 있는 경험 카드 (없으면 null)
-    trashedCard(id) { for (const t of App.store.trash()) { const e = (t.data.experiences || []).find((x) => x.id === id); if (e) return e; } return null; },
-    // 휴지통에 있는 카드를 가리킬 때: 어느 프로젝트의 어떤 카드였는지까지
-    goneCard(id) { const e = this.trashedCard(id); return e ? `${this.projChip(e.projectId)}<span>${esc(e.title)} (휴지통)</span>` : '<span>지워진 카드</span>'; },
     // 경험 카드 (Figma EXPERIENCE00). 클릭 시 상세로 이동. 기간은 카드가 속한 프로젝트의 기간이다. opts: { matched:[강조할 역량], period:false 면 기간을 숨긴다(프로젝트 화면) }. 놓는 곳은 .exp-grid
     expCard(e, opts = {}) {
       const kws = e.keywords.slice(0, 4).map((k) => `<span class="exp-kw${(opts.matched || []).includes(k) ? ' is-match' : ''}"># ${esc(k)}</span>`);
@@ -589,7 +570,7 @@ window.App = window.App || {};
     },
     // 캐릭터: 첫 역량이 「분석적 사고」면 돋보기를 든 보라, 그 밖에는 퍼즐을 든 파랑
     character(keywords, cls = '') { return `<img class="${cls}" src="assets/figma/character-${(keywords || [])[0] === '분석적 사고' ? 'purple' : 'blue'}.png" alt="" />`; },
-    // 프로젝트 폴더 (Figma PROJECT00). 놓는 곳은 .folder-grid. 메뉴 버튼은 data-act="edit|done|reopen|remove" data-id
+    // 프로젝트 폴더 (Figma PROJECT00). 놓는 곳은 .folder-grid. 메뉴 버튼은 data-act="edit|done|reopen|archive|remove" data-id
     projectFolder(p) {
       const href = `#/vault/p/${encodeURIComponent(p.id)}`; const repos = p.repos || []; const id = esc(p.id);
       const act = (a, icon, label, cls = '') => `<button type="button" class="${cls}" data-act="${a}" data-id="${id}">${App.icon(icon, 16)}${label}</button>`;
@@ -598,7 +579,7 @@ window.App = window.App || {};
         <div class="folder-body"><a class="folder-name" href="${href}" title="${esc(p.title)}">${esc(p.title)}</a><span class="folder-period">${esc(this.period(p.period))}</span></div>
         ${repos.length ? `<span class="folder-repo"><img src="assets/figma/github-fill.svg" alt="" /><span class="truncate">${esc(repos[0].owner)}/${esc(repos[0].name)}</span>${repos.length > 1 ? `<span>외 ${repos.length - 1}개</span>` : ''}</span>` : ''}
         <div class="menu"><button type="button" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(p.title)} 메뉴"><img src="assets/figma/more-vertical.svg" width="16" height="16" alt="" /></button>
-          <div class="menu-list">${act('edit', 'edit', '수정')}${p.status === 'done' ? act('reopen', 'restore', '다시 진행하기') : act('done', 'check', '프로젝트 완료')}<hr>${act('remove', 'trash', '휴지통으로 옮기기', 'is-danger')}</div></div></article>`;
+          <div class="menu-list">${act('edit', 'edit', '수정')}${p.status === 'done' ? act('reopen', 'restore', '다시 진행하기') : act('done', 'check', '프로젝트 완료')}${act('archive', 'archive', '보관함으로 옮기기')}<hr>${act('remove', 'trash', '삭제하기', 'is-danger')}</div></div></article>`;
     },
     // 고르는 칩 한 줄. items: [{ v, label }] → button[data-pill]. 넘치면 화살표로 넘긴다 (pillRowMount 를 함께 부른다)
     pillRow(items, cur, label) {
@@ -664,10 +645,9 @@ window.App = window.App || {};
       }
       root.appendChild(el); setTimeout(() => el.remove(), opts.action ? 6000 : 2600);
     },
-    // 휴지통으로 보낸 뒤 안내 + 되돌리기. entry = App.store.remove*() 가 돌려준 휴지통 항목
-    trashed(entry, name, msg) {
-      if (!entry) return;
-      this.toast(msg || `${name || `「${entry.title}」`} 항목을 휴지통으로 옮겼어요`, { action: '되돌리기', onAction: () => { const r = App.store.restore(entry.id); if (r) { App.navigate(r.hash); App.ui.toast('되돌렸어요'); } } });
+    // 지우기 전에 한 번 묻는다. 지우면 되살릴 수 없다. fn 은 창이 닫힌 뒤에 부른다
+    confirmRemove({ title, body = '', onConfirm }) {
+      this.modal({ title, danger: true, confirmText: '삭제하기', body: `${body}<p>삭제하면 되돌릴 수 없어요.</p>`, onConfirm() { setTimeout(onConfirm, 0); return true; } });
     },
     // modal({ title, body(html), confirmText, cancelText, danger, size:'lg', hideCancel, hideConfirm, onConfirm(root)→false 면 닫지 않음(Promise 가능), onOpen(root), onClose })
     modal(o) {
@@ -709,10 +689,10 @@ window.App = window.App || {};
     // 프로젝트는 경험 위키 안의 묶음 페이지. /github 는 연결한 레포를 분석해 이 프로젝트의 경험 카드를 만드는 화면
     ['#/vault/p/:id/github', 'projectGithub'], ['#/vault/p/:id', 'projects'], ['#/vault', 'vault'], ['#/timeline', 'timeline'], ['#/card/:id', 'card'],
     ['#/apply/:id/:tab', 'apply'], ['#/apply/:id', 'apply'], ['#/apply', 'apply'],
-    ['#/settings', 'settings'], ['#/resume', 'resume'], ['#/trash', 'trash'],
+    ['#/settings', 'settings'], ['#/resume', 'resume'], ['#/archive', 'archive'],
   ];
   // 옛 주소 → 새 주소
-  App.legacyHash = (hash) => (/^#\/ask(?=\/|\?|$)/.test(hash) ? hash.replace(/^#\/ask/, '#/chat') : /^#\/github/.test(hash) ? '#/vault' : /^#\/apply\/[^/]+\/competency/.test(hash) ? hash.replace(/\/competency.*/, '') : null);
+  App.legacyHash = (hash) => (/^#\/ask(?=\/|\?|$)/.test(hash) ? hash.replace(/^#\/ask/, '#/chat') : /^#\/github/.test(hash) ? '#/vault' : /^#\/apply\/[^/]+\/competency/.test(hash) ? hash.replace(/\/competency.*/, '') : /^#\/trash/.test(hash) ? '#/archive' : null);
   // 채팅 시작: AI 채팅의 새 채팅을 연다. { projectId, cardId(오른쪽에서 이 카드를 펼쳐 두고 시작), keyword(이 역량 경험 찾기), text, github }
   App.startChat = ({ projectId = '', cardId = '', keyword = '', text = '', github = false } = {}) => {
     const card = cardId && App.store.get(cardId); if (card) projectId = card.projectId;
