@@ -1,0 +1,496 @@
+/* 그릴 화면과 상황 전부. 한 줄이 Figma 의 화면 하나다. 쓰는 법은 figma/README.md
+   s(번호, 이름, 주소, 설명, { as, prep, run, after, grow, clip, focus, motion, w, h })
+     as: demo(예시 계정, 기본) | new(가입만 한 빈 계정) | fresh(시작하기 전 계정) | none(로그인 전)
+     prep(S, App): 첫 그리기 전에 데이터를 바꾼다 · run(T): 눌러서 그 상황으로 간다 · after(T): 높이를 맞춘 뒤 한 번 더 (올렸을 때 설명 등)
+     grow: 안쪽에서 스크롤되는 곳을 끝까지 펼친다 · clip: 화면 높이만큼만 · focus: 커서가 놓인 모습 그대로 */
+(() => {
+  let G = ''; const group = (name) => { G = name; };
+  const s = (id, title, hash, note, o = {}) => CAP.add(Object.assign({ id, group: G, title, hash, note }, o));
+  const M = { w: 390, h: 844 }; const CHAT = { grow: '[data-body], [data-card-scroll], [data-tree]' };
+  const hang = () => new Promise(() => {});
+  const LIMIT = () => CAP.res(403, {}, { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': String(Math.floor(Date.now() / 1000) + 1800) });
+  const menuIn = (sel) => (T) => T.click(`${sel} [aria-haspopup]`);
+  const steps = (T, ...fs) => fs.reduce((p, f) => p.then(() => f(T)), Promise.resolve());
+  const gh = (S, App) => S.setGithub(App.github.sampleAccount());
+  const mine = (S, o = {}) => S.createProject(Object.assign({ title: '교내 해커톤', category: '공모전 및 대회', period: { start: '2026-11-07', end: '' }, summary: '', details: {}, stack: [] }, o));
+  const real = (p, S) => S.linkRepo(p.id, { owner: 'minseo-lee', name: 'todo-app', url: 'https://github.com/minseo-lee/todo-app', branch: 'main' });
+  const firstId = (S) => S.state.projects[0].id;
+  const toP = (tail = '') => (T, S) => T.go(`#/vault/p/${firstId(S)}${tail}`);
+  const top = (T) => { T.$('[data-card-scroll]').scrollTop = 0; }; // 새 카드는 오른쪽 목록의 맨 위에 생긴다
+  const say = async (T, text, w = 950) => { await T.type('[data-text]', text); T.$('[data-form]').requestSubmit(); await T.wait(w); };
+
+  /* ============================================================ */
+  group('로그인');
+  s('A01', '로그인', '#/login', '로그인하지 않고 들어오면 가장 먼저 보이는 화면.\n왼쪽: 편하게 말한 문장이 이력서 문장으로 바뀌는 소개가 한 번 재생된다. 끝나면 「다시 보기」.\n로그인하면 원래 가려던 화면, 없으면 홈으로 간다.', { as: 'none', motion: true, run: (T) => T.click('[data-replay]') });
+  s('A02', '로그인: 소개가 재생되는 중', '#/login', '말한 문장이 적히고, 취소선이 그어진 뒤 이력서 문장이 나타난다. 「건너뛰기」를 누르면 끝난 모습으로 간다.\n움직임 줄이기를 켠 사람에게는 끝난 모습만 보이고 단추가 없다.', { as: 'none', motion: true, run: (T) => T.wait(2600) });
+  s('A03', '로그인: 이메일을 적지 않음', '#/login', '「로그인」을 눌렀을 때 첫 번째로 틀린 칸 하나에 안내를 보이고 커서를 옮긴다. 다시 적기 시작하면 안내가 사라진다.', { as: 'none', focus: true, run: (T) => T.click('[type=submit]') });
+  s('A04', '로그인: 비밀번호를 적지 않음', '#/login', '이메일은 적고 비밀번호가 빈 채로 누른 경우.', { as: 'none', run: (T) => steps(T, () => T.type('#au-email', 'minseo@example.com'), () => T.click('[type=submit]')) });
+  s('A05', '로그인: 이메일이나 비밀번호가 틀림', '#/login', '어느 쪽이 틀렸는지는 알려 주지 않는다.', { as: 'none', run: (T) => steps(T, () => T.type('#au-email', 'nobody@example.com'), () => T.type('#au-password', 'wrongpass'), () => T.click('[type=submit]'), () => T.wait(400)) });
+  s('A06', '로그인: 예시 계정의 이메일을 적음', '#/login', '예시 계정은 비밀번호가 없어서 아래 단추로 들어가게 안내한다.', { as: 'none', run: (T) => steps(T, () => T.type('#au-email', 'junho@example.com'), () => T.type('#au-password', '12345678'), () => T.click('[type=submit]')) });
+  s('A07', '로그인: 비밀번호 보기', '#/login', '눈 모양 단추를 누르면 비밀번호가 글자로 보인다. 다시 누르면 가려진다.', { as: 'none', run: (T) => steps(T, () => T.type('#au-email', 'minseo@example.com'), () => T.type('#au-password', 'vita2026!'), () => T.click('[data-eye]')) });
+  s('A08', '로그인: 확인하는 중', '#/login', '누른 뒤 답이 올 때까지 단추가 꺼지고 글이 바뀐다. 두 번 눌리지 않는다.', { as: 'none', run: (T, S, App) => { App.auth.login = hang; return steps(T, () => T.type('#au-email', 'minseo@example.com'), () => T.type('#au-password', 'vita2026!'), () => T.click('[type=submit]')); } });
+  s('A09', '로그인: 알 수 없는 오류', '#/login', '어느 칸의 문제인지 모르는 오류는 이메일 칸 아래에 보인다.', { as: 'none', run: (T, S, App) => { App.auth.login = () => Promise.reject(new Error('x')); return steps(T, () => T.type('#au-email', 'minseo@example.com'), () => T.type('#au-password', 'vita2026!'), () => T.click('[type=submit]')); } });
+  s('A10', '회원가입', '#/signup', '로그인 화면의 「회원가입」에서 온다. 가입하면 바로 로그인되고 시작하기로 간다.', { as: 'none' });
+  s('A11', '회원가입: 이름을 적지 않음', '#/signup', '이름, 이메일, 비밀번호 차례로 살피고 처음 틀린 칸 하나만 알려 준다.', { as: 'none', run: (T) => T.click('[type=submit]') });
+  s('A12', '회원가입: 이메일 모양이 틀림', '#/signup', '', { as: 'none', run: (T) => steps(T, () => T.type('#au-name', '이민서'), () => T.type('#au-email', 'minseo'), () => T.type('#au-password', 'vita2026!'), () => T.click('[type=submit]')) });
+  s('A13', '회원가입: 비밀번호가 짧음', '#/signup', '8자보다 짧으면 「8자 이상」 안내 자리에 오류가 보인다.', { as: 'none', run: (T) => steps(T, () => T.type('#au-name', '이민서'), () => T.type('#au-email', 'minseo2@example.com'), () => T.type('#au-password', '1234'), () => T.click('[type=submit]')) });
+  s('A14', '회원가입: 이미 가입한 이메일', '#/signup', '', { as: 'none', run: (T) => steps(T, () => T.type('#au-name', '이민서'), () => T.type('#au-email', 'minseo@example.com'), () => T.type('#au-password', 'vita2026!'), () => T.click('[type=submit]')) });
+  s('A15', '회원가입: 만드는 중', '#/signup', '', { as: 'none', run: (T, S, App) => { App.auth.signup = hang; return steps(T, () => T.type('#au-name', '이민서'), () => T.type('#au-email', 'minseo2@example.com'), () => T.type('#au-password', 'vita2026!'), () => T.click('[type=submit]')); } });
+  s('A16', '알림: 로그아웃했어요', '#/settings', '사이드바의 계정 메뉴나 설정에서 로그아웃하면 묻지 않고 로그인 화면으로 온다. 알림은 2.6초 뒤 사라진다.', { run: (T) => T.click('#screen [data-logout]') });
+
+
+  /* ============================================================ */
+  group('시작하기');
+  s('B01', '1단계: 목표 직무', '#/onboarding', '가입한 뒤 한 번만 보인다. 끝내기 전에는 다른 주소로 가도 여기로 돌아온다.\n적지 않고 넘어가도 된다. 칸을 누르면 직무 7개를 추천한다.', { as: 'fresh' });
+  s('B02', '1단계: 직무를 적음', '#/onboarding', '추천에 없는 직무도 적을 수 있다 (30자까지). 적은 값은 설정에서 바꾼다.', { as: 'fresh', focus: true, run: (T) => T.type('#ob-job', '프론트엔드 개발자') });
+  s('B03', '2단계: GitHub에서 가져오기 (계정 연결 전)', '#/onboarding?step=project', '「GitHub 계정 연결하기」는 GitHub 연결 화면으로 간다. 연결하면 이 단계로 돌아온다.\n레포를 고르기 전에는 「다음」이 꺼져 있다. 「나중에 하기」는 프로젝트 없이 홈으로 간다.', { as: 'fresh' });
+  s('B04', '2단계: 레포 고르기', '#/onboarding?step=project', '연결한 계정의 내 레포와 소속 조직의 레포가 최근에 푸시한 순서로 보인다.', { as: 'fresh', prep: gh });
+  s('B05', '2단계: 레포를 고름', '#/onboarding?step=project', '하나만 고를 수 있다. 고르면 「다음」이 켜진다.', { as: 'fresh', prep: gh, run: (T) => T.click('.rf-repo input[value*="lost-found"]') });
+  s('B06', '2단계: 레포로 프로젝트 정보 채우기', '#/onboarding?step=project', 'AI가 레포를 읽고 개요와 기술 스택을 채운다. 사용자가 이미 적은 칸은 건드리지 않는다.\n「프로젝트 만들기」를 누르면 그 레포를 분석하는 화면으로 간다.', { as: 'fresh', prep: gh, run: (T) => steps(T, () => T.click('.rf-repo input[value*="lost-found"]'), () => T.click('[data-act=next]'), () => T.until('[data-pf-ai]', '채웠어요')) });
+  s('B07', '2단계: 직접 만들기', '#/onboarding?step=project', '만들면 그 프로젝트의 새 채팅으로 간다.', { as: 'fresh', run: (T) => T.click('[data-mode=manual]') });
+  s('B08', '2단계: 빠뜨린 칸이 있음', '#/onboarding?step=project', '필수 칸(카테고리, 프로젝트명, 활동 기간)이 비면 모두 한꺼번에 알려 주고 첫 칸으로 커서를 옮긴다.', { as: 'fresh', run: (T) => steps(T, () => T.click('[data-mode=manual]'), () => T.click('[data-act=next]')) });
+
+  /* ============================================================ */
+  group('홈');
+  s('C01', '홈', '#/home', '최근에 고친 경험 카드 4장, 1년 기록(잔디), 내 역량, 마감이 가까운 지원 기업 3곳.\n기록은 AI 채팅에서 보낸 말, 오늘의 질문 답, 직접 만들거나 GitHub로 만든 카드를 센다.');
+  s('C02', '홈: 빈 계정', '#/home', '프로젝트가 하나도 없을 때. 「새 프로젝트」는 새 프로젝트 창을 연다.', { as: 'new' });
+  s('C03', '홈: 프로젝트만 있고 카드가 없음', '#/home', '최근 경험 카드와 내 역량은 카드가 생기면 나타난다.', { as: 'new', prep: (S) => mine(S) });
+  s('C04', '홈: 오늘도 기록함', '#/home', '오늘 기록하면 연속 일수가 늘고 글이 바뀐다. 다른 프로젝트의 질문이 남아 있으면 단추는 그대로다.', { prep: (S, App) => { S.ensureDaily(); const c = S.dailyOf('p1'); App.daily.askToday(c); S.addMsg(c.id, { who: 'me', text: '검색 결과를 캐시에 담아 봤어요.' }); } });
+  s('C05', '홈: 오늘의 질문에 모두 답함', '#/home', '모든 프로젝트에 답하면 단추 대신 완료 표시가 보인다.', { prep: (S, App) => { S.ensureDaily(); S.state.projects.forEach((p) => { const c = S.dailyOf(p.id); App.daily.askToday(c); S.addMsg(c.id, { who: 'me', text: '오늘 한 일을 적었어요.' }); }); } });
+  s('C06', '홈: 오늘이 마감인 기업', '#/home', '마감이 7일 안이면 주황 표시, 오늘이면 「오늘 마감」. 지난 마감은 목록에서 빠진다.', { prep: (S) => { S.state.applications[0].deadline = '2026-11-28'; } });
+  s('C07', '홈: 지원 기업이 없음', '#/home', '마감이 남은 지원 기업이 없으면 그 자리가 비고 내 역량이 넓게 놓인다.', { prep: (S) => { S.state.applications = []; } });
+  s('C08', '홈: 잔디에 올렸을 때', '#/home', '칸에 올리면 날짜와 그날 기록 수가 보인다.', { after: (T) => T.hover([...document.querySelectorAll('.rc-cell[data-day].is-l2')].sort((a, b) => b.getBoundingClientRect().top - a.getBoundingClientRect().top)[0]) });
+  s('C09', '홈: 역량에 올렸을 때', '#/home', '역량 이름에 올리면 설명이 보이고 그림의 점이 짙어진다. 누르면 그 역량의 카드 목록으로 간다.', { after: (T) => T.hover('[data-sk="1"]') });
+  s('C10', '계정 메뉴', '#/home', '사이드바 아래 계정을 누르면 위로 열린다. 바깥을 누르거나 Esc를 누르면 닫힌다.', { clip: true, run: (T) => T.click('.sidebar .account') });
+
+  s('C11', '홈: 기록이 없는 날', '#/home', '', { after: (T) => T.hover([...document.querySelectorAll('.rc-cell[data-day]:not(.is-l1):not(.is-l2):not(.is-l3):not(.is-l4)')].sort((a, b) => b.getBoundingClientRect().top - a.getBoundingClientRect().top)[0]) });
+
+  /* ============================================================ */
+  group('AI 채팅');
+  s('D01', '대화방', '#/chat/c_e1', '왼쪽: 프로젝트마다 대화방 목록. 가운데: 대화. 오른쪽: 이 프로젝트의 경험 카드.\n말하면 AI가 알맞은 카드를 골라 채우고 빈칸을 묻는다. 양쪽 경계를 끌면 너비가 바뀌고, 두 번 누르면 처음 너비로 돌아간다.', CHAT);
+  s('D02', 'AI 답변 종류 모아 보기', '#/chat/c_kinds', 'AI 답에 붙는 모든 모양이 한 방에 있다. 위에서부터 바뀐 카드 표시, GitHub로 이어 주기, 레포 분석(멈춤, 실패, 고르기, 새로 만들 것 없음, 만든 뒤), 바꾸기 전에 묻기(거절, 허용, 반영 실패, 기다리는 중).', CHAT);
+  s('D03', 'AI 답변 종류: GitHub 연결 전', '#/chat/c_kinds_nogh', '레포가 없는 프로젝트에서는 찾기 대신 「GitHub 연결」이 보인다.');
+  s('D04', '답을 쓰는 중', '#/chat/c_e10', '보낸 뒤 AI가 답을 쓰는 동안. 오른쪽 위에는 「담는 중」. 그동안은 더 보낼 수 없다. 화면을 떠나도 답은 대화에 남는다.', { prep: (S, App) => { App.ai.think = hang; }, run: (T) => say(T, '로그아웃하면 토큰을 바로 지우게 했어요.', 200) });
+  s('D05', '답이 카드에 담긴 직후', '#/chat/c_e10', '바뀐 카드가 펼쳐지고 덧붙은 글과 새 역량이 주황으로 강조된다.\n오른쪽 위 「되돌리기」는 마지막으로 담은 일 하나만 되돌린다.', { run: (T) => say(T, '로그인 토큰을 Redis에 저장하고 로그아웃하면 바로 지우게 해서 탈취 위험을 0건으로 줄였어요.') });
+  s('D06', '되돌린 뒤', '#/chat/c_e10', '카드가 담기 전 모습으로 돌아가고 대화에 되돌렸다는 말이 남는다.', { run: (T) => steps(T, () => say(T, '로그인 토큰을 Redis에 저장하고 로그아웃하면 바로 지우게 해서 탈취 위험을 0건으로 줄였어요.'), () => T.click('[data-do=revert]')) });
+  s('D07', '다른 이야기라 새 카드를 만듦', '#/chat/c_e10', '있던 카드와 맞지 않는 이야기면 새 카드를 만든다.', { after: top, run: (T) => say(T, '다른 이야기인데, 발표 자료를 혼자 만들다가 팀원들에게 장표를 나눠 맡기자고 제안했어요.') });
+  s('D08', '새로 만든 카드를 되돌림', '#/chat/c_e10', '방금 만든 카드는 지워진다.', { after: top, run: (T) => steps(T, () => say(T, '다른 이야기인데, 발표 자료를 혼자 만들다가 팀원들에게 장표를 나눠 맡기자고 제안했어요.'), () => T.click('[data-do=revert]')) });
+  s('D09', '바꾸기 전에 묻기: 허락을 기다림', '#/chat/c_e10', '입력칸 위의 「카드 바꾸기 전에 묻기」를 켜면 AI가 바꿀 내용을 먼저 보여 준다.\n「반영하기」 이번만, 「항상 허용」 앞으로 묻지 않음, 「거절」 그대로 둠.', { prep: (S) => S.setCardPerm('ask'), run: (T) => say(T, '로그아웃하면 토큰을 바로 지우게 해서 탈취 위험을 0건으로 줄였어요.') });
+  s('D10', '바꾸기 전에 묻기: 새 카드', '#/chat/c_e10', '', { prep: (S) => S.setCardPerm('ask'), run: (T) => say(T, '다른 이야기인데, 발표 자료를 혼자 만들다가 팀원들에게 장표를 나눠 맡기자고 제안했어요.') });
+  s('D11', '바꾸기 전에 묻기: 허용함', '#/chat/c_e10', '', { prep: (S) => S.setCardPerm('ask'), run: (T) => steps(T, () => say(T, '로그아웃하면 토큰을 바로 지우게 해서 탈취 위험을 0건으로 줄였어요.'), () => T.click('[data-do=cf-ok]')) });
+  s('D12', '바꾸기 전에 묻기: 항상 허용', '#/chat/c_e10', '묻기 설정이 꺼지고 알림이 보인다. 입력칸 위에서 다시 켤 수 있다.', { prep: (S) => S.setCardPerm('ask'), run: (T) => steps(T, () => say(T, '로그아웃하면 토큰을 바로 지우게 해서 탈취 위험을 0건으로 줄였어요.'), () => T.click('[data-do=cf-all]')) });
+  s('D13', '바꾸기 전에 묻기: 거절함', '#/chat/c_e10', '', { prep: (S) => S.setCardPerm('ask'), run: (T) => steps(T, () => say(T, '로그아웃하면 토큰을 바로 지우게 해서 탈취 위험을 0건으로 줄였어요.'), () => T.click('[data-do=cf-no]')) });
+  s('D14', '말로 카드 지우기: 늘 묻는다', '#/chat/c_e10', '지우기는 되돌릴 수 없어서 묻기 설정과 상관없이 늘 묻는다.', { run: (T) => say(T, '이 카드 지워 줘') });
+  s('D15', '말로 카드 지우기: 지움', '#/chat/c_e10', '', { run: (T) => steps(T, () => say(T, '이 카드 지워 줘'), () => T.click('[data-do=cf-ok]')) });
+  s('D16', '말로 제목 고치기', '#/chat/c_e10', '「제목을 …로 바꿔 줘」, 「역량에 리더십 추가해 줘」, 「결과 지워 줘」처럼 말하면 펼쳐 둔 카드를 고친다.', { run: (T) => say(T, '제목을 로그인 토큰 설계로 바꿔 줘') });
+  s('D17', '알림: 바꾸기 전에 묻기를 켬', '#/chat/c_e10', '', { run: (T) => T.click('[data-perm]') });
+  s('D18', '알림: 바꾸기 전에 묻기를 끔', '#/chat/c_e10', '', { prep: (S) => S.setCardPerm('ask'), run: (T) => T.click('[data-perm]') });
+  s('D19', '메시지를 쓰는 중', '#/chat/c_e1', '글을 적으면 보내기가 주황으로 켜진다. Enter 보내기, Shift+Enter 줄바꿈. 쓰던 글은 방마다 남는다.', { focus: true, run: (T) => { T.$('[data-text]').focus(); return T.type('[data-text]', '그다음에는 자주 찾는 지역만 먼저 캐시에 담았어요.\n그랬더니 저녁 시간에도 느려지지 않았어요.'); } });
+  s('D20', '카드 목록 (모두 접힘)', '#/chat/c_e1', '오른쪽 카드를 누르면 그 자리에서 펼쳐지고, 머리를 다시 누르면 접힌다.', { run: (T) => T.click('.cc-detail-head') });
+  s('D21', 'GitHub에서 찾는 중', '#/chat/c_e1', '입력칸 위 「GitHub에서 찾기」나 「깃허브에서 찾아줘」로 시작한다. 화면을 떠나도 이어진다.', { prep: (S, App) => { App.github.analyzeRepo = (r, o) => { o.onProgress({ step: 3, text: '코드 읽는 중 (12/24)', done: 12, total: 24 }); return hang(); }; }, run: (T) => T.click('[data-do=find-here]') });
+  s('D22', 'GitHub에서 찾음: 카드로 만들 작업 고르기', '#/chat/c_e1', '찾은 작업은 모두 골라진 채로 보인다. 「자세히 보기」를 펼치면 STAR와 커밋, PR, 코드 근거가 있다.', Object.assign({ run: (T) => steps(T, () => T.click('[data-do=find-here]'), () => T.until('[data-do=gh-make]'), () => T.click('.rf-draft summary')) }, CHAT));
+  s('D23', 'GitHub에서 찾음: 하나도 고르지 않음', '#/chat/c_e1', '', { run: (T) => steps(T, () => T.click('[data-do=find-here]'), () => T.until('[data-do=gh-make]'), () => T.click('[data-do=gh-all]')) });
+  s('D24', '찾은 작업으로 카드를 만듦', '#/chat/c_e1', '고른 만큼 카드가 생기고 오른쪽 목록 위에 나타난다.', { after: top, run: (T) => steps(T, () => T.click('[data-do=find-here]'), () => T.until('[data-do=gh-make]'), () => T.click('[data-do=gh-make]')) });
+  s('D25', '알림: 만들 카드가 없어요', '#/chat/c_e1', '고른 작업이 그사이 다른 화면에서 카드로 만들어진 경우.', { run: (T, S) => steps(T, () => T.click('[data-do=find-here]'), () => T.until('[data-do=gh-make]'), () => { S.addGithubCards('p1', window.SEED.repoDrafts.p1); }, () => T.click('[data-do=gh-make]')) });
+  s('D26', '새 채팅: 프로젝트 고르기', '#/chat/new', '홈의 「AI 채팅 시작」이나 왼쪽 위 「새 채팅」에서 온다. 카드는 늘 프로젝트 안에 있어서 프로젝트부터 고른다.');
+  s('D27', '새 채팅: 안내', '#/chat/new?project=p1', '첫 말을 보내면 대화방이 만들어지고, 이름은 첫 말에서 따온다.');
+  s('D28', '새 채팅: 역량을 정하고 시작', `#/chat/new?project=p1&kw=${encodeURIComponent('리더십')}`, '경험 위키나 자소서에서 그 역량의 카드가 없을 때 「AI 채팅으로 만들기」로 온다.');
+  s('D29', '새 채팅: 카드를 펼쳐 두고 시작', '#/chat/new?card=e12', '경험 카드의 「AI 채팅으로 채우기」에서 온다. 비어 있는 칸을 먼저 묻는다.');
+  s('D30', '새 채팅: 빈칸이 없는 카드', '#/chat/new?card=e1', '네 칸이 모두 찬 카드면 묻는 말 없이 제목만 보인다.');
+  s('D31', '새 채팅: GitHub 레포가 없음', '#/chat/new?project=p2&github=1', '');
+  s('D32', '새 채팅: 레포도 카드도 없는 프로젝트', '#/chat/new', '', { as: 'new', prep: (S) => mine(S), run: (T) => T.click('[data-do=pick]') });
+  s('D33', '프로젝트가 없음', '#/chat', '', { as: 'new' });
+  s('D34', '새 채팅: 프로젝트가 없음', '#/chat/new', '', { as: 'new' });
+  s('D35', '프로젝트는 있고 대화방이 없음', '#/chat', '', { as: 'new', prep: (S) => mine(S) });
+  s('D36', '없어진 대화방', '#/chat/c_none', '지우거나 보관한 대화방의 주소로 들어온 경우.');
+  s('D37', '대화방 메뉴', '#/chat/c_e1', '대화방 머리와 왼쪽 목록의 줄마다 같은 메뉴가 있다.', { run: (T) => T.click('.chat-head [aria-haspopup]') });
+  s('D38', '프로젝트 메뉴 (레포 연결됨)', '#/chat/c_e1', '왼쪽 목록의 프로젝트 줄에 올리면 「새 채팅」과 메뉴가 나타난다.', { run: menuIn('.chat-proj-row') });
+  s('D39', '프로젝트 메뉴 (레포 없음)', '#/chat/c_kinds_nogh', '', { run: (T) => T.click('.chat-proj-row [aria-label*="슬랙봇"][aria-haspopup]') });
+  s('D40', '프로젝트 접기와 더 보기', '#/chat/c_e1', '대화방은 프로젝트마다 5개까지 먼저 보인다. 접은 상태는 기기에 남는다.', { run: (T) => steps(T, () => T.click('[data-do=fold][data-id=p2]'), () => T.click('[data-do=fold][data-id=p3]')) });
+  s('D41', '대화방 이름 바꾸기', '#/chat/c_e1', '60자까지. 비우면 저장되지 않는다.', { focus: true, run: (T) => steps(T, () => T.click('[data-do=rename][data-id=c_e1]')) });
+  s('D42', '대화방 삭제 확인', '#/chat/c_e1', '대화만 지워지고 경험 카드는 남는다.', { run: (T) => T.click('[data-do=del-chat][data-id=c_e1]') });
+  s('D43', '알림: 대화방을 삭제했어요', '#/chat/c_e1', '보던 방을 지우면 가장 최근 방이 열린다.', { run: (T) => steps(T, () => T.click('[data-do=del-chat][data-id=c_e1]'), () => T.ok()) });
+  s('D44', '알림: 보관함에 있는 카드예요', '#/chat/c_kinds', '대화 속 카드 표시를 눌렀는데 카드가 보관함에 있는 경우.', { run: (T, S) => steps(T, () => { S.archiveCard('e10'); }, () => T.click('.chat-touch')) });
+  s('D45', '알림: 지워진 카드예요', '#/chat/c_kinds', '', { run: (T) => T.click('.chat-touch[data-id=e_gone]') });
+  s('D46', '새 답변 단추', '#/chat/c_kinds', '위쪽 대화를 보는 동안 새 답이 오면 화면을 옮기지 않고 단추로 알린다.', { clip: true, run: async (T) => { const b = T.$('[data-body]'); b.scrollTop = 0; T.$('[data-do=jump]').hidden = false; } });
+  s('D47', '레포를 다 읽지 못함', '#/chat/new', '', { as: 'new', prep: (S, App) => { gh(S, App); real(mine(S, { title: '할 일 앱', category: '사이드 프로젝트' }), S); CAP.net = LIMIT; }, run: (T) => steps(T, () => T.click('[data-do=pick]'), () => T.click('[data-do=find-here]'), () => T.until('.banner-danger')) });
+
+  const fold = (T) => T.click('.cc-detail-head'); const R = '#/chat/c_e10';
+  s('D48', '말로 고치기: 카드를 펼치지 않음', R, '어느 카드인지 알 수 없으면 먼저 골라 달라고 한다.', { run: (T) => steps(T, fold, () => say(T, '결과 지워 줘')) });
+  s('D49', '말로 고치기: 칸 비우기', R, '', { run: (T) => say(T, '결과 지워 줘') });
+  s('D50', '말로 고치기: 어느 칸인지만 말함', R, '그 칸에 담을 내용을 묻는다.', { run: (T) => say(T, '결과를 고치고 싶어요') });
+  s('D51', '말로 고치기: 무엇을 고칠지 모름', R, '말하는 법을 예로 알려 준다.', { run: (T) => say(T, '조금 어색해요') });
+  s('D52', '말로 카드 지우기: 카드를 펼치지 않음', R, '', { run: (T) => steps(T, fold, () => say(T, '이 카드 지워 줘')) });
+  s('D53', '말로 카드 지우기: 거절함', R, '', { run: (T) => steps(T, () => say(T, '이 카드 지워 줘'), () => T.click('[data-do=cf-no]')) });
+  s('D54', '인사나 짧은 대답', R, '카드에 담지 않는다.', { run: (T) => say(T, '고마워요') });
+  s('D55', '정리해 달라고 함', R, '', { run: (T) => say(T, '정리해 줘') });
+  s('D56', '정리해 달라고 함: 담은 이야기가 없음', '#/chat/new', '', { as: 'new', prep: (S) => mine(S), run: (T) => steps(T, () => T.click('[data-do=pick]'), () => say(T, '정리해 줘')) });
+  s('D57', '모르겠다고 함', R, '더 쉬운 질문으로 바꿔 묻는다.', { run: (T) => say(T, '잘 모르겠어요') });
+  s('D58', '다른 이야기를 시작함', R, '펼친 카드를 접고 다음 말을 새 카드로 담는다.', { run: (T) => say(T, '다른 이야기 할게요') });
+  s('D59', '말로 GitHub에서 찾기', R, '바로 시작하지 않고 단추를 보여 준다.', { run: (T) => say(T, '깃허브에서 찾아줘') });
+  s('D60', '펼친 카드가 아닌 다른 카드에 담음', R, '말한 내용에 더 맞는 카드가 있으면 그 카드에 담고 알려 준다.', { run: (T) => say(T, '모임 검색 API가 느려서 쿼리 로그로 N+1을 찾고 fetch join과 인덱스로 응답 속도를 개선했어요.') });
+  s('D61', '카드를 펼쳐 두고 시작한 채팅', '#/chat/new?card=e12', '첫 말을 보낸 뒤. 앞에 그 카드를 이어서 채운다는 말이 붙는다.', { run: (T) => say(T, '친구 네 명이 한 달 동안 매일 썼어요.') });
+  s('D62', '바꾸기 전에 묻기: 그사이 카드가 지워짐', R, '허락했지만 반영할 카드가 없는 경우.', { prep: (S) => S.setCardPerm('ask'), run: (T, S) => steps(T, () => say(T, '로그아웃하면 토큰을 바로 지우게 해서 탈취 위험을 0건으로 줄였어요.'), () => { S.archiveCard('e10'); }, () => T.click('[data-do=cf-ok]')) });
+  s('D63', 'GitHub에서 찾지 못함', '#/chat/c_e1', '', { prep: (S, App) => { App.github.analyzeRepo = async (r) => ({ repo: Object.assign({}, r), drafts: [], source: 'sample', note: '' }); }, run: (T, S) => steps(T, () => { S.list().filter((e) => e.projectId === 'p1' && e.source === 'github').forEach((e) => S.archiveCard(e.id)); }, () => T.click('[data-do=find-here]'), () => T.wait(300)) });
+  s('D64', '일부만 카드로 만듦', '#/chat/c_e1', '남은 작업이 있으면 더 만들 수 있다.', { run: (T) => steps(T, () => T.click('[data-do=find-here]'), () => T.until('[data-do=gh-make]'), () => T.click('.rf-draft input'), () => T.click('[data-do=gh-make]')) });
+  s('D65', '남은 작업 고르기', '#/chat/c_e1', '', { run: (T) => steps(T, () => T.click('[data-do=find-here]'), () => T.until('[data-do=gh-make]'), () => T.click('.rf-draft input'), () => T.click('[data-do=gh-make]'), () => T.click('[data-do=gh-more]')) });
+
+  /* ============================================================ */
+  group('경험 위키');
+  s('E01', '프로젝트', '#/vault', '진행 중인 프로젝트가 먼저, 끝난 것은 최근에 끝난 순서. 한 쪽에 12개.\n폴더를 누르면 프로젝트로 간다.');
+  s('E02', '프로젝트: 카테고리로 거르기', `#/vault?cat=${encodeURIComponent('학업')}`, '카테고리는 13개. 칩이 넘치면 양쪽 화살표로 넘긴다.');
+  s('E03', '프로젝트: 그 카테고리에 없음', `#/vault?cat=${encodeURIComponent('인턴')}`, '');
+  s('E04', '프로젝트: 여러 쪽', '#/vault', '12개가 넘으면 아래에 쪽 번호가 생긴다.', { prep: (S) => ['사내 공모전', '봉사 동아리', '영어 스터디', '과외', '교환 학생', '학생회'].forEach((t, i) => mine(S, { title: t, category: ['공모전 및 대회', '봉사 활동', '스터디 및 교육', '아르바이트', '해외 경험', '대외활동'][i], status: 'done', period: { start: '2023-03-02', end: `2023-0${i + 4}-20` }, updatedAt: '2023-12-01' })) });
+  s('E05', '프로젝트: 폴더 메뉴 (진행 중)', '#/vault', '', { run: menuIn('.folder') });
+  s('E06', '프로젝트: 폴더 메뉴 (완료)', '#/vault', '', { run: menuIn('.folder:nth-child(4)') });
+  s('E07', '프로젝트가 없음', '#/vault', '', { as: 'new' });
+  s('E08', '경험 카드', '#/vault?view=cards', '최근에 고친 순서. 한 쪽에 8장. 제목으로 찾고 역량으로 거른다.');
+  s('E09', '경험 카드: 마지막 쪽', '#/vault?view=cards&page=3', '');
+  s('E10', '경험 카드: 역량으로 거르기', `#/vault?view=cards&kw=${encodeURIComponent('협업능력')}`, '고른 역량이 카드에서 주황으로 보인다. 홈의 「내 역량」에서도 온다.');
+  s('E11', '경험 카드: 제목으로 찾기', '#/vault?view=cards&q=API', '적는 대로 바로 걸러진다. 조건은 주소에 남아서 카드를 보고 돌아와도 그대로다.');
+  s('E12', '경험 카드: 한 프로젝트만', '#/vault?view=cards&project=p3', '칩의 X를 누르면 조건이 풀린다.');
+  s('E13', '경험 카드: 찾은 것이 없음', '#/vault?view=cards&q=%EB%A7%88%EC%BC%80%ED%8C%85', '');
+  s('E14', '경험 카드: 그 역량의 카드가 없음', `#/vault?view=cards&kw=${encodeURIComponent('창의력')}`, '「AI 채팅으로 만들기」는 그 역량을 정한 새 채팅을 연다.', { prep: (S) => S.state.experiences.forEach((e) => { e.keywords = e.keywords.filter((k) => k !== '창의력'); }) });
+  s('E15', '경험 카드가 없음', '#/vault?view=cards', '', { as: 'new', prep: (S) => mine(S) });
+  s('E16', '새 경험 카드', '#/vault?view=cards', '프로젝트와 만드는 방법을 고른다. 「AI 채팅으로」는 새 채팅, 「직접」은 제목을 적는 창으로 이어진다.', { run: (T) => T.click('[data-act=new-card]') });
+  s('E17', '알림: 프로젝트를 완료했어요', '#/vault', '종료일이 오늘로 적힌다. 되돌리기가 있는 알림은 6초 동안 보인다.', { run: (T) => T.click('[data-act=done]') });
+
+  /* ============================================================ */
+  group('새 프로젝트');
+  const open = (T) => T.click('[data-act=new]'); const manual = (T) => steps(T, open, () => T.click('[data-mode=manual]'));
+  const pickCat = (c) => (T) => steps(T, manual, () => T.type('#pf-category', c));
+  s('F01', 'GitHub에서 가져오기: 레포 고르기', '#/vault', '홈, 경험 위키, AI 채팅에서 모두 같은 창이 열린다. 이미 연결한 레포는 고를 수 없고 어디에 연결됐는지 보인다.', { run: open });
+  s('F02', '레포 고르기: 찾은 것이 없음', '#/vault', '이름, 설명, 언어, 소유자로 찾는다.', { run: (T) => steps(T, open, () => T.type('[data-rf-q]', 'kotlin')) });
+  s('F03', '레포 고르기: 보관함의 프로젝트에 연결됨', '#/vault', '보관한 프로젝트에 연결된 레포도 고를 수 없다.', { prep: (S) => S.archiveProject('p3'), run: open });
+  s('F04', '레포 고르기: 계정 연결 전', '#/vault', '「GitHub 계정 연결하기」는 GitHub 연결 화면으로 가고, 연결하면 이 창으로 돌아온다.', { prep: (S) => S.setGithub(null), run: open });
+  s('F05', '레포 고르기: 레포가 없는 계정', '#/vault', '', { prep: (S) => { const g = S.github(); g.owners.forEach((o) => { o.repos = []; }); }, run: open });
+  s('F06', '레포 고르기: 8개가 넘음', '#/vault', '8개까지 먼저 보이고 나머지는 더 보기로 펼친다.', { prep: (S) => { const o = S.github().owners[0]; ['react-todo', 'cs-notes', 'spring-practice', 'portfolio'].forEach((n, i) => o.repos.push(Object.assign({}, o.repos[0], { name: n, description: ['할 일 앱', '전공 정리', '스프링 연습', '포트폴리오'][i], url: `https://github.com/example/${n}`, pushedAt: `2025-0${i + 2}-11` }))); }, run: open });
+  s('F07', '레포로 만들기: AI가 읽는 중', '#/vault', '읽는 동안에도 적을 수 있다. 다 읽기 전에 만들면 만든 뒤에 이어서 채운다.', { prep: (S, App) => { App.github.describeRepo = hang; }, run: (T) => steps(T, open, () => T.click('.rf-repo input[value*="budget-bot"]'), () => T.ok()) });
+  s('F08', '레포로 만들기: AI가 채움', '#/vault', '프로젝트명은 레포 이름으로, 개요와 기술 스택은 레포를 읽은 결과로 채운다.', { run: (T) => steps(T, open, () => T.click('.rf-repo input[value*="lost-found"]'), () => T.ok(), () => T.until('[data-pf-ai]', '채웠어요')) });
+  s('F09', '레포로 만들기: 개요를 찾지 못함', '#/vault', '', { prep: (S, App) => { App.github.describeRepo = async () => ({ summary: '', stack: [] }); }, run: (T) => steps(T, open, () => T.click('.rf-repo input[value*="dotfiles"]'), () => T.ok(), () => T.wait(100)) });
+  s('F10', '레포로 만들기: 읽지 못함', '#/vault', '오류가 나도 직접 적어서 만들 수 있다.', { prep: (S) => { const o = S.github().owners[0]; o.repos[0] = Object.assign({}, o.repos[0], { name: 'old-project', description: '예전 프로젝트' }); CAP.net = () => CAP.res(404); }, run: (T) => steps(T, open, () => T.click('.rf-repo input[value*="old-project"]'), () => T.ok(), () => T.until('[data-pf-retry]')) });
+  s('F11', '직접 만들기', '#/vault', '필수: 카테고리, 프로젝트명, 활동 기간. 카테고리를 고르면 그에 맞는 칸이 아래에 생긴다.', { run: manual });
+  [['직장', '회사명, 직무명'], ['인턴', '회사명, 직무명'], ['아르바이트', '근무처, 담당업무'], ['공모전 및 대회', '주최 기관, 개인/팀, 팀 인원, 수상명'], ['대외활동', '주최 기관, 개인/팀, 팀 인원'], ['동아리', '동아리명'], ['학업', '학교명, 전공'], ['스터디 및 교육', '교육 기관, 개인/팀, 팀 인원'], ['사이드 프로젝트', '개인/팀, 팀 인원, 결과물 링크'], ['봉사 활동', '봉사 기관, 봉사 시간'], ['해외 경험', '국가'], ['창업 및 프리랜서', '개인/팀, 팀 인원'], ['기타', '추가 항목 없음']]
+    .forEach(([c, f], i) => s(`F${12 + i}`, `직접 만들기: ${c}`, '#/vault', `추가 항목: ${f}. 모두 선택.${/팀/.test(f) ? '\n팀을 고르면 팀 인원 칸이 나타난다.' : ''}`, { run: (T) => steps(T, pickCat(c), async () => { if (/팀 인원/.test(f)) await T.click('[data-team=team]'); }) }));
+  s('F25', '직접 만들기: 진행 중', '#/vault', '「진행 중」을 고르면 종료일이 잠긴다. 풀면 적어 둔 날짜가 돌아온다.', { run: (T) => steps(T, pickCat('동아리'), () => T.type('#pf-title', '사진 동아리'), () => T.type('#pf-start', '2026-03-02'), () => T.click('#pf-ongoing')) });
+  s('F26', '직접 만들기: 빠뜨린 칸이 있음', '#/vault', '', { run: (T) => steps(T, manual, () => T.ok()) });
+  s('F27', '직접 만들기: 값이 잘못됨', '#/vault', '종료일이 시작일보다 빠름, 팀 인원이 2명보다 적음, 링크 주소가 아님.', { run: (T) => steps(T, pickCat('사이드 프로젝트'), () => T.type('#pf-title', '할 일 앱'), () => T.type('#pf-start', '2026-06-01'), () => T.type('#pf-end', '2026-03-01'), () => T.click('[data-team=team]'), () => T.type('#pf-teamSize', '1'), () => T.type('#pf-link', '링크'), () => T.ok()) });
+  s('F28', '직접 만들기: 봉사 시간이 잘못됨', '#/vault', '', { run: (T) => steps(T, pickCat('봉사 활동'), () => T.type('#pf-title', '도서관 봉사'), () => T.type('#pf-start', '2026-06-01'), () => T.type('#pf-hours', '0'), () => T.ok()) });
+  s('F29', '알림: 프로젝트를 만들었어요', '#/vault', '만든 프로젝트 화면으로 간다.', { run: (T) => steps(T, pickCat('동아리'), () => T.type('#pf-title', '사진 동아리'), () => T.type('#pf-start', '2026-03-02'), () => T.click('#pf-ongoing'), () => T.ok(), () => T.wait(150)) });
+
+  /* ============================================================ */
+  group('프로젝트');
+  s('G01', '프로젝트 (진행 중, 레포 연결됨)', '#/vault/p/p1', '위에서부터 프로젝트 정보, GitHub, 오늘의 질문, 경험 카드.');
+  s('G02', '프로젝트 (완료)', '#/vault/p/p3', '완료하면 「다시 진행하기」가 보이고, 오늘의 질문은 지난 일을 떠올리는 질문으로 바뀐다.');
+  s('G03', '프로젝트 (레포 없음)', '#/vault/p/p2', '');
+  s('G04', '프로젝트 (막 만듦)', '#/home', '카드도 레포도 없는 모습.', { as: 'new', prep: (S) => mine(S), run: toP() });
+  s('G05', '프로젝트 (레포는 있고 카드가 없음)', '#/home', '이때만 주황 단추가 「GitHub로 경험 카드 만들기」로 바뀐다. 한 화면에 주황 단추는 하나다.', { as: 'new', prep: (S, App) => { gh(S, App); real(mine(S, { title: '할 일 앱', category: '사이드 프로젝트' }), S); }, run: toP() });
+  s('G06', '프로젝트 메뉴', '#/vault/p/p1', '', { run: menuIn('.page-head') });
+  s('G07', '레포 메뉴', '#/vault/p/p1', '', { run: menuIn('.pj-repo') });
+  s('G08', '오늘의 질문: 답을 쓰는 중', '#/vault/p/p1?daily=1', '날마다 질문이 하나씩 바뀐다. AI가 답하지 않고 카드도 바뀌지 않는다. Enter로 남긴다.', { focus: true, run: (T) => T.type('[data-dq-text]', '검색 결과를 지역별로 캐시에 담아 봤어요.') });
+  s('G09', '오늘의 질문: 답함', '#/vault/p/p1', '하루에 답 하나. 오늘 안에는 고칠 수 있다.', { run: (T) => steps(T, () => T.type('[data-dq-text]', '검색 결과를 지역별로 캐시에 담아 봤어요.'), () => T.$('[data-dq-form]').requestSubmit(), () => T.wait()) });
+  s('G10', '오늘의 질문: 답을 수정하는 중', '#/vault/p/p1', '저장하지 않고 떠나면 원래 답 그대로다. Esc로 취소한다.', { focus: true, run: (T) => steps(T, () => T.type('[data-dq-text]', '검색 결과를 지역별로 캐시에 담아 봤어요.'), () => T.$('[data-dq-form]').requestSubmit(), () => T.wait(), () => T.click('[data-dq=edit]')) });
+  s('G11', '오늘의 질문: 지난 질문 펼침', '#/vault/p/p1', '답한 날만 최근 순서로 보인다.', { run: (T) => T.click('.dq-past summary') });
+  s('G12', '프로젝트 수정', '#/vault/p/p1', '새 프로젝트와 같은 칸. 레포가 있으면 기술 스택 칸도 보인다.', { run: (T) => T.click('.page-head [data-act=edit]') });
+  s('G13', '알림: 저장했어요', '#/vault/p/p1', '', { run: (T) => steps(T, () => T.click('.page-head [data-act=edit]'), () => T.ok()) });
+  s('G14', '경험 카드 직접 만들기', '#/vault/p/p1', '제목만 적으면 빈 카드가 생기고 카드 화면에서 나머지를 쓴다.', { run: (T) => T.click('[data-act=manual]') });
+  s('G15', '경험 카드 직접 만들기: 제목이 빔', '#/vault/p/p1', '', { run: (T) => steps(T, () => T.click('[data-act=manual]'), () => T.ok()) });
+  s('G16', '이 프로젝트에 GitHub 연결', '#/vault/p/p2', '연결하면 비어 있는 개요와 기술 스택을 AI가 채운다.', { run: (T) => T.click('[data-act=connect]') });
+  s('G17', '레포 추가: 이미 연결한 레포', '#/vault/p/p1', '이 프로젝트에 연결된 것과 다른 프로젝트에 연결된 것을 나눠 알려 준다.', { run: (T) => T.click('[data-act=connect]') });
+  s('G18', 'GitHub 계정을 먼저 연결해 주세요', '#/vault/p/p2', '계정이 없는데 레포를 연결하려 할 때. 연결하고 나면 하던 일로 돌아온다.', { prep: (S) => S.setGithub(null), run: (T) => T.click('[data-act=connect]') });
+  s('G19', '알림: 레포를 연결했어요', '#/vault/p/p2', '', { run: (T) => steps(T, () => T.click('[data-act=connect]'), () => T.click('.rf-repo input[value*="budget-bot"]'), () => T.ok()) });
+  s('G20', '알림: 연결을 해제했어요', '#/vault/p/p1', '경험 카드는 그대로 남는다.', { run: (T) => T.click('[data-act=unlink]') });
+  s('G21', '알림: 되돌렸어요', '#/vault/p/p1', '되돌리기가 있는 모든 알림이 이 알림으로 이어진다.', { run: (T) => steps(T, () => T.click('[data-act=unlink]'), () => T.click('.toast button')) });
+  s('G22', '알림: 다시 진행해요', '#/vault/p/p3', '종료일이 지워진다.', { run: (T) => T.click('[data-act=reopen]') });
+  s('G23', '보관함으로 옮기기 확인', '#/vault/p/p1', '이력서나 지원 기업에 쓰인 카드가 있을 때만 묻는다.', { run: (T) => T.click('.page-head [data-act=archive]') });
+  s('G24', '알림: 보관함으로 옮겼어요', '#/vault/p/p8', '끊길 연결이 없으면 묻지 않고 옮긴다.', { run: (T) => T.click('.page-head [data-act=archive]') });
+  s('G25', '프로젝트 삭제 확인', '#/vault/p/p6', '함께 지워질 경험 카드, 보관한 카드, 대화방 수를 알려 준다.', { run: (T) => T.click('.page-head [data-act=remove]') });
+  s('G26', '알림: 프로젝트를 삭제했어요', '#/vault/p/p6', '', { run: (T) => steps(T, () => T.click('.page-head [data-act=remove]'), () => T.ok(), () => T.wait(150)) });
+  s('G27', '보관함에 있는 프로젝트', '#/vault/p/pa1', '보관한 프로젝트의 주소로 들어온 경우.');
+  s('G28', '알림: 프로젝트를 꺼냈어요', '#/vault/p/pa1', '', { run: (T) => T.click('[data-out]') });
+  s('G29', '없는 프로젝트', '#/vault/p/none', '');
+
+  s('G30', '프로젝트 삭제 확인 (카드가 없음)', '#/home', '', { as: 'new', prep: (S) => mine(S), run: (T, S) => steps(T, () => toP()(T, S), () => T.click('.page-head [data-act=remove]')) });
+
+  /* ============================================================ */
+  group('GitHub로 카드 만들기');
+  const prog = (step, text) => (S, App) => { App.github.analyzeRepo = (r, o) => { o.onProgress({ step, text }); return hang(); }; };
+  s('H01', '분석 중: 시작', '#/vault/p/p1/github', '들어오면 바로 분석을 시작한다. 다섯 단계를 차례로 보여 준다.', { prep: prog(0, '레포 정보 불러오는 중') });
+  s('H02', '분석 중: 코드 읽기', '#/vault/p/p1/github', '화면을 떠났다 돌아와도 이어진다.', { prep: prog(3, '코드 읽는 중 (12/24)') });
+  s('H03', '찾은 경험 고르기', '#/vault/p/p1/github', '모두 골라진 채로 시작한다. 이미 카드로 만든 작업은 아래에 따로 모인다.', { run: (T) => T.until('[data-act=save]') });
+  s('H04', '찾은 경험 고르기: 자세히 보기', '#/vault/p/p1/github', 'STAR 초안과 근거(커밋, PR, 코드)를 펼친 모습. 이미 만든 경험도 펼쳤다.', { run: (T) => steps(T, () => T.until('[data-act=save]'), () => T.click('.rf-draft summary'), () => T.click('.pg-made summary')) });
+  s('H05', '찾은 경험 고르기: 하나도 고르지 않음', '#/vault/p/p1/github', '', { run: (T) => steps(T, () => T.until('[data-act=save]'), () => T.click('[data-pg-all]')) });
+  s('H06', '알림: 경험 카드를 만들었어요', '#/vault/p/p1/github', '프로젝트 화면으로 돌아간다.', { run: (T) => steps(T, () => T.until('[data-act=save]'), () => T.click('[data-act=save]'), () => T.wait(150)) });
+  s('H07', '새로 만들 경험이 없음', '#/vault/p/p1/github', '', { prep: (S) => S.addGithubCards('p1', window.SEED.repoDrafts.p1), run: (T) => T.until('.empty') });
+  s('H08', '경험을 찾지 못함', '#/vault/p/p1/github', '', { prep: (S, App) => { const p = S.getProject('p1'); App.github.analyzeRepo = async () => ({ repo: Object.assign({}, p.repos[0]), drafts: [], source: 'sample', note: '' }); }, run: (T) => T.until('.empty') });
+  s('H09', '알려 줄 것이 있음', '#/vault/p/p1/github', '내 계정의 커밋이 없어 레포 전체로 정리했거나, 보관함에 있는 카드로 만든 작업을 뺀 경우.', { prep: (S, App) => { const p = S.getProject('p1'); const made = S.list().find((e) => e.projectId === 'p1' && e.source === 'github'); S.archiveCard(made.id); App.github.analyzeRepo = async () => ({ repo: Object.assign({}, p.repos[0]), drafts: JSON.parse(JSON.stringify(window.SEED.repoDrafts.p1)), source: 'github', note: 'example 계정의 커밋·PR을 찾지 못해 레포 전체 기록으로 정리했어요.' }); }, run: (T) => T.until('.pg-banners') });
+  const bad = (net) => ({ as: 'new', prep: (S, App) => { gh(S, App); real(mine(S, { title: '할 일 앱', category: '사이드 프로젝트' }), S); CAP.net = net; }, run: (T, S) => steps(T, () => toP('/github')(T, S), () => T.until('.banner-danger')) });
+  s('H10', '오류: 호출 한도', '#/home', '다시 할 수 있는 시각을 알려 준다.', bad(LIMIT));
+  s('H11', '오류: 레포를 찾을 수 없음', '#/home', '지워졌거나 비공개인 레포.', bad(() => CAP.res(404)));
+  s('H12', '오류: 네트워크', '#/home', '', bad(null));
+  s('H13', '오류: 빈 레포', '#/home', '', bad(() => CAP.res(409)));
+  s('H14', '오류: GitHub가 답하지 않음', '#/home', '', bad(() => CAP.res(500)));
+  s('H15', '연결한 레포가 없음', '#/vault/p/p2/github', '');
+  s('H16', 'GitHub 계정이 연결되어 있지 않음', '#/vault/p/p1/github', '레포는 연결했지만 계정 연결을 해제한 경우.', { prep: (S) => S.setGithub(null) });
+  s('H17', '없는 프로젝트', '#/vault/p/none/github', '');
+
+  s('H18', '오류: 알 수 없는 오류', '#/vault/p/p1/github', '', { prep: (S, App) => { App.repoFlow.analyze = () => Promise.reject(new Error('x')); }, run: (T) => T.until('.banner-danger') });
+
+  /* ============================================================ */
+  group('경험 카드');
+  s('I01', '경험 카드', '#/card/e1', '제목과 역량, 이력서 한 줄, STAR, 회고, 쓰인 곳, 근거. 모두 여기서 직접 고칠 수 있다.');
+  s('I02', '근거 펼침', '#/card/g1', 'GitHub에서 만든 카드에는 커밋, PR, 코드 근거가 있다. 예시 레포는 링크가 없다.', { run: (T) => T.click('.cd-ev summary') });
+  s('I03', '막 만든 빈 카드', '#/vault/p/p1', '직접 만든 카드. 칸마다 무엇을 적을지 안내가 보인다.', { run: (T) => steps(T, () => T.click('[data-act=manual]'), () => T.type('#mc-title', '회의록 정리 방식 바꾸기'), () => T.ok(), () => T.wait(200)) });
+  s('I04', '일부가 빈 카드', '#/card/e12', '');
+  s('I05', '글을 고치는 중', '#/card/e1', '고치면 그 칸에 「취소」와 「저장」이 켜진다. 저장하지 않고 떠나도 쓴 글은 남는다.', { focus: true, run: (T) => { const t = T.$('#cd-result'); t.focus(); return T.type('#cd-result', `${t.value} 저녁 시간에도 0.5초를 넘지 않음.`); } });
+  s('I06', '저장한 뒤', '#/card/e1', '', { run: (T) => steps(T, () => T.type('#cd-retro', '다음에는 처음부터 쿼리 로그를 켜 두고 시작해야겠다.'), () => T.$('#cd-retro').dispatchEvent(new CustomEvent('wr-save', { bubbles: true }))) });
+  s('I07', '이력서 한 줄을 고친 카드', '#/card/e1', '직접 고치면 「AI 문장으로 되돌리기」가 생긴다. 마스터 이력서의 같은 문장도 함께 바뀐다.', { prep: (S) => S.setResumeLine('e1', '쿼리 로그로 N+1을 찾아 모임 검색 응답을 1.8초에서 0.3초로 단축') });
+  s('I08', '알림: AI 문장으로 되돌렸어요', '#/card/e1', '', { prep: (S) => S.setResumeLine('e1', '쿼리 로그로 N+1을 찾아 모임 검색 응답을 1.8초에서 0.3초로 단축'), run: (T) => T.click('[data-act=reset]') });
+  s('I09', '카드 메뉴', '#/card/e1', '', { run: menuIn('.cd-acts') });
+  s('I10', '제목 바꾸기', '#/card/e1', '60자까지.', { run: (T) => T.click('[data-act=title]') });
+  s('I11', '제목 바꾸기: 비움', '#/card/e1', '', { run: (T) => steps(T, () => T.click('[data-act=title]'), () => T.type('#cd-title', ''), () => T.ok()) });
+  s('I12', '알림: 제목을 바꿨어요', '#/card/e1', '', { run: (T) => steps(T, () => T.click('[data-act=title]'), () => T.type('#cd-title', '모임 검색 API 빠르게 만들기'), () => T.ok()) });
+  s('I13', '역량 고르기', '#/card/e1', '정해 둔 12개에서 고른다. 올리면 설명이 보인다.', { run: (T) => T.click('[data-act=keywords]') });
+  s('I14', '알림: 역량을 저장했어요', '#/card/e1', '', { run: (T) => steps(T, () => T.click('[data-act=keywords]'), () => T.click('[data-kw-pick]', '학습능력'), () => T.ok()) });
+  s('I15', '역량이 없는 카드', '#/card/e1', '', { prep: (S) => { S.get('e1').keywords = []; } });
+  s('I16', '보관함으로 옮기기 확인', '#/card/e1', '이력서나 지원 기업에 쓰인 카드일 때만 묻는다.', { run: (T) => T.click('.cd-acts [data-act=archive]') });
+  s('I17', '알림: 카드를 보관함으로 옮겼어요', '#/card/e1', '', { run: (T) => steps(T, () => T.click('.cd-acts [data-act=archive]'), () => T.ok(), () => T.wait(150)) });
+  s('I18', '카드 삭제 확인 (쓰인 곳이 있음)', '#/card/e1', '', { run: (T) => T.click('.cd-acts [data-act=remove]') });
+  s('I19', '카드 삭제 확인 (쓰인 곳이 없음)', '#/card/e17', '', { run: (T) => T.click('.cd-acts [data-act=remove]') });
+  s('I20', '알림: 카드를 삭제했어요', '#/card/e17', '', { run: (T) => steps(T, () => T.click('.cd-acts [data-act=remove]'), () => T.ok(), () => T.wait(150)) });
+  s('I21', '보관함에 있는 카드', '#/card/es1', '');
+  s('I22', '보관한 프로젝트 안의 카드', '#/card/ea1', '');
+  s('I23', '지워진 카드', '#/card/none', '');
+
+  /* ============================================================ */
+  group('경험 타임라인');
+  s('J01', '경험 타임라인', '#/timeline', '가로줄이 시간. 시작한 자리에서 프로젝트 가지가 뻗고 경험 카드가 달린다. 주황은 프로젝트를 하던 때.\n처음 들어오면 왼쪽부터 자라 나온다. 「다시 보기」로 다시 재생한다.', { grow: '[data-stage]' });
+  s('J02', '역량으로 거르기', '#/timeline', '그 역량의 카드만 검은 알약으로 도드라지고 나머지는 옅어진다.', { grow: '[data-stage]', run: (T) => T.type('[data-kw]', '문제 해결력') });
+  s('J03', '모두 접음', '#/timeline', '프로젝트마다 접을 수 있고, 접은 상태는 남는다.', { grow: '[data-stage]', run: (T) => T.click('[data-fold-all]') });
+  s('J04', '접고 역량으로 거르기', '#/timeline', '접힌 프로젝트에는 그 역량의 카드 수가 함께 적힌다.', { grow: '[data-stage]', run: (T) => steps(T, () => T.click('[data-fold-all]'), () => T.type('[data-kw]', '문제 해결력')) });
+  s('J05', '카드에 올렸을 때', '#/timeline', '카드 제목, 역량, 프로젝트와 기간이 보인다. 누르면 카드로 간다.', { clip: true, prep: (S, App) => { if (!App.ui.projectPeriod) App.ui.projectPeriod = (p) => App.ui.period(p.period); }, after: (T) => T.hover('[data-tl=e1] .tl-dot') });
+  s('J06', '경험 카드가 없음', '#/timeline', '', { as: 'new' });
+
+  /* ============================================================ */
+  group('마스터 이력서');
+  const sec = (k) => (T) => T.click(`[data-act=sec][data-sec=${k}]`); const entry = (id) => (T) => T.click(`[data-act=entry][data-id=${id}]`);
+  s('K01', '마스터 이력서', '#/resume', '왼쪽에서 고치면 오른쪽 종이가 바로 바뀐다. 프로젝트, 경력, 활동은 경험 위키에서 가져오고 문장은 경험 카드의 「이력서 한 줄」을 그대로 쓴다.');
+  s('K02', '기본 정보와 기술', '#/resume', '기술은 누르면 이력서에 넣고 뺀다. 쉼표로 여러 개를 한꺼번에 더할 수 있다.', { run: (T) => steps(T, sec('project'), sec('profile'), sec('skills')) });
+  s('K03', '프로젝트 항목 펼침', '#/resume', '체크한 카드만 이력서에 들어간다. 아직 담지 않은 카드도 목록에 보인다.', { run: entry('re1') });
+  s('K04', '이력서 한 줄 고치는 중', '#/resume', '여기서 고치면 경험 카드의 이력서 한 줄도 함께 바뀐다. Enter 저장, Esc 취소.', { focus: true, run: (T) => steps(T, entry('re1'), () => T.click('.rs-line-text')) });
+  s('K05', '이름과 기간 고치기', '#/resume', '이력서에 보이는 이름만 바뀐다. 경험 위키의 프로젝트 이름은 그대로다.', { run: (T) => steps(T, entry('re1'), () => T.click('[data-act=form]')) });
+  s('K06', '기간이 거꾸로 됨', '#/resume', '', { run: (T) => steps(T, entry('re2'), () => T.click('[data-act=form]'), () => T.type('[data-ef=end][data-id=re2]', '2025-01')) });
+  s('K07', '항목 메뉴', '#/resume', '', { run: menuIn('[data-entry=re2] .rs-entry-head') });
+  s('K08', '카드 줄 메뉴', '#/resume', '', { run: (T) => steps(T, entry('re1'), () => T.click('.rs-lines .rs-line:nth-child(2) [aria-haspopup]')) });
+  s('K09', '경력, 활동, 학력, 수상', '#/resume', '학력·교육과 수상·자격만 직접 쓴다.', { run: (T) => steps(T, sec('project'), sec('career'), sec('activity'), sec('education'), sec('award')) });
+  s('K10', '학력 항목 쓰기', '#/resume', '아무것도 적지 않고 떠나면 새 항목은 남지 않는다.', { run: (T) => steps(T, sec('project'), sec('education'), () => T.click('[data-act=entry-add][data-sec=education]')) });
+  s('K11', '수상 항목 쓰기', '#/resume', '', { run: (T) => steps(T, sec('project'), sec('award'), () => T.click('[data-act=entry-add][data-sec=award]')) });
+  s('K12', '경험 카드가 없는 프로젝트', '#/resume', '', { prep: (S) => { const p = mine(S, { title: '졸업 작품', category: '학업' }); S.addResumeEntry({ section: 'project', title: p.title, projectId: p.id, period: { start: '2026-11', end: '' }, order: -1 }); }, run: (T) => T.click('.rs-entry .rs-entry-t', '졸업 작품') });
+  s('K13', '경험 위키에서 가져오기', '#/resume', '이미 이력서에 있는 프로젝트는 보이지 않는다. 여러 개를 고를 수 있다.', { run: (T) => T.click('[data-act=import]') });
+  s('K14', '경험 위키에서 가져오기: 고름', '#/resume', '', { run: (T) => steps(T, () => T.click('[data-act=import]'), () => T.click('#modal-root .choice input')) });
+  s('K15', '가져오기: 모두 이력서에 있음', '#/resume', '', { prep: (S) => S.projects().forEach((p) => { if (!S.resume().entries.some((e) => e.projectId === p.id)) S.addResumeEntry({ section: 'project', title: p.title, projectId: p.id, period: { start: '2025-01', end: '2025-02' } }); }), run: (T) => T.click('[data-act=import]') });
+  s('K16', '가져오기: 프로젝트가 없음', '#/resume', '', { as: 'new', run: (T) => T.click('[data-act=import]') });
+  s('K17', '버전 메뉴', '#/resume', '', { run: (T) => T.click('.topbar-actions [aria-haspopup]') });
+  s('K18', '버전 저장', '#/resume', '지금 이력서를 이름 붙여 남긴다. 비우면 「버전 N」.', { run: (T) => T.click('[data-top=save]') });
+  s('K19', '알림: 버전을 저장했어요', '#/resume', '', { run: (T) => steps(T, () => T.click('[data-top=save]'), () => T.type('#rs-vn', '모아페이 지원용'), () => T.ok()) });
+  s('K20', '지난 버전', '#/resume', '', { prep: (S) => { if (!S.resume().versions.length) S.saveResumeVersion('모아페이 지원용'); }, run: (T) => T.click('[data-top=versions]') });
+  s('K21', '지난 버전이 없음', '#/resume', '', { prep: (S) => { S.resume().versions = []; }, run: (T) => T.click('[data-top=versions]') });
+  const changed = (S) => { if (!S.resume().versions.length) S.saveResumeVersion('모아페이 지원용'); S.setResumeLine('e1', '쿼리 로그로 N+1을 찾아 모임 검색 응답을 1.8초에서 0.3초로 단축'); S.updateResumeProfile({ headline: '원인부터 찾는 백엔드 개발자' }); };
+  s('K22', '버전 비교', '#/resume', '지워진 글은 취소선, 더한 글은 강조.', { prep: changed, run: (T) => steps(T, () => T.click('[data-top=versions]'), () => T.click('[data-v=compare]')) });
+  s('K23', '버전 비교: 똑같음', '#/resume', '', { run: (T) => steps(T, () => T.click('[data-top=save]'), () => T.type('#rs-vn', '방금 저장'), () => T.ok(), () => T.click('[data-top=versions]'), () => T.click('[data-v=compare]')) });
+  s('K24', '알림: 버전으로 복원했어요', '#/resume', '복원하기 전 이력서는 버전으로 남는다. 경험 카드의 이력서 한 줄도 그때 문장으로 돌아간다.', { prep: changed, run: (T) => steps(T, () => T.click('[data-top=versions]'), () => T.click('[data-v=restore]')) });
+  s('K25', '알림: 버전을 지웠어요', '#/resume', '', { prep: (S) => S.saveResumeVersion('모아페이 지원용'), run: (T) => steps(T, () => T.click('[data-top=versions]'), () => T.click('[data-v=del]')) });
+  s('K26', '알림: 이력서를 복사했어요', '#/resume', '', { run: (T) => T.click('[data-top=copy]') });
+  s('K27', '알림: 복사하지 못했어요', '#/resume', '', { run: (T) => { CAP.noCopy = true; return T.click('[data-top=copy]'); } });
+  s('K28', '알림: 이력서에서 뺐어요', '#/resume', '', { run: (T) => T.click('[data-act=entry-del][data-id=re2]') });
+  s('K29', '알림: 한 줄을 지웠어요', '#/resume', '', { run: (T) => steps(T, sec('project'), sec('education'), entry('re6'), () => T.click('[data-act=line-del][data-e=re6]')) });
+  s('K30', '알림: 기술을 지웠어요', '#/resume', '', { run: (T) => steps(T, sec('project'), sec('skills'), () => T.click('[data-act=skill-del]')) });
+  s('K31', '보관하거나 지운 프로젝트의 항목', '#/resume', '다른 탭에서 프로젝트를 지운 경우처럼 연결이 끊긴 항목. 이력서에는 나오지 않는다.', { prep: (S) => { S.resume().entries.forEach((e) => { if (e.id === 're2') e.projectId = 'pa1'; if (e.id === 're3') e.projectId = 'gone'; }); } });
+  s('K32', '빈 이력서', '#/resume', '채우지 않은 자리는 종이에 옅은 글로 보인다.', { as: 'new' });
+
+  s('K33', '이력서 한 줄이 없는 카드', '#/resume', '문장을 쓰기 전에는 체크할 수 없다.', { prep: (S) => { S.get('e1').resumeLine = ''; }, run: entry('re1') });
+  s('K34', '지난 버전: 복원한 뒤', '#/resume', '복원하기 전 이력서가 목록에 남아 있다.', { prep: changed, run: (T) => steps(T, () => T.click('[data-top=versions]'), () => T.click('[data-v=restore]'), () => { document.getElementById('toast-root').innerHTML = ''; }, () => T.click('[data-top=versions]')) });
+
+  /* ============================================================ */
+  group('지원 기업');
+  s('L01', '지원 기업 보드', '#/apply', '상태 네 칸. 카드를 끌어 옮기거나 메뉴에서 상태를 바꾼다. 마감 3일 안이면 강조된다.');
+  s('L02', '보드: 네 칸이 모두 참', '#/apply', '마감이 지난 기업은 「마감 지남」, 오늘이면 「오늘 마감」.', { prep: (S) => { [['누리마켓', '백엔드 개발자', 'preparing', '2026-11-28'], ['하루식품', '전산직', 'preparing', '2026-11-20'], ['오름소프트', '서버 개발자', 'passed', '2026-10-30'], ['별빛게임즈', '게임 서버 개발자', 'failed', '2026-10-12']].forEach(([company, job, status, deadline]) => S.createApp({ company, job, status, deadline })); } });
+  s('L03', '카드 메뉴', '#/apply', '', { run: menuIn('.ap-card') });
+  s('L04', '카드를 끌어 옮기는 중', '#/apply', '끌고 있는 카드는 떠 있고, 놓일 자리가 옅게 보인다. Esc로 취소한다. 터치와 키보드는 메뉴를 쓴다.', { clip: true, after: async (T) => { const c = T.$('.ap-card'); const r = c.getBoundingClientRect(); const to = document.querySelectorAll('.ap-col')[2].getBoundingClientRect(); const ev = (n, x, y, t) => t.dispatchEvent(new PointerEvent(n, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerType: 'mouse' })); ev('pointerdown', r.left + 60, r.top + 120, c); ev('pointermove', r.left + 80, r.top + 130, window); ev('pointermove', to.left + 90, to.top + 190, window); await T.wait(80); } });
+  s('L05', '지원 기업이 없음', '#/apply', '', { as: 'new' });
+  s('L06', '지원 기업 추가', '#/apply', '', { run: (T) => T.click('[data-act=add]') });
+  s('L07', '지원 기업 추가: 빠뜨린 칸이 있음', '#/apply', '', { run: (T) => steps(T, () => T.click('[data-act=add]'), () => T.type('#ap-f-url', '주소 아님'), () => T.ok()) });
+  s('L08', '알림: 지원 기업을 추가했어요', '#/apply', '추가하면 그 기업의 공고 탭이 열린다.', { run: (T) => steps(T, () => T.click('[data-act=add]'), () => T.type('#ap-f-company', '누리마켓'), () => T.type('#ap-f-job', '백엔드 개발자'), () => T.ok(), () => T.wait(150)) });
+  s('L09', '알림: 상태를 바꿨어요', '#/apply', '', { run: (T) => T.click('.ap-card [data-move=applied]') });
+  s('L10', '알림: 합격을 축하해요', '#/apply', '', { run: (T) => T.click('.ap-card [data-move=passed]') });
+  s('L11', '지원 기업 삭제 확인', '#/apply', '', { run: (T) => T.click('.ap-card [data-act=remove]') });
+  s('L12', '알림: 지원 기업을 삭제했어요', '#/apply', '', { run: (T) => steps(T, () => T.click('.ap-card [data-act=remove]'), () => T.ok(), () => T.wait(100)) });
+  s('L13', '공고 탭', '#/apply/a1', '채용공고 링크, 공고 내용, 할 일, 메모. 사이드바에는 결과가 나지 않은 기업이 하나씩 보인다.');
+  s('L14', '공고 탭: 링크가 없음', '#/apply/a3', '');
+  s('L15', '공고 탭: 링크 주소가 틀림', '#/apply/a3', '', { run: (T) => steps(T, () => T.type('[name=url]', '채용 공고'), () => T.click('[data-ap-urlform] .btn')) });
+  s('L16', '알림: 링크를 저장했어요', '#/apply/a3', '', { run: (T) => steps(T, () => T.type('[name=url]', 'example.com/fitplan'), () => T.click('[data-ap-urlform] .btn')) });
+  s('L17', '링크 고치기', '#/apply/a1', '', { run: (T) => T.click('[data-act=url-add]') });
+  s('L18', '알림: 링크를 지웠어요', '#/apply/a1', '빈칸으로 저장하면 링크가 지워진다.', { run: (T) => steps(T, () => T.click('[data-act=url-add]'), () => T.type('[name=url]', ''), () => T.click('[data-ap-urlform] .btn')) });
+  s('L19', '공고 내용 고치기', '#/apply/a1', '글머리표가 있는 줄은 목록으로 보인다.', { run: (T) => T.click('[data-ov=jd-edit]') });
+  s('L20', '알림: 공고 내용을 저장했어요', '#/apply/a1', '', { run: (T) => steps(T, () => T.click('[data-ov=jd-edit]'), () => T.click('[data-ov=jd-save]')) });
+  s('L21', '공고 내용이 없음', '#/apply/a1', '', { prep: (S) => { S.getApp('a1').jdText = ''; } });
+  s('L22', '정보 수정', '#/apply/a1', '', { run: (T) => T.click('[data-act=edit]') });
+  s('L23', '기업 메뉴', '#/apply/a1', '', { run: menuIn('.ap-head') });
+  s('L24', '없는 지원 기업', '#/apply/none', '');
+
+  /* ============================================================ */
+  group('자소서');
+  const q = (id) => (T) => T.click(`[data-ae-sel=${id}]`); const E = '#/apply/a1/essay';
+  const write = (T) => steps(T, q('aq2'), () => T.click('[data-ae=write]'), () => T.until('#ae-text'));
+  s('M01', '문항과 카드 고르기', E, '왼쪽에서 문항을 고른다. 문항의 역량과 맞는 카드가 먼저 보이고 맞는 역량은 주황이다. 카드는 3장까지.', { run: q('aq2') });
+  s('M02', '역량을 묻지 않는 문항', E, '지원 동기처럼 정해진 역량이 없으면 모든 카드에서 찾는다.');
+  s('M03', '카드를 고르기 전', E, '하나 이상 골라야 「AI로 자소서 생성」이 켜진다.', { run: q('aq3') });
+  s('M04', '다른 카드 보기', E, '맞는 역량이 없는 카드도 프로젝트끼리 모아 볼 수 있다.', { run: (T) => steps(T, q('aq2'), () => T.click('[data-ae=others]')) });
+  s('M05', '다른 카드 보기: 찾은 것이 없음', E, '', { run: (T) => T.type('[data-ae-find]', '마케팅') });
+  s('M06', '맞는 카드가 없는 역량', E, '', { prep: (S) => { S.state.experiences.forEach((e) => { e.keywords = e.keywords.filter((k) => k !== '창의력'); }); S.addAppItem('a1', 'essays', { id: 'aqx', text: '새로운 방식으로 문제를 푼 경험을 작성해 주세요.', limit: 600, keywords: ['창의력'], expIds: [], answer: '', note: '' }); }, run: async (T, S) => { const l = S.getApp('a1').essays; await q(l[l.length - 1].id)(T); } });
+  s('M07', '경험 카드가 하나도 없음', '#/home', '', { as: 'new', prep: (S) => S.createApp({ id: 'n1', company: '누리마켓', job: '백엔드 개발자', deadline: '2026-12-10', essays: [{ id: 'nq1', text: '문제를 해결한 경험을 작성해 주세요.', limit: 700, keywords: ['문제 해결력'], expIds: [], answer: '', note: '' }] }), run: (T) => T.go('#/apply/n1/essay') });
+  s('M08', '알림: 카드는 3장까지', E, '', { prep: (S) => S.updateAppItem('a1', 'essays', 'aq2', { expIds: ['e1', 'e10', 'e11'] }), run: (T) => steps(T, q('aq2'), () => T.click('[data-ae-card]:not(:checked)')) });
+  s('M09', 'AI가 쓰는 중', E, '고른 카드와 초안 자리만 남기고 목록을 접는다. 다른 문항으로 옮겨도 이어진다.', { prep: (S, App) => { App.ai.think = hang; }, run: (T) => steps(T, q('aq2'), () => T.click('[data-ae=write]')) });
+  s('M10', 'AI가 쓴 초안', E, '카드에 적힌 사실만 쓴다. 모르는 것은 [ ]로 남기고 몇 군데인지 알려 준다.', { run: write });
+  s('M11', '지원 동기 초안', E, '', { run: (T) => steps(T, () => T.click('[data-ae-card]'), () => T.click('[data-ae=write]'), () => T.until('#ae-text')) });
+  s('M12', '다 채운 글', E, '[ ]가 남지 않고 글자 수를 넘지 않으면 「작성됨」이 된다.', { prep: (S) => S.updateAppItem('a1', 'essays', 'aq2', { answer: '부트캠프 최종 프로젝트에서 모임 검색이 느리다는 말을 들었습니다. 쿼리 로그를 켜 보니 모임 하나마다 쿼리가 따로 나가고 있었습니다.\n\nfetch join으로 한 번에 가져오게 바꾸고 자주 찾는 조건에 인덱스를 걸었습니다. 평균 응답 시간이 1.8초에서 0.3초로 줄었습니다.' }), run: q('aq2') });
+  s('M13', '글자 수를 넘음', E, '', { run: (T) => steps(T, write, () => T.type('#ae-text', '쿼리 로그를 켜고 원인부터 확인했습니다. '.repeat(48))) });
+  s('M14', '직접 쓰기', E, '카드 없이 바로 쓸 수 있다.', { run: (T) => steps(T, q('aq3'), () => T.click('[data-ae=manual]')) });
+  s('M15', '카드를 바꾼 뒤', E, '글을 쓴 뒤 카드를 바꾸면 「다시 생성」이 주황으로 켜진다.', { run: (T) => steps(T, write, () => T.click('[data-ae=pick]'), () => T.click('[data-ae-card]:not(:checked)')) });
+  s('M16', '다시 생성할까요?', E, '직접 고친 글이 있을 때만 묻는다.', { run: (T) => steps(T, write, () => T.type('#ae-text', '직접 고친 글입니다.'), () => T.click('[data-ae=write]')) });
+  s('M17', '다시 생성한 뒤', E, '이전 글로 되돌릴 수 있다.', { run: (T) => steps(T, write, () => T.type('#ae-text', '직접 고친 글입니다.'), () => T.click('[data-ae=write]'), () => T.ok(), () => T.until('[data-ae=undo]')) });
+  s('M18', '알림: 이전 글로 되돌렸어요', E, '', { run: (T) => steps(T, write, () => T.type('#ae-text', '직접 고친 글입니다.'), () => T.click('[data-ae=write]'), () => T.ok(), () => T.until('[data-ae=undo]'), () => T.click('[data-ae=undo]')) });
+  s('M19', '알림: 카드가 같아서 글도 같아요', E, '', { run: (T) => steps(T, write, () => T.click('[data-ae=write]'), () => T.until('.toast')) });
+  s('M20', '알림: 글을 만들지 못했어요', E, '', { prep: (S, App) => { App.essay.writeEssay = () => ''; }, run: (T) => steps(T, q('aq2'), () => T.click('[data-ae=write]'), () => T.until('.toast')) });
+  s('M21', '알림: 복사했어요 (빈 곳이 남음)', E, '', { run: (T) => steps(T, () => T.click('[data-ae-card]'), () => T.click('[data-ae=write]'), () => T.until('#ae-text'), () => T.click('[data-ae=copy]')) });
+  s('M22', '알림: 복사했어요', E, '', { prep: (S) => S.updateAppItem('a1', 'essays', 'aq2', { answer: '쿼리 로그로 원인을 찾아 평균 응답 시간을 1.8초에서 0.3초로 줄였습니다.' }), run: (T) => steps(T, q('aq2'), () => T.click('[data-ae=copy]')) });
+  s('M23', '문항 메뉴', E, '', { run: menuIn('.ae-q') });
+  s('M24', '문항 추가', E, '예시 문항에서 고를 수 있다.', { run: (T) => T.click('[data-ae=add]') });
+  s('M25', '문항 추가: 역량을 찾아 줌', E, '문항을 적으면 어떤 역량을 묻는지 골라 준다. 직접 바꿀 수 있다.', { run: (T) => steps(T, () => T.click('[data-ae=add]'), () => T.type('#ae-f-text', '팀 프로젝트에서 갈등을 해결한 경험을 구체적으로 서술해 주세요.')) });
+  s('M26', '문항 추가: 문항이 빔', E, '', { run: (T) => steps(T, () => T.click('[data-ae=add]'), () => T.ok()) });
+  s('M27', '알림: 역량은 3개까지', E, '', { run: (T) => steps(T, () => T.click('[data-ae=add]'), async () => { for (const k of ['문제 해결력', '리더십', '추진력', '학습능력']) await T.click('[data-kwpick-k]', k); }) });
+  s('M28', '문항 고치기', E, '', { run: (T) => steps(T, q('aq2'), () => T.click('[data-ae=edit]')) });
+  s('M29', '알림: 문항을 지웠어요', E, '', { run: (T) => T.click('[data-ae=del]') });
+  s('M30', '문항이 없음', '#/apply/a3/essay', '');
+
+  s('M31', '맞는 카드가 없는 역량이 둘', E, '', { prep: (S) => { S.state.experiences.forEach((e) => { e.keywords = e.keywords.filter((k) => k !== '창의력' && k !== '리더십'); }); S.addAppItem('a1', 'essays', { id: 'aqx', text: '새로운 방식으로 팀을 이끈 경험을 작성해 주세요.', limit: 600, keywords: ['창의력', '리더십'], expIds: [], answer: '', note: '' }); }, run: async (T, S) => { const l = S.getApp('a1').essays; await q(l[l.length - 1].id)(T); } });
+
+  /* ============================================================ */
+  group('면접 준비');
+  const V = '#/apply/a2/interview';
+  s('N01', '질문 목록', V, '준비한 질문을 체크한다. 답변에 쓸 카드를 고르면 옆에 보인다.');
+  s('N02', '질문 펼침', V, '답변에 쓸 경험 카드, 그 카드의 요점, 답변 메모.', { run: (T) => T.click('[data-iv-item=bi3] .iv-main') });
+  s('N03', '질문 펼침: 카드를 고르지 않음', V, '', { run: (T) => T.click('[data-iv-item=bi2] .iv-main') });
+  s('N04', '질문이 없음', '#/apply/a3/interview', '');
+  s('N05', '예상 질문을 찾는 중', V, '', { prep: (S, App) => { App.ai.think = hang; }, run: (T) => T.click('[data-iv=suggest]') });
+  s('N06', '예상 질문 고르기', V, '공고, 자소서에 쓴 카드, 자주 나오는 질문에서 만든다. 이미 있는 질문은 빠진다.', { run: (T) => steps(T, () => T.click('[data-iv=suggest]'), () => T.until('.iv-sugg')) });
+  s('N07', '알림: 추가할 질문을 골라 주세요', V, '', { run: (T) => steps(T, () => T.click('[data-iv=suggest]'), () => T.until('.iv-sugg'), async () => { for (const i of document.querySelectorAll('.iv-sugg input')) i.checked = false; }, () => T.ok()) });
+  s('N08', '알림: 질문을 추가했어요', V, '', { run: (T) => steps(T, () => T.click('[data-iv=suggest]'), () => T.until('.iv-sugg'), () => T.ok()) });
+  s('N09', '알림: 더 추천할 질문이 없어요', V, '', { run: (T) => steps(T, () => T.click('[data-iv=suggest]'), () => T.until('.iv-sugg'), () => T.ok(), () => { document.getElementById('toast-root').innerHTML = ''; }, () => T.click('[data-iv=suggest]'), () => T.until('.toast')) });
+  s('N10', '질문 직접 추가', V, '', { run: (T) => T.click('[data-iv=add]') });
+  s('N11', '질문 추가: 빔', V, '', { run: (T) => steps(T, () => T.click('[data-iv=add]'), () => T.ok()) });
+  s('N12', '질문 추가: 이미 있음', V, '', { run: (T) => steps(T, () => T.click('[data-iv=add]'), () => T.type('#iv-f', '1분 자기소개를 해 주세요.'), () => T.ok()) });
+  s('N13', '질문 고치기', V, '', { run: (T) => steps(T, () => T.click('[data-iv-item=bi3] .iv-main'), () => T.click('[data-iv=edit]')) });
+  s('N14', '알림: 질문을 지웠어요', V, '', { run: (T) => steps(T, () => T.click('[data-iv-item=bi3] .iv-main'), () => T.click('[data-iv=del]')) });
+  s('N15', '경험 카드가 하나도 없음', '#/home', '', { as: 'new', prep: (S) => S.createApp({ id: 'n1', company: '누리마켓', job: '백엔드 개발자', interview: [{ id: 'nv1', text: '문제를 해결한 경험을 말씀해 주세요.', keywords: ['문제 해결력'], source: 'user', expId: null, note: '', checked: false }] }), run: (T) => steps(T, () => T.go('#/apply/n1/interview'), () => T.click('.iv-main')) });
+
+  /* ============================================================ */
+  group('보관함');
+  s('O01', '보관함', '#/archive', '지금 쓰지 않는 프로젝트와 경험 카드를 치워 두는 곳. 보관한 것은 다른 화면에 보이지 않는다.');
+  s('O02', '프로젝트 펼침', '#/archive', '안에 든 카드가 보인다.', { run: (T) => T.click('[data-act=toggle]') });
+  s('O03', '카드 내용 보기', '#/archive', '읽기만 한다. 고치려면 꺼낸다.', { run: (T) => T.click('[data-card] [data-act=view]') });
+  s('O04', '알림: 프로젝트를 꺼냈어요', '#/archive', '안의 대화방과 카드도 함께 돌아온다.', { run: (T) => T.click('[data-act=out]') });
+  s('O05', '알림: 경험 카드를 꺼냈어요', '#/archive', '원래 프로젝트로 돌아간다.', { run: (T) => T.click('[data-card] [data-act=out]') });
+  s('O06', '프로젝트도 함께 꺼낼까요?', '#/archive', '카드가 들어 있던 프로젝트도 보관 중일 때.', { prep: (S) => S.archiveProject('p6'), run: (T) => T.click('[data-card=es1] [data-act=out]') });
+  s('O07', '프로젝트 삭제 확인', '#/archive', '', { run: (T) => T.click('[data-act=remove]') });
+  s('O08', '알림: 프로젝트를 삭제했어요', '#/archive', '', { run: (T) => steps(T, () => T.click('[data-act=remove]'), () => T.ok(), () => T.wait()) });
+  s('O09', '카드 삭제 확인', '#/archive', '', { run: (T) => T.click('[data-card] [data-act=remove]') });
+  s('O10', '알림: 카드를 삭제했어요', '#/archive', '', { run: (T) => steps(T, () => T.click('[data-card] [data-act=remove]'), () => T.ok(), () => T.wait()) });
+  s('O11', '보관함이 비어 있음', '#/archive', '', { as: 'new' });
+
+  s('O12', '프로젝트 삭제 확인 (카드가 없음)', '#/archive', '', { as: 'new', prep: (S) => S.archiveProject(mine(S).id), run: (T) => T.click('[data-act=remove]') });
+
+  /* ============================================================ */
+  group('GitHub 연결');
+  const auth = (T) => T.click('[data-act=auth]'); const login = (v) => (T) => steps(T, auth, () => T.type('#gl-id', v), () => T.ok(), () => T.wait(250));
+  const off = { prep: (S) => S.setGithub(null) };
+  s('P01', '연결 전', '#/github', 'GitHub 계정을 연결하는 곳은 여기 하나다. 다른 화면에서는 여기로 보내고, 연결하면 하던 일로 돌아간다.', off);
+  s('P02', '연결됨', '#/github', '');
+  s('P03', '연결 전: 하던 일이 있음', '#/vault', '새 프로젝트 창에서 계정을 연결하러 온 경우. 「돌아가기」로 하던 일로 돌아간다.', { prep: off.prep, run: (T, S, App) => steps(T, () => T.click('[data-act=new]'), () => T.click('[data-rf=link]'), () => T.wait(150)) });
+  s('P04', '연결됨: 일부를 가져오지 못함', '#/github', '', { prep: (S) => { S.github().warnings = ['조직은 10개까지만 가져왔어요.', 'campus-hack: 레포를 가져오지 못했어요.']; } });
+  s('P05', '연결됨: 공개 레포가 없음', '#/github', '', { prep: (S) => S.github().owners.forEach((o) => { o.repos = []; }) });
+  s('P06', '시작하기 중에 연결', '#/github', '시작하기 전 계정에는 메뉴 없이 보인다.', { as: 'fresh' });
+  s('P07', 'GitHub 인증', '#/github', '프로토타입에서만 보이는 창. 실제 서비스에서는 GitHub의 로그인과 허용 화면으로 간다.', Object.assign({ run: auth }, off));
+  s('P08', 'GitHub 인증: 아이디가 빔', '#/github', '', Object.assign({ run: (T) => steps(T, auth, () => T.ok()) }, off));
+  s('P09', 'GitHub 인증: 확인하는 중', '#/github', '계정 확인, 조직 찾기, 레포와 프로젝트 불러오기, 기여한 레포 찾기 차례로 글이 바뀐다.', Object.assign({ run: (T) => { CAP.net = hang; return login('minseo-lee')(T); } }, off));
+  s('P10', 'GitHub 인증: 없는 계정', '#/github', '', Object.assign({ run: (T) => { CAP.net = () => CAP.res(404); return login('minseo-lee')(T); } }, off));
+  s('P11', 'GitHub 인증: 아이디 모양이 틀림', '#/github', '', Object.assign({ run: login('이민서') }, off));
+  s('P12', 'GitHub 인증: 조직 아이디', '#/github', '', Object.assign({ run: (T) => { CAP.net = (u) => (/\/users\/vita-team$/.test(u) ? CAP.res(200, { login: 'vita-team', type: 'Organization', public_repos: 2 }) : CAP.res(200, [])); return login('vita-team')(T); } }, off));
+  s('P13', 'GitHub 인증: 호출 한도', '#/github', '', Object.assign({ run: (T) => { CAP.net = LIMIT; return login('minseo-lee')(T); } }, off));
+  s('P14', '알림: 계정을 연결했어요', '#/github', '', Object.assign({ run: (T) => steps(T, auth, () => T.click('[data-sample]'), () => T.until('.toast')) }, off));
+  s('P15', '레포를 다시 불러오는 중', '#/github', '', { prep: (S, App) => { App.github.fetchAccount = hang; }, run: (T) => T.click('[data-act=reload]') });
+  s('P16', '알림: 레포를 다시 불러왔어요', '#/github', '', { run: (T) => steps(T, () => T.click('[data-act=reload]'), () => T.until('.toast')) });
+  s('P17', '알림: 연결을 해제했어요', '#/github', '', { run: (T) => T.click('[data-act=off]') });
+
+  s('P18', '연결하면 하던 일로 돌아감', '#/vault', '새 프로젝트 창에서 연결하러 왔으면, 연결하자마자 그 창이 다시 열린다.', { prep: off.prep, run: (T) => steps(T, () => T.click('[data-act=new]'), () => T.click('[data-rf=link]'), () => T.wait(150), auth, () => T.click('[data-sample]'), () => T.until('.toast')) });
+
+  /* ============================================================ */
+  group('설정');
+  s('Q01', '설정', '#/settings', '프로필은 칸마다 저장한다.');
+  s('Q02', '설정: GitHub 연결 전', '#/settings', '', { prep: (S) => S.setGithub(null) });
+  s('Q03', '설정: 이름을 고치는 중', '#/settings', 'Enter로도 저장한다.', { focus: true, run: (T) => { T.$('#set-name').focus(); return T.type('#set-name', '김준호2'); } });
+  s('Q04', '설정: 저장함', '#/settings', '사이드바의 이름도 바로 바뀐다.', { run: (T) => steps(T, () => T.type('#set-job', '서버 개발자'), () => T.$('#set-job').dispatchEvent(new CustomEvent('wr-save', { bubbles: true }))) });
+  s('Q05', '설정: 이름이 빔', '#/settings', '', { run: (T) => steps(T, () => T.type('#set-name', ''), () => T.$('#set-name').dispatchEvent(new CustomEvent('wr-save', { bubbles: true }))) });
+  s('Q06', '회원 탈퇴', '#/settings', '비밀번호를 한 번 더 확인한다.', { as: 'new', run: (T) => T.click('[data-act=leave]') });
+  s('Q07', '회원 탈퇴: 비밀번호가 빔', '#/settings', '', { as: 'new', run: (T) => steps(T, () => T.click('[data-act=leave]'), () => T.ok()) });
+  s('Q08', '회원 탈퇴: 비밀번호가 틀림', '#/settings', '', { as: 'new', run: (T) => steps(T, () => T.click('[data-act=leave]'), () => T.type('#set-pw', 'wrongpass'), () => T.ok(), () => T.wait(400)) });
+  s('Q09', '알림: 탈퇴했어요', '#/settings', '', { as: 'new', run: (T, S, App) => { App.auth.remove = async () => App.auth.logout(); return steps(T, () => T.click('[data-act=leave]'), () => T.type('#set-pw', 'vita2026!'), () => T.ok(), () => T.wait(250)); } });
+  s('Q10', '회원 탈퇴: 예시 계정', '#/settings', '', { run: (T) => T.click('[data-act=leave]') });
+  s('Q11', '알림: 예시 데이터를 되돌렸어요', '#/settings', '', { run: (T) => steps(T, () => T.click('[data-act=leave]'), () => T.ok(), () => T.wait(250)) });
+
+  /* ============================================================ */
+  group('중간 너비 (1100)');
+  const N = { w: 1100, h: 820 };
+  s('R01', 'AI 채팅', '#/chat/c_e1', '1240보다 좁으면 경험 카드가 숨고, 머리의 「경험 카드」로 연다.', N);
+  s('R02', 'AI 채팅: 경험 카드 열림', '#/chat/c_e1', '대화 위로 겹쳐 열린다. X나 Esc로 닫는다.', Object.assign({ run: (T) => T.click('.chat-head-card') }, N));
+  s('R03', '마스터 이력서: 편집', '#/resume', '1100부터는 편집과 미리보기를 번갈아 본다.', N);
+  s('R04', '마스터 이력서: 미리보기', '#/resume', '', Object.assign({ run: (T) => T.click('[data-v=preview]') }, N));
+  s('R05', '지원 기업 보드', '#/apply', '', N);
+  s('R06', '자소서', '#/apply/a1/essay', '', Object.assign({ run: (T) => T.click('[data-ae-sel=aq2]') }, N));
+
+  group('모바일 (390)');
+  const m = (id, title, hash, note = '', o = {}) => s(id, title, hash, note, Object.assign({}, M, o));
+  m('S01', '로그인', '#/login', '소개는 보이지 않고 로고와 캐릭터만 남는다.', { as: 'none' });
+  m('S02', '회원가입', '#/signup', '', { as: 'none' });
+  m('S03', '시작하기 1단계', '#/onboarding', '', { as: 'fresh' });
+  m('S04', '시작하기 2단계', '#/onboarding?step=project', '', { as: 'fresh', run: (T) => T.click('[data-mode=manual]') });
+  m('S05', '홈', '#/home', '아래 메뉴 5개: 홈, AI 채팅, 위키, 이력서, 지원. 타임라인과 보관함은 위쪽 계정 메뉴에 있다.');
+  m('S06', '홈: 빈 계정', '#/home', '', { as: 'new' });
+  m('S07', '계정 메뉴', '#/home', '', { clip: true, run: (T) => T.click('.topbar .account') });
+  m('S08', 'AI 채팅: 목록', '#/chat', '목록과 대화를 따로 본다.');
+  m('S09', 'AI 채팅: 대화', '#/chat/c_e1', '아래 메뉴가 숨고 화면을 모두 쓴다. 왼쪽 위 화살표로 목록에 돌아간다.');
+  m('S10', 'AI 채팅: 경험 카드', '#/chat/c_e1', '화면 전체를 덮는다.', { run: (T) => T.click('.chat-head-card') });
+  m('S11', 'AI 채팅: 새 채팅', '#/chat/new?project=p1', '');
+  m('S12', 'AI 채팅: 허락을 기다림', '#/chat/c_e10', '', { prep: (S) => S.setCardPerm('ask'), run: (T) => say(T, '로그아웃하면 토큰을 바로 지우게 해서 탈취 위험을 0건으로 줄였어요.') });
+  m('S13', '경험 위키: 프로젝트', '#/vault', '');
+  m('S14', '경험 위키: 경험 카드', '#/vault?view=cards', '');
+  m('S15', '새 프로젝트', '#/vault', '창은 아래에서 올라온다.', { run: (T) => T.click('[data-act=new]') });
+  m('S16', '프로젝트', '#/vault/p/p1', '');
+  m('S17', '삭제 확인', '#/vault/p/p6', '', { run: (T) => T.click('.page-head [data-act=remove]') });
+  m('S18', 'GitHub로 카드 만들기', '#/vault/p/p1/github', '', { run: (T) => T.until('[data-act=save]') });
+  m('S19', '경험 카드', '#/card/e1', '');
+  m('S20', '경험 타임라인', '#/timeline', '옆으로 넘겨 본다.');
+  m('S21', '마스터 이력서: 편집', '#/resume', '');
+  m('S22', '마스터 이력서: 미리보기', '#/resume', '', { run: (T) => T.click('[data-v=preview]') });
+  m('S23', '지원 기업', '#/apply', '');
+  m('S24', '지원 기업: 공고', '#/apply/a1', '');
+  m('S25', '자소서: 문항 목록', '#/apply/a1/essay', '문항 목록과 글을 따로 본다.');
+  m('S26', '자소서: 문항', '#/apply/a1/essay', '', { run: (T) => T.click('[data-ae-sel=aq2]') });
+  m('S27', '면접 준비', '#/apply/a2/interview', '', { run: (T) => T.click('[data-iv-item=bi3] .iv-main') });
+  m('S28', '보관함', '#/archive', '');
+  m('S29', 'GitHub 연결', '#/github', '');
+  m('S30', '설정', '#/settings', '');
+  m('S31', '알림', '#/vault/p/p1', '화면 위쪽에 너비를 채워 보인다.', { run: (T) => T.click('[data-act=unlink]') });
+
+  CAP.boot();
+})();
