@@ -22,8 +22,6 @@
 .home-list .list-row-actions { gap: 12px; }
 .home-list .tag { min-width: 52px; justify-content: center; font-variant-numeric: tabular-nums; }
 .home-list .tag-warn { background: var(--primary); color: var(--on-primary); }
-.home-chat { flex-direction: column; align-items: flex-start; gap: 2px; }
-.home-chat > .list-row-title { max-width: 100%; }
 
 @media (max-width: 1100px) {
   .home-cols { grid-template-columns: minmax(0, 1fr); gap: 40px; }

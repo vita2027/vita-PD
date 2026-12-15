@@ -1,4 +1,4 @@
-/* 홈: 최근 경험 카드 · 꾸준히 기록하기(잔디와 오늘의 질문) · 내 역량(레이더) · 이어서 대화하기 · 마감이 가까운 지원 기업 */
+/* 홈: 최근 경험 카드 · 꾸준히 기록하기(잔디와 오늘의 질문) · 내 역량(레이더) · 마감이 가까운 지원 기업 */
 (function (App) {
   const esc = (s) => App.ui.esc(s); const S = App.store; const I = App.icon;
 
@@ -7,7 +7,7 @@
     if (!S.projects().length) return `<div class="empty home-empty">${App.ui.character([], 'home-char')}<h1>첫 프로젝트를 만들어 보세요</h1>
       <p>팀 과제, 동아리, 아르바이트도 프로젝트예요.</p>
       <button type="button" class="btn btn-primary btn-lg" data-new>${I('plus', 16)}새 프로젝트</button></div>${appsBlock()}`;
-    const skills = skillsBlock(); const lists = chatsBlock() + appsBlock();
+    const skills = skillsBlock(); const lists = appsBlock();
     const blocks = cardsBlock() + recordBlock() + (skills && lists ? `<div class="home-cols">${skills}<div>${lists}</div></div>` : skills + lists);
     return `<header class="page-head"><h1>홈</h1><div class="page-head-actions">${chatBtn}</div></header>
       ${blocks || '<div class="empty"><div class="empty-title">아직 채팅이 없어요</div><p>있었던 일을 AI와 이야기하면 경험 카드가 만들어져요.</p></div>'}`;
@@ -91,15 +91,6 @@
         <div class="sk-tip" role="tooltip" hidden></div></div>
         <p class="sk-note">역량마다 그 역량이 담긴 경험 카드 수예요. 이름을 누르면 그 카드들을 볼 수 있어요.${none.length ? ` 아직 카드가 없는 역량: ${none.map(esc).join(', ')}` : ''}</p>
         <table class="sr-only"><caption>역량별 경험 카드 수</caption><thead><tr><th scope="col">역량</th><th scope="col">카드 수</th></tr></thead><tbody>${data.map((d) => `<tr><th scope="row">${esc(d.k.name)}</th><td>${d.count}장</td></tr>`).join('')}</tbody></table></div></section>`;
-  }
-
-  /* ---------- 이어서 대화하기 (최근 3개) ---------- */
-  function chatsBlock() {
-    const chats = S.chats().filter((c) => S.getProject(c.projectId)).slice(0, 3);
-    if (!chats.length) return '';
-    return `<section class="section"><h2 class="section-title">이어서 대화하기<a class="more" href="#/chat">전체 보기</a></h2>
-      <div class="card home-list">${chats.map((c) => `<a class="list-row home-chat" href="#/chat/${esc(c.id)}">
-        <span class="list-row-title truncate">${esc(c.title)}</span>${App.ui.projChip(c.projectId)}</a>`).join('')}</div></section>`;
   }
 
   /* ---------- 마감이 가까운 지원 기업 (준비중, 마감이 남은 3곳) ---------- */
