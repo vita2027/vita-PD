@@ -1,8 +1,9 @@
-/* 오늘의 질문 — 프로젝트 화면의 경험 카드 위. 날마다 정해 둔 질문 하나를 보여 주고, 답은 적은 그대로 남긴다.
+/* 오늘의 질문 — 프로젝트 화면의 경험 카드 위. 날마다 정해 둔 질문 하나를 보여 주고, 답은 적은 그대로 남긴다. 하루에 답 하나, 남긴 답은 그날 안에 고칠 수 있다.
    AI를 쓰지 않는다: 답해도 응답이 없고 경험 카드도 바뀌지 않는다. 질문과 답은 프로젝트마다 하나인 숨은 대화방(chat.daily)에 쌓인다 */
 (function (App) {
   const esc = (s) => App.ui.esc(s); const S = App.store; const I = App.icon;
   const drafts = new Map(); const keyOf = (c) => `${(App.auth.current() || {}).id}:${c.id}`; // 계정:대화방 → 쓰다 만 글
+  let editing = null; // 고치고 있는 답(메시지 id)
 
   /* ---------- 질문: 정해 둔 목록에서 날짜로 고른다. 같은 날에는 같은 질문. 완료한 프로젝트에는 지난 일을 떠올리게 하는 질문만 ---------- */
   const PROMPTS = [
@@ -35,23 +36,30 @@
   const answeredToday = (chat) => !!chat && chat.msgs.some((m) => m.who === 'me' && String(m.at || '').startsWith(S.localDay()));
 
   /* ---------- 그리기 ---------- */
-  const room = (pid) => { S.ensureDaily(); const c = S.dailyOf(pid); askToday(c); return c; };
-  // 날마다 나눈 묶음 [{ day, q, answers }] (오래된 날부터). 예전에 저장된 AI 답은 보이지 않는다
+  const room = (pid) => { S.ensureDaily(); const c = S.dailyOf(pid); askToday(c); oneADay(c); return c; };
+  // 예전에는 하루에 여러 번 적을 수 있었다. 같은 날의 답은 하나로 합친다
+  function oneADay(c) {
+    let first = null; const extra = c.msgs.filter((m) => { if (m.daily) first = null; else if (m.who === 'me') { if (first) { first.text += '\n' + m.text; return true; } first = m; } return false; });
+    if (extra.length) { c.msgs = c.msgs.filter((m) => !extra.includes(m)); S.touch(); }
+  }
+  // 날마다 나눈 묶음 [{ day, q, answer }] (오래된 날부터). 예전에 저장된 AI 답은 보이지 않는다
   function daysOf(c) {
-    const out = []; c.msgs.forEach((m) => { if (m.daily) out.push({ day: m.daily, q: m, answers: [] }); else if (out.length && m.who === 'me') out[out.length - 1].answers.push(m); }); return out;
+    const out = []; c.msgs.forEach((m) => { if (m.daily) out.push({ day: m.daily, q: m, answer: null }); else if (out.length && m.who === 'me') out[out.length - 1].answer = m; }); return out;
   }
   const dayLabel = (day) => { const d = S.parseDay(day); const y = d.getFullYear(); return `${y === new Date().getFullYear() ? '' : `${y}년 `}${d.getMonth() + 1}월 ${d.getDate()}일`; };
-  const answersHTML = (d) => d.answers.map((m) => `<p class="dq-a">${esc(m.text)}</p>`).join('');
+  const answerHTML = (m) => `<p class="dq-a">${esc(m.text)}</p>`;
   function pastHTML(days) {
-    const list = days.filter((d) => d.answers.length).reverse(); if (!list.length) return '';
+    const list = days.filter((d) => d.answer).reverse(); if (!list.length) return '';
     return `<details class="dq-past"><summary>${I('chevron-right', 16)}지난 질문 <span class="count">${list.length}</span></summary>
-      <div class="dq-past-list" tabindex="0" aria-label="지난 질문과 답">${list.map((d) => `<article><h3><time>${dayLabel(d.day)}</time>${esc(d.q.text)}</h3>${answersHTML(d)}</article>`).join('')}</div></details>`;
+      <div class="dq-past-list" tabindex="0" aria-label="지난 질문과 답">${list.map((d) => `<article><h3><time>${dayLabel(d.day)}</time>${esc(d.q.text)}</h3>${answerHTML(d.answer)}</article>`).join('')}</div></details>`;
   }
   function innerHTML(p) {
     const days = daysOf(room(p.id)); const now = days[days.length - 1];
+    const a = now.answer; const edit = a && editing === a.id;
+    const form = `<form class="dq-form" data-dq-form><textarea class="textarea" rows="1" data-dq-text aria-label="${edit ? '답 수정하기' : '오늘의 질문에 답하기'}" aria-describedby="dq-q" placeholder="한 줄이어도 괜찮아요"></textarea>${edit ? '' : `<button type="submit" class="icon-btn chat-send" data-dq-save aria-label="답 남기기">${I('send', 20)}</button>`}
+        ${edit ? '<div class="dq-acts"><button type="button" class="btn btn-sm btn-ghost" data-dq="cancel">취소</button><button type="submit" class="btn btn-sm btn-primary" data-dq-save>저장</button></div>' : ''}</form>`;
     return `<div class="dq-card"><p class="dq-q" id="dq-q">${esc(now.q.text)}</p>
-        ${now.answers.length ? `<div class="dq-answers">${answersHTML(now)}</div>` : ''}
-        <form class="dq-form" data-dq-form><textarea class="textarea" rows="1" data-dq-text aria-label="오늘의 질문에 답하기" aria-describedby="dq-q" placeholder="${now.answers.length ? '더 적을 내용이 있으면 이어서 적어 주세요' : '한 줄이어도 괜찮아요'}"></textarea><button type="submit" class="icon-btn chat-send" aria-label="답 남기기">${I('send', 20)}</button></form></div>
+        ${a && !edit ? `<div class="dq-mine">${answerHTML(a)}<button type="button" class="btn btn-sm btn-ghost" data-dq="edit" aria-label="답 수정하기">${I('edit', 15)}수정</button></div>` : form}</div>
       ${pastHTML(days.slice(0, -1))}`;
   }
   const headHTML = (p) => `<h2 class="section-title">오늘의 질문<span role="status">${answeredToday(S.dailyOf(p.id)) ? `<span class="dq-done">${I('check', 15)}오늘 답했어요</span>` : ''}</span></h2>`;
@@ -62,21 +70,31 @@
     // focus: 들어오자마자 답하는 칸으로
     mount(root, p, { focus }) {
       const box = root.querySelector('[data-dq]'); const pid = p.id; const $ = (s) => box.querySelector(s); const chat = () => S.dailyOf(pid);
-      const grow = () => { const t = $('[data-dq-text]'); t.style.height = 'auto'; t.style.height = Math.min(200, t.scrollHeight + 2) + 'px'; t.style.overflowY = t.scrollHeight > 200 ? 'auto' : 'hidden'; $('.chat-send').disabled = !t.value.trim(); };
-      const fill = () => { $('[data-dq-text]').value = drafts.get(keyOf(chat())) || ''; grow(); };
-      function submit() {
-        const c = chat(); const text = $('[data-dq-text]').value.trim(); if (!text) return;
-        askToday(c); drafts.delete(keyOf(c)); S.addMsg(c.id, { who: 'me', text }); // 자정을 넘겼으면 새 질문에 답한 것으로
+      const field = () => $('[data-dq-text]');
+      const grow = () => { const t = field(); if (!t) return; t.style.height = 'auto'; t.style.height = Math.min(200, t.scrollHeight + 2) + 'px'; t.style.overflowY = t.scrollHeight > 200 ? 'auto' : 'hidden'; $('[data-dq-save]').disabled = !t.value.trim(); };
+      const fill = () => { const t = field(); if (!t) return; const m = editing && chat().msgs.find((x) => x.id === editing); t.value = drafts.get(keyOf(chat())) || (m ? m.text : ''); grow(); };
+      function draw() {
         const past = $('.dq-past'); const open = past && past.open; const y = open ? $('.dq-past-list').scrollTop : 0; const pr = S.getProject(pid);
         $('[data-dq-body]').innerHTML = innerHTML(pr); $('[data-dq-head]').innerHTML = headHTML(pr); fill();
         if (open) { $('.dq-past').open = true; $('.dq-past-list').scrollTop = y; }
-        $('[data-dq-text]').focus({ preventScroll: true });
+        const t = field(); if (editing && t) { t.focus({ preventScroll: true }); t.setSelectionRange(t.value.length, t.value.length); } else { const b = $('[data-dq=edit]') || t; b.focus({ preventScroll: true }); }
+      }
+      const close = () => { editing = null; drafts.delete(keyOf(chat())); draw(); };
+      function submit() {
+        const c = chat(); const text = field().value.trim(); if (!text) return;
+        if (editing) S.updateMsg(c.id, editing, { text }); else { askToday(c); S.addMsg(c.id, { who: 'me', text }); } // 자정을 넘겼으면 새 질문에 답한 것으로
+        close();
       }
       box.addEventListener('submit', (ev) => { ev.preventDefault(); submit(); });
-      box.addEventListener('keydown', (ev) => { if (ev.target.matches('[data-dq-text]') && ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing && ev.keyCode !== 229) { ev.preventDefault(); submit(); } });
+      box.addEventListener('click', (ev) => { const b = ev.target.closest('[data-dq]'); if (!b || b === box) return; if (b.dataset.dq === 'cancel') close(); else { const d = daysOf(chat()); editing = d[d.length - 1].answer.id; draw(); } });
+      box.addEventListener('keydown', (ev) => {
+        if (!ev.target.matches('[data-dq-text]') || ev.isComposing || ev.keyCode === 229) return;
+        if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); submit(); } else if (ev.key === 'Escape' && editing) close();
+      });
       box.addEventListener('input', (ev) => { if (ev.target.matches('[data-dq-text]')) { drafts.set(keyOf(chat()), ev.target.value); grow(); } });
       fill();
-      if (focus) { box.scrollIntoView({ block: 'center' }); $('[data-dq-text]').focus({ preventScroll: true }); }
+      if (focus) { box.scrollIntoView({ block: 'center' }); (field() || $('[data-dq=edit]')).focus({ preventScroll: true }); }
+      return () => { if (editing) { drafts.delete(keyOf(chat() || { id: '' })); editing = null; } }; // 고치다 떠나면 원래 글 그대로
     },
   };
 })(window.App);

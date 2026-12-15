@@ -46,12 +46,8 @@
       const asked = { id: `m_d_${pid}_${++n}`, who: 'ai', daily: day, at: `${day} 09:00`, text: PROMPTS[(ago * 7 + pid.length) % PROMPTS.length] };
       msgs.push(asked);
       if (r() > plan.rate + near) continue; // 답하지 않은 날
-      const times = r() < 0.3 ? 2 : 1;
-      for (let t = 0; t < times; t++) {
-        const text = plan.answers[k % plan.answers.length]; k++;
-        const hm = `${20 + t}:${pad(10 + Math.floor(r() * 40))}`;
-        msgs.push({ id: `m_d_${pid}_${++n}`, who: 'me', text, at: `${day} ${hm}` });
-      }
+      const text = plan.answers[k % plan.answers.length]; k++;
+      msgs.push({ id: `m_d_${pid}_${++n}`, who: 'me', text, at: `${day} 20:${pad(10 + Math.floor(r() * 40))}` });
     }
     const last = msgs[msgs.length - 1];
     SEED.chats.push({ id: `c_daily_${pid}`, projectId: pid, title: '오늘의 질문', daily: true, focus: null, createdAt: `${dayAgo(plan.span)} 09:00`, updatedAt: last.at, msgs });

@@ -128,9 +128,9 @@
         if (ev.target.closest('[data-out]')) { if (S.unarchive(id)) { App.rerender(); App.ui.toast('프로젝트를 꺼냈어요'); } return; }
         const b = ev.target.closest('[data-act]'); if (b && S.getProject(id)) acts[b.dataset.act](b);
       };
-      if (S.getProject(id)) App.daily.mount(root, S.getProject(id), { focus: !!params.daily });
+      const off = S.getProject(id) && App.daily.mount(root, S.getProject(id), { focus: !!params.daily });
       if (params.daily) history.replaceState(null, '', '#/vault/p/' + encodeURIComponent(id)); // 다시 그릴 때는 자리를 옮기지 않는다
-      return () => { root.onclick = null; };
+      return () => { root.onclick = null; if (off) off(); };
     },
   };
 })(window.App);
