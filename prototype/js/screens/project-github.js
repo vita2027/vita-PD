@@ -64,7 +64,7 @@
     const banners = (r.errors.length ? `<div class="banner banner-danger" role="alert">${App.icon('warning')}<span>${r.errors.map(esc).join('<br>')}</span>${again}</div>` : '')
       + [...new Set(r.notes)].map((t) => `<div class="banner">${App.icon('github')}<span>${esc(t)}</span></div>`).join('');
     const empty = r.errors.length ? (made.length ? '' : `<div class="empty">${chatBtn(p.id, false)}</div>`)
-      : `<div class="empty"><div class="empty-title">${made.length ? '새로 만들 경험이 없어요' : '커밋과 PR에서 경험을 찾지 못했어요'}</div><p>${made.length ? '찾은 경험은 모두 카드로 만들었어요.' : 'AI와 이야기하며 만들 수 있어요.'}</p>${chatBtn(p.id, true)}</div>`;
+      : `<div class="empty"><div class="empty-title">${made.length ? '새로 만들 경험이 없어요' : '커밋과 PR에서 경험을 찾지 못했어요'}</div>${chatBtn(p.id, true)}</div>`;
     return `${banners ? `<div class="pg-banners">${banners}</div>` : ''}
       ${drafts.length ? `<div data-pg-drafts>${App.repoFlow.draftsHTML(drafts, run.picked)}</div>` : empty}
       ${madeHTML(made, p.id)}
@@ -73,8 +73,8 @@
 
   /* ---------- 화면 ---------- */
   function bodyHTML(p) {
-    if (!(p.repos || []).length) return `<div class="empty"><div class="empty-title">연결한 레포가 없어요</div><p>GitHub를 연결하면 커밋과 PR에서 경험을 찾아 줘요.</p><button type="button" class="btn btn-primary" data-act="connect">GitHub 연결</button></div>`;
-    if (!S.github()) return `<div class="empty"><div class="empty-title">GitHub 계정이 연결되어 있지 않아요</div><p>계정을 인증하면 이 프로젝트의 레포를 읽을 수 있어요.</p><button type="button" class="btn btn-primary" data-act="link">GitHub 계정 연결하기</button></div>`;
+    if (!(p.repos || []).length) return `<div class="empty"><div class="empty-title">연결한 레포가 없어요</div><button type="button" class="btn btn-primary" data-act="connect">GitHub 연결</button></div>`;
+    if (!S.github()) return `<div class="empty"><div class="empty-title">GitHub 계정이 연결되어 있지 않아요</div><button type="button" class="btn btn-primary" data-act="link">GitHub 계정 연결하기</button></div>`;
     const run = runOf(p.id); return !run ? '' : run.res ? reviewHTML(p, run) : runHTML(run);
   }
   function headHTML(p) {

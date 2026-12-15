@@ -21,8 +21,8 @@
   function lineHTML(e) {
     return `<section class="section cd-line" data-wr>
       <div class="cd-line-top"><label for="cd-line">이력서 한 줄</label><span class="subtle cd-count"><span data-count>${one(e.resumeLine).length}</span>자</span></div>
-      <textarea class="textarea" id="cd-line" data-one rows="1" maxlength="200" aria-describedby="cd-line-h" placeholder="이 경험을 이력서에 적을 한 문장">${esc(e.resumeLine || '')}</textarea>
-      ${App.ui.wrFoot(`<p class="subtle" id="cd-line-h">마스터 이력서에 이 문장이 그대로 들어가요.</p><button type="button" class="btn btn-ghost btn-sm" data-act="reset" ${e.resumeLineEdited && e.source !== 'manual' ? '' : 'hidden'}>${App.icon('restore', 15)}AI 문장으로 되돌리기</button>`)}
+      <textarea class="textarea" id="cd-line" data-one rows="1" maxlength="200" placeholder="이 경험을 이력서에 적을 한 문장">${esc(e.resumeLine || '')}</textarea>
+      ${App.ui.wrFoot(`<button type="button" class="btn btn-ghost btn-sm" data-act="reset" ${e.resumeLineEdited && e.source !== 'manual' ? '' : 'hidden'}>${App.icon('restore', 15)}AI 문장으로 되돌리기</button>`)}
     </section>`;
   }
 
@@ -52,8 +52,7 @@
     const on = new Set(e.keywords);
     App.ui.modal({
       title: '역량 고르기', confirmText: '저장',
-      body: `<p class="muted cd-kw-help">이 경험에서 드러난 역량을 골라 주세요. 자소서와 면접 준비에서 이 역량으로 카드를 찾아요.</p>
-        <div class="cd-kw-pick">${window.SEED.keywords.map((k) => `<button type="button" class="kw" data-kw-pick="${esc(k.name)}" aria-pressed="${on.has(k.name)}" title="${esc(k.desc)}">${esc(k.name)}</button>`).join('')}</div>`,
+      body: `<div class="cd-kw-pick">${window.SEED.keywords.map((k) => `<button type="button" class="kw" data-kw-pick="${esc(k.name)}" aria-pressed="${on.has(k.name)}" title="${esc(k.desc)}">${esc(k.name)}</button>`).join('')}</div>`,
       onOpen(r) { r.querySelector('.cd-kw-pick').onclick = (ev) => { const b = ev.target.closest('[data-kw-pick]'); if (b) b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); }; },
       onConfirm(r) {
         const list = [...r.querySelectorAll('[data-kw-pick][aria-pressed="true"]')].map((b) => b.dataset.kwPick);
@@ -63,7 +62,7 @@
   }
 
   function retroHTML(e) {
-    return `<section class="section" data-wr><div class="section-title cd-sec"><label for="cd-retro">회고</label><span class="subtle">직접 쓰는 칸</span></div>
+    return `<section class="section" data-wr><div class="section-title cd-sec"><label for="cd-retro">회고</label></div>
       <textarea class="textarea" id="cd-retro" rows="4" placeholder="다시 한다면 무엇을 다르게 할지, 무엇을 배웠는지 적어 보세요.">${esc(e.retrospect || '')}</textarea>${App.ui.wrFoot()}</section>`;
   }
 
@@ -86,7 +85,7 @@
 
   function missingHTML(id) {
     const c = S.archivedCard(id);
-    return `<div class="page"><div class="empty"><div class="empty-title">${c ? '보관함에 있는 카드예요' : '지워진 카드예요'}</div>${c ? `<p>「${esc(S.getArchived(c.projectId).project.title)}」 프로젝트와 함께 들어 있어요. 프로젝트를 꺼내면 다시 볼 수 있어요.</p><a class="btn btn-primary" href="#/archive">보관함 보기</a>` : '<a class="btn" href="#/vault?view=cards">전체 카드 보기</a>'}</div></div>`;
+    return `<div class="page"><div class="empty"><div class="empty-title">${c ? '보관함에 있는 카드예요' : '지워진 카드예요'}</div>${c ? `<p>「${esc(S.getArchived(c.projectId).project.title)}」 프로젝트와 함께 들어 있어요.</p><a class="btn btn-primary" href="#/archive">보관함 보기</a>` : '<a class="btn" href="#/vault?view=cards">전체 카드 보기</a>'}</div></div>`;
   }
 
   App.screens.card = {

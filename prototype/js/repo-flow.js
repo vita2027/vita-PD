@@ -41,7 +41,7 @@
     const drawList = () => { el.querySelector('[data-rf-list]').innerHTML = listHTML(); };
     function paint() {
       const g = S.github();
-      if (!g) { el.innerHTML = `<div class="rf-gate">${App.icon('github', 28)}<p>GitHub 계정을 인증하면 내 레포를 불러와서 고를 수 있어요.</p><button type="button" class="btn btn-primary" data-rf="link">GitHub 계정 연결하기</button></div>`; return; }
+      if (!g) { el.innerHTML = `<div class="rf-gate">${App.icon('github', 28)}<button type="button" class="btn btn-primary" data-rf="link">GitHub 계정 연결하기</button></div>`; return; }
       el.innerHTML = `<div class="rf-bar"><span class="rf-who">${App.icon('github', 16)}<b>${esc(g.login)}</b>${g.source === 'sample' ? '<span class="tag">예시</span>' : ''}</span></div>
         <div class="input-icon rf-search">${App.icon('search', 16)}<input class="input" type="search" data-rf-q value="${esc(st.q)}" placeholder="레포 검색" aria-label="레포 검색" /></div>
         <div class="rf-list" data-rf-list role="radiogroup" aria-label="GitHub 레포">${listHTML()}</div>`;
@@ -179,7 +179,7 @@
           <span class="choice-main"><span class="choice-title">${esc(d.title)}</span><span class="choice-sub">${esc(App.ai.resumeLine(d))}</span>
             <span class="rf-draft-kws">${d.keywords.map((k) => `<span class="exp-kw" data-kw="${esc(k)}"># ${esc(k)}</span>`).join('')}</span></span></label>
         <details class="rf-draft-more"><summary>${App.icon('chevron-right', 16)}자세히 보기${ev ? `<span class="meta">${ev.counts}</span>` : ''}</summary>
-          <dl class="rf-star">${STAR.map(([k, l]) => `<div><dt>${l}</dt><dd>${d.star[k] ? esc(d.star[k]) : '<span class="subtle">비어 있어요. AI 채팅에서 채울 수 있어요.</span>'}</dd></div>`).join('')}</dl>
+          <dl class="rf-star">${STAR.map(([k, l]) => `<div><dt>${l}</dt><dd>${d.star[k] ? esc(d.star[k]) : '<span class="subtle">없음</span>'}</dd></div>`).join('')}</dl>
           ${ev ? `<div class="cd-ev-body rf-ev">${ev.body}</div>` : ''}</details></div>`;
     }).join('');
   }

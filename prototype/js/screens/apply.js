@@ -61,7 +61,7 @@
   function renderBoard() {
     const apps = App.store.apps(); const add = `<button type="button" class="btn btn-primary ap-new" data-act="add"><img src="assets/figma/plus.svg" width="24" height="24" alt="" />지원 기업 추가</button>`;
     if (!apps.length) return `<div class="page"><header class="page-head"><h1>지원 기업</h1></header>
-      <div class="empty"><div class="empty-title">아직 지원 기업이 없어요</div><p>기업마다 채용공고, 자소서, 면접 준비를 모아 둘 수 있어요.</p>${add}</div></div>`;
+      <div class="empty"><div class="empty-title">아직 지원 기업이 없어요</div>${add}</div></div>`;
     return `<div class="page ap-list"><header class="page-head"><h1>지원 기업</h1><div class="page-head-actions">${add}</div></header>
       <div class="ap-board" id="ap-board">${STATUS_ORDER.map((st) => {
         const list = apps.filter((a) => a.status === st);

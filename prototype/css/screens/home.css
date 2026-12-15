@@ -55,10 +55,8 @@
 .sk-n.is-zero { font-weight: 500; color: var(--text-3); }
 .sk-tip { position: absolute; z-index: 3; max-width: 240px; display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); box-shadow: var(--shadow); font-size: var(--fs-sm); color: var(--text-2); pointer-events: none; }
 .sk-tip b { color: var(--text); }
-.sk-note { font-size: var(--fs-sm); color: var(--text-3); }
 @media (max-width: 600px) {
   .sk { padding: 20px 4px; }
-  .sk-note { padding: 0 14px; }
   .sk-name, .sk-n { font-size: 11px; }
 }
 

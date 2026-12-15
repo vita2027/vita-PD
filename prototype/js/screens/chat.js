@@ -71,13 +71,13 @@
             ${!chats.length && !isNew ? '<p class="chat-none">아직 대화방이 없어요</p>' : ''}
             ${chats.length > shown.length ? `<button type="button" class="chat-more" data-do="more" data-id="${p.id}">${chats.length - shown.length}개 더 보기</button>` : ''}</div>`}
         </div>`;
-      }).join('') || '<p class="chat-none is-top">프로젝트를 만들면 바로 이야기를 시작할 수 있어요.</p>'}</nav>`;
+      }).join('') || '<p class="chat-none is-top">아직 프로젝트가 없어요</p>'}</nav>`;
   }
 
   /* ---------------- 오른쪽: 이 프로젝트의 경험 카드 ---------------- */
   // 카드 목록은 늘 그 순서 그대로다. 고른 카드는 제자리에서 펼쳐지고, 머리를 다시 누르면 접힌다.
   // AI 가 카드를 바꾸면 그 카드가 펼쳐지고, 바뀐 칸에 연한 주황이 깔렸다가 걷힌다. 움직임은 바뀐 직후 한 번만
-  const BLANK = '아직 비어 있어요';
+  const BLANK = '없음';
   const cardsIn = (pid) => S.state.experiences.filter((e) => e.projectId === pid).reverse(); // 새 카드가 위로. 고칠 때마다 순서가 바뀌지 않는다
   // 방금 바뀐 글자: 덧붙인 것은 주황 강조, 바꾼 것은 취소선 → 주황 강조, 지운 것은 취소선
   function diffHTML(old, now, show) {
@@ -126,8 +126,8 @@
     const asking = !!(chat && chat.msgs.some((m) => m.pending && m.pending.status === 'wait'));
     const st = typing ? '<span class="chat-card-st" role="status"><span class="spinner"></span>담는 중</span>' : asking ? `<span class="chat-card-st">${I('lock', 15)}허락을 기다려요</span>` : f && S.canRevert(chat.id) ? `<button type="button" class="btn btn-ghost btn-sm" data-do="revert">${I('restore', 15)}되돌리기</button>` : '';
     const top = `<div class="chat-card-top"><h2>경험 카드${list.length ? `<span class="cc-n">${list.length}장</span>` : ''}</h2>${st}${close}</div>`;
-    if (!list.length) return `${top}<div class="chat-card-body" data-card-scroll><div class="cc-empty"><p>이야기를 들려주면 AI가 이 프로젝트의 경험 카드를 만들어요.</p><p class="subtle">어느 카드에 담을지는 AI가 골라요.</p></div></div>`;
-    return `${top}<div class="chat-card-body" data-card-scroll>${focus ? '' : '<p class="cc-hint">카드를 누르면 자세히 볼 수 있어요.</p>'}<ul class="cc-list">${list.map((e) => (e === focus ? detailHTML(e, f, flash) : tileHTML(e, made.has(e.id)))).join('')}</ul></div>`;
+    if (!list.length) return `${top}<div class="chat-card-body" data-card-scroll><div class="cc-empty"><p>아직 경험 카드가 없어요</p></div></div>`;
+    return `${top}<div class="chat-card-body" data-card-scroll><ul class="cc-list">${list.map((e) => (e === focus ? detailHTML(e, f, flash) : tileHTML(e, made.has(e.id)))).join('')}</ul></div>`;
   }
 
   /* ---------------- 채팅 안의 GitHub ---------------- */
@@ -149,8 +149,7 @@
     return `<div class="list chat-made">${ids.map((id) => {
       const e = S.get(id);
       if (!e) return `<div class="list-row">${I('card')}<span class="list-row-main"><span class="list-row-title">${esc(titleOf(id))}</span></span><button type="button" class="btn btn-sm" data-do="see" data-id="${id}">카드 보기</button></div>`;
-      const miss = C.missingOf(e).map((f) => C.LABEL[f]);
-      return `<div class="list-row">${I('card')}<span class="list-row-main"><a class="list-row-title" href="#/card/${id}">${esc(e.title)}</a><span class="list-row-sub">${App.ui.projChip(e.projectId)}${miss.length ? `<span>비어 있는 칸: ${miss.join(', ')}</span>` : ''}</span></span><button type="button" class="btn btn-sm" data-do="see" data-id="${id}">카드 보기</button></div>`;
+      return `<div class="list-row">${I('card')}<span class="list-row-main"><a class="list-row-title" href="#/card/${id}">${esc(e.title)}</a><span class="list-row-sub">${App.ui.projChip(e.projectId)}</span></span><button type="button" class="btn btn-sm" data-do="see" data-id="${id}">카드 보기</button></div>`;
     }).join('')}</div>`;
   }
   function ghFootHTML(m) {
@@ -198,7 +197,7 @@
     const gh = { status: 'ready', step: 0, drafts: out.drafts, picked: out.drafts.map((d) => d.key), madeIds: [], error: out.errors.concat(out.notes).join(' ') }; let text;
     if (out.drafts.length) text = `커밋 ${out.commits}개와 PR ${out.prs}개를 읽고 경험이 될 작업을 ${out.drafts.length}개 찾았어요. 카드로 만들 작업을 골라 주세요.`;
     else if (out.errors.length) { gh.status = 'error'; text = '레포를 다 읽지 못했어요.'; gh.error = out.errors.join(' '); }
-    else { gh.status = 'empty'; gh.madeIds = out.made.map((x) => x.card.id); text = gh.madeIds.length ? '새로 카드로 만들 작업은 없어요. 이 레포에서 만든 경험 카드예요.' : '카드로 만들 만한 작업을 찾지 못했어요. 새 채팅에서 있었던 일을 직접 들려주셔도 좋아요.'; }
+    else { gh.status = 'empty'; gh.madeIds = out.made.map((x) => x.card.id); text = gh.madeIds.length ? '새로 카드로 만들 작업은 없어요. 이 레포에서 만든 경험 카드예요.' : '카드로 만들 만한 작업을 찾지 못했어요.'; }
     S.updateMsg(chatId, msgId, { text, gh }); refresh(chatId);
   }
   function addGithub(chatId) {
@@ -292,7 +291,7 @@
     if (!p) {
       const list = projectsForList();
       return `${headHTML({ title: '새 채팅' })}<div class="chat-body"><div class="chat-pick"><h2>${list.length ? '어떤 프로젝트 이야기인가요?' : '먼저 프로젝트를 만들어 주세요'}</h2>
-        ${list.length ? `<div class="list">${list.map((x) => `<button type="button" class="list-row" data-do="pick" data-id="${x.id}">${I('folder')}<span class="list-row-main"><span class="list-row-title">${esc(x.title)}</span></span>${hasRepos(x) ? `<span class="list-row-actions" title="GitHub 연결됨">${I('github', 16)}<span class="sr-only">GitHub 연결됨</span></span>` : ''}</button>`).join('')}</div>` : '<p class="muted">팀 과제, 동아리, 아르바이트도 프로젝트예요.</p>'}
+        ${list.length ? `<div class="list">${list.map((x) => `<button type="button" class="list-row" data-do="pick" data-id="${x.id}">${I('folder')}<span class="list-row-main"><span class="list-row-title">${esc(x.title)}</span></span>${hasRepos(x) ? `<span class="list-row-actions" title="GitHub 연결됨">${I('github', 16)}<span class="sr-only">GitHub 연결됨</span></span>` : ''}</button>`).join('')}</div>` : ''}
         <button type="button" class="btn ${list.length ? '' : 'btn-primary'}" data-do="new-project">${I('plus', 16)}새 프로젝트</button></div></div>`;
     }
     const connect = params.github && !hasRepos(p);
@@ -303,15 +302,13 @@
   }
   // 새 채팅 안내. AI 의 말이 아니라서 대화에 남기지 않는다
   function guideHTML(p, kw, card) {
-    if (card) return `<section class="chat-guide"><h2>「${esc(card.title)}」 카드에 담을 이야기를 적어 주세요</h2><p>${esc(C.opening(card).text)}</p><p>다른 카드 이야기를 해도 괜찮아요. AI가 알맞은 카드에 담아요.</p></section>`;
-    return `<section class="chat-guide has-char">${App.ui.character([kw], 'chat-guide-char')}<h2>${kw ? `「${esc(kw)}」 역량이 드러난 일을 적어 주세요` : '있었던 일을 적어 주세요'}</h2>
-      <p>${kw ? `${esc(App.keywords.get(kw).desc)}이면 돼요. ` : ''}한 줄이어도 괜찮아요. AI가 이 프로젝트의 알맞은 경험 카드를 골라 채우고, 빠진 내용은 물어봐요.</p>
-      <p>${hasRepos(p) ? '아래 「GitHub에서 찾기」를 누르면 커밋과 PR에서도 경험을 찾을 수 있어요.' : 'GitHub를 연결하면 커밋과 PR에서도 경험을 찾을 수 있어요.'}</p></section>`;
+    if (card) return `<section class="chat-guide"><h2>「${esc(card.title)}」 카드에 담을 이야기를 적어 주세요</h2>${C.opening(card).text ? `<p>${esc(C.opening(card).text)}</p>` : ''}</section>`;
+    return `<section class="chat-guide has-char">${App.ui.character([kw], 'chat-guide-char')}<h2>${kw ? `「${esc(kw)}」 역량이 드러난 일을 적어 주세요` : '있었던 일을 적어 주세요'}</h2>${kw ? `<p>${esc(App.keywords.get(kw).desc)}</p>` : ''}</section>`;
   }
   function emptyHTML(cur) {
     if (cur.missing) return `${isMobile() ? headHTML({ title: 'AI 채팅' }) : ''}<div class="empty chat-empty"><div class="empty-title">보관함에 있거나 지워진 대화방이에요</div><a class="btn" href="#/archive">보관함 보기</a></div>`;
-    return S.projects().length ? '<div class="empty chat-empty"><div class="empty-title">아직 채팅이 없어요</div><p>있었던 일을 한 줄만 적어도 이야기가 시작돼요.</p></div>'
-      : '<div class="empty chat-empty"><div class="empty-title">첫 프로젝트를 만들어 주세요</div><p>GitHub 레포에서 가져오거나 직접 만들 수 있어요.</p></div>';
+    return S.projects().length ? '<div class="empty chat-empty"><div class="empty-title">아직 채팅이 없어요</div></div>'
+      : '<div class="empty chat-empty"><div class="empty-title">첫 프로젝트를 만들어 주세요</div></div>';
   }
 
   function current(params) {
@@ -383,7 +380,7 @@
         if (!S.getProject(cur.projectId)) return;
         if (C.wantsGithub(text) && hasRepos(S.getProject(cur.projectId))) { startGithubChat(cur.projectId, true); return; }
         const fc = focusOf(null, cur); const c = S.createChat({ projectId: cur.projectId, title: App.ai.brief(text, 18), focus: fc ? fc.id : null });
-        if (fc) { const o = C.opening(fc); S.addMsg(c.id, { who: 'ai', card: fc.id, stage: o.stage, text: o.stage ? `「${fc.title}」 카드의 ${o.text}` : `「${fc.title}」 카드에 더 담고 싶은 일을 적어 주세요.` }); }
+        if (fc) { const o = C.opening(fc); S.addMsg(c.id, { who: 'ai', card: fc.id, stage: o.stage, text: o.stage ? `「${fc.title}」 카드를 이어서 채울게요. ${o.text}` : `「${fc.title}」 카드에 더 담고 싶은 일을 적어 주세요.` }); }
         S.addMsg(c.id, { who: 'me', text }); answer(c.id);
         location.replace('#/chat/' + c.id);
       }
@@ -392,7 +389,7 @@
       function setPicked(m, keys) { S.updateMsg(cur.chatId, m.id, { gh: Object.assign({}, m.gh, { picked: keys }) }); }
       function afterMade(m, ids) {
         const g = m.gh; const all = [...new Set((g.madeIds || []).concat(ids))];
-        S.updateMsg(cur.chatId, m.id, { text: `경험 카드 ${all.length}장을 만들었어요.${all.some((id) => S.get(id) && C.missingOf(S.get(id)).length) ? ' 비어 있는 칸은 이 대화방에서 이어서 채울 수 있어요.' : ''}`, gh: Object.assign({}, g, { status: 'done', madeIds: all, picked: [] }) });
+        S.updateMsg(cur.chatId, m.id, { text: `경험 카드 ${all.length}장을 만들었어요.`, gh: Object.assign({}, g, { status: 'done', madeIds: all, picked: [] }) });
       }
       // 제안을 허용하거나 거절한다. 허용하면 바뀐 칸을 오른쪽 카드에서 보여 준다
       function decideNow(id, yes) {

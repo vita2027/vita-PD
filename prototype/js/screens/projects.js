@@ -65,7 +65,7 @@
   }
   function githubHTML(p, primary) {
     const repos = p.repos || [];
-    if (!repos.length) return `<section class="panel pj-gh" aria-label="GitHub"><div class="pj-gh-off">${App.icon('github', 20)}<p>GitHub를 연결하면 커밋과 PR에서 경험을 찾아 줘요.</p><button type="button" class="btn" data-act="connect">GitHub 연결</button></div></section>`;
+    if (!repos.length) return `<section class="panel pj-gh" aria-label="GitHub"><div class="pj-gh-off">${App.icon('github', 20)}<p>연결한 레포가 없어요</p><button type="button" class="btn" data-act="connect">GitHub 연결</button></div></section>`;
     return `<section class="panel pj-gh" aria-label="GitHub"><ul class="pj-repos">${repos.map(repoRow).join('')}</ul>
       <div class="pj-gh-acts"><a class="btn ${primary ? 'btn-primary' : ''}" href="#/vault/p/${encodeURIComponent(p.id)}/github">${App.icon('github', 16)}GitHub로 경험 카드 만들기</a><button type="button" class="btn btn-ghost" data-act="connect">${App.icon('plus', 16)}레포 추가</button></div></section>`;
   }
@@ -78,7 +78,7 @@
   App.ui.openManualCard = function (projectId) {
     App.ui.modal({
       title: '경험 카드 직접 만들기', confirmText: '만들기',
-      body: `<div class="field"><label class="label" for="mc-title">제목</label><input class="input" id="mc-title" maxlength="60" placeholder="예: 검색 API 응답 속도 개선" /><p class="field-hint">만든 뒤 카드에서 상황·과제·행동·결과와 역량을 직접 써요.</p><p class="field-error" id="mc-title-e" role="alert" hidden></p></div>`,
+      body: `<div class="field"><label class="label" for="mc-title">제목</label><input class="input" id="mc-title" maxlength="60" placeholder="예: 검색 API 응답 속도 개선" /><p class="field-error" id="mc-title-e" role="alert" hidden></p></div>`,
       onOpen(r) { r.querySelector('#mc-title').focus(); },
       onConfirm(r) {
         const i = r.querySelector('#mc-title'); const v = i.value.trim();
@@ -90,10 +90,9 @@
     });
   };
   function cardsHTML(p, cards, primary) {
-    const linked = (p.repos || []).length;
     return `<section class="section" data-pj-cards><div class="pj-sec-head"><h2 class="section-title">경험 카드 ${cards.length ? `<span class="count">${cards.length}</span>` : ''}</h2>${cards.length ? makeBtns(p, primary) : ''}</div>
       ${cards.length ? `<div class="exp-grid">${cards.map((e) => App.ui.expCard(e, { period: false })).join('')}</div>`
-        : `<div class="empty pj-empty"><div class="empty-title">아직 경험 카드가 없어요</div><p>${linked ? '연결한 GitHub에서 여러 장을 한 번에 만들거나, AI와 이야기하며 한 장씩 만들 수 있어요.' : 'AI와 이야기하면 첫 카드가 만들어져요. GitHub를 연결하면 여러 장을 한 번에 만들 수도 있어요.'} AI 없이 직접 써도 돼요.</p>${makeBtns(p, primary)}</div>`}</section>`;
+        : `<div class="empty pj-empty"><div class="empty-title">아직 경험 카드가 없어요</div>${makeBtns(p, primary)}</div>`}</section>`;
   }
   const ghFirstOf = (p) => (p.repos || []).length > 0 && !S.cardsOf(p.id).length; // 주 버튼은 하나만
   function missingHTML(id) {

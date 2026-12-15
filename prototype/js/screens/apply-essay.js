@@ -72,7 +72,7 @@
     return groups.length ? groups.map((l) => `<div class="ae-group">${l.map((e) => choice(app, q, e, [])).join('')}</div>`).join('') : '<p class="subtle ae-none">찾는 카드가 없어요.</p>';
   }
   function cardsHtml(app, q, st) {
-    if (!App.store.list().length) return `<section class="ae-sec"><h3 class="section-title">경험 카드 고르기</h3><div class="panel ae-nocard"><p>아직 경험 카드가 없어요. 카드가 있으면 AI가 자소서를 써 드려요.</p>
+    if (!App.store.list().length) return `<section class="ae-sec"><h3 class="section-title">경험 카드 고르기</h3><div class="panel ae-nocard"><p>아직 경험 카드가 없어요.</p>
       ${written(q) ? '' : '<button type="button" class="btn btn-ghost" data-ae="manual">직접 쓰기</button>'}<button type="button" class="btn" data-chat data-chat-kw="${esc((q.keywords || [])[0] || '')}">${I('chat', 16)}AI 채팅 시작하기</button></div></section>`;
     const hits = App.ai.cardsFor(q.keywords); const kws = q.keywords || []; const rest = otherCards(q).reduce((n, l) => n + l.length, 0);
     const pick = st.pick == null ? !written(q) : st.pick;
@@ -90,7 +90,7 @@
   // 고른 카드: 어느 프로젝트의 어떤 카드인지 + 생성 버튼
   function pickedHtml(q) {
     const ids = idsOf(q); const n = liveIds(q).length; const busy = writing.has(keyOf(q.id)); const redo = written(q);
-    const hint = !n ? '경험 카드를 하나 이상 골라 주세요' : n > 2 ? '1~2장을 고르면 한 경험을 더 자세히 쓸 수 있어요' : redo && cardsChanged(q) ? '다시 생성하면 바꾼 카드로 새로 써요' : '';
+    const hint = !n ? '경험 카드를 하나 이상 골라 주세요' : '';
     return `<div class="ae-picked"><div class="ae-picked-main"><div class="label">고른 경험 카드 ${n ? `<span class="count">${n}</span>` : ''}</div>
         ${ids.length ? `<ul>${ids.map((id) => `<li class="ae-chip">${App.store.get(id) ? App.ui.character(App.store.get(id).keywords, 'ae-chip-char') : ''}${U().cardRef(id)}<button type="button" class="chip-x" data-ae-unpick="${esc(id)}" aria-label="${esc((App.store.get(id) || { title: '지워진 카드' }).title)} 빼기">${I('close', 14)}</button></li>`).join('')}</ul>` : ''}
         ${hint ? `<p class="subtle">${hint}</p>` : ''}</div>
@@ -127,7 +127,7 @@
   }
   function render(app) {
     const ui = uiOf(app.id);
-    if (!(app.essays || []).length) return `<div class="empty"><div class="empty-title">자소서 문항이 없어요</div><p>문항을 넣으면 어울리는 경험 카드를 찾아 드려요.</p><button type="button" class="btn btn-primary" data-ae="add">${I('plus', 16)}문항 추가</button></div>`;
+    if (!(app.essays || []).length) return `<div class="empty"><div class="empty-title">자소서 문항이 없어요</div><button type="button" class="btn btn-primary" data-ae="add">${I('plus', 16)}문항 추가</button></div>`;
     return `<div class="ae ${ui.inside ? 'is-inside' : ''}"><nav class="ae-nav" aria-label="자소서 문항">${navHtml(app, ui)}</nav><div class="ae-detail">${detailHtml(app, ui)}</div></div>`;
   }
 

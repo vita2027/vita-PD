@@ -77,7 +77,7 @@
       promise.then((r) => {
         if (!el.contains(box)) return; let n = 0;
         [['summary', r.summary], ['stack', (r.stack || []).join(', ')]].forEach(([k, v]) => { if (v && !d[k].trim()) { d[k] = v; $('#pf-' + k).value = v; n++; } });
-        box.innerHTML = n || d.summary || d.stack ? `${I('sparkle', 15)}<span>AI가 레포를 읽고 채웠어요. 자유롭게 고칠 수 있어요.</span>` : '<span>레포에서 개요를 찾지 못했어요. 직접 적어 주세요.</span>';
+        box.innerHTML = n || d.summary || d.stack ? `${I('sparkle', 15)}<span>AI가 레포를 읽고 채웠어요.</span>` : '<span>레포에서 개요를 찾지 못했어요. 직접 적어 주세요.</span>';
       }, (e) => {
         if (!el.contains(box)) return;
         box.innerHTML = `${I('warning', 15)}<span>${esc(e.message || '레포를 읽지 못했어요.')} 직접 적어도 돼요.</span>${opts.onRetry ? '<button type="button" class="btn btn-ghost btn-sm" data-pf-retry>다시 시도</button>' : ''}`;

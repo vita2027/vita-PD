@@ -24,7 +24,7 @@
     if (sorted.length) return paged(st, sorted, (p) => App.ui.projectFolder(p), 'folder-grid');
     return `<div class="empty"><div class="empty-title">${esc(st.cat)} 프로젝트가 아직 없어요</div><button type="button" class="btn" data-act="clear">전체 보기</button></div>`;
   }
-  const noProjects = () => `<div class="empty"><div class="empty-title">아직 프로젝트가 없어요</div><p>팀 과제, 동아리, 아르바이트도 프로젝트가 돼요.</p>
+  const noProjects = () => `<div class="empty"><div class="empty-title">아직 프로젝트가 없어요</div>
     <button type="button" class="btn btn-primary" data-act="new">${App.icon('plus', 16)}새 프로젝트</button></div>`;
 
   /* ---------- 경험 카드 ---------- */
@@ -44,8 +44,8 @@
     App.ui.modal({
       title: '새 경험 카드', confirmText: '다음',
       body: `<div class="field"><label class="label" for="nc-project">프로젝트</label><select class="select" id="nc-project">${S.projects().map((p) => `<option value="${esc(p.id)}">${esc(p.title)}</option>`).join('')}</select></div>
-        <div class="field" role="radiogroup" aria-label="만드는 방법"><label class="choice"><input type="radio" name="nc-how" value="chat" checked /><span class="choice-main"><span class="choice-title">AI 채팅으로 만들기</span><span class="choice-sub">AI와 이야기하면 카드가 채워져요.</span></span></label>
-        <label class="choice"><input type="radio" name="nc-how" value="manual" /><span class="choice-main"><span class="choice-title">직접 만들기</span><span class="choice-sub">제목부터 하나씩 직접 써요.</span></span></label></div>`,
+        <div class="field" role="radiogroup" aria-label="만드는 방법"><label class="choice"><input type="radio" name="nc-how" value="chat" checked /><span class="choice-main"><span class="choice-title">AI 채팅으로 만들기</span></span></label>
+        <label class="choice"><input type="radio" name="nc-how" value="manual" /><span class="choice-main"><span class="choice-title">직접 만들기</span></span></label></div>`,
       onConfirm(r) {
         const id = r.querySelector('#nc-project').value; const how = r.querySelector('[name=nc-how]:checked').value;
         setTimeout(() => (how === 'chat' ? App.startChat({ projectId: id, cardId: '', keyword: '', github: false }) : App.ui.openManualCard(id)), 0); return true;

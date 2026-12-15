@@ -101,7 +101,6 @@
 @keyframes chat-ink { from { background-size: 0 100%; } }
 
 .cc-n { margin-left: 8px; font-size: var(--fs-sm); font-weight: 500; color: var(--text-3); font-variant-numeric: tabular-nums; }
-.cc-hint { padding: 0 4px; font-size: var(--fs-sm); color: var(--text-3); }
 .cc-empty { display: flex; flex-direction: column; gap: 4px; padding: 20px; border: 1px solid var(--surface-3); border-radius: var(--radius); background: var(--card-linear); color: var(--text-2); }
 .cc-list { display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 0; list-style: none; }
 /* 경험 카드를 줄인 모습: 하늘색 바깥 면 안에 검은 면(제목 · 역량). 펼치면 캐릭터가 나온다 */

@@ -195,11 +195,10 @@
   // ---------- 질문 ----------
   const josa = (w, a, b) => { const c = String(w).charCodeAt(String(w).length - 1) - 0xac00; return w + (c >= 0 && c <= 11171 && c % 28 === 0 ? b : a); };
   const missingOf = (card) => STAGES.filter((f) => !card.star[f]);
-  // 카드를 펼쳐 두고 새 채팅을 열 때의 안내
+  // 카드를 펼쳐 두고 새 채팅을 열 때 묻는 말 (빈칸이 없으면 묻지 않는다)
   function opening(card) {
     const miss = missingOf(card)[0]; const q = miss && window.SEED.followups[miss][0];
-    if (!miss) return { stage: null, text: '네 칸이 모두 채워진 카드예요. 더 있었던 일이 있으면 적어 주세요.' };
-    return { stage: miss, text: `${josa(LABEL[miss], '은', '는')} 아직 비어 있어요. ${q}` };
+    return miss ? { stage: miss, text: q } : { stage: null, text: '' };
   }
   function ask(chat, stage, alt) {
     const F = window.SEED.followups; const asked = chat.msgs.filter((m) => m.who === 'ai').map((m) => m.text).join('\n');

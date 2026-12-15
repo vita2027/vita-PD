@@ -509,6 +509,7 @@ a.list-row:focus-visible, button.list-row:focus-visible, .list-row:focus-visible
 .modal-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 22px 24px 0; font-size: var(--fs-lg); font-weight: 700; letter-spacing: -0.015em; line-height: 1.4; }
 .modal-head .icon-btn { margin: -6px -8px -6px 0; }
 .modal-body { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 24px 24px; color: var(--text-2); }
+.modal-body:empty { flex: none; padding: 0 0 22px; }
 .modal-body .label, .modal-body .input, .modal-body .textarea, .modal-body .select, .modal-body .choice { color: var(--text); }
 .modal-foot { flex: none; display: flex; justify-content: flex-end; gap: 8px; padding: 14px 24px; border-top: 1px solid var(--border); }
 @keyframes fade { from { opacity: 0; } }

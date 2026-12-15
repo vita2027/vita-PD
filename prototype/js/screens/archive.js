@@ -14,8 +14,8 @@
     title: '보관함',
     render() {
       const list = S.archive();
-      return `<div class="page page-narrow ar-page"><header class="page-head"><div><h1>보관함</h1>${list.length ? '<p>보관한 프로젝트는 꺼낼 때까지 다른 화면에 보이지 않아요.</p>' : ''}</div></header>
-        ${list.length ? `<ul class="list ar-list">${list.map(rowHTML).join('')}</ul>` : '<div class="empty"><div class="empty-title">보관한 프로젝트가 없어요</div><p>프로젝트 메뉴에서 「보관함으로 옮기기」를 누르면 여기에 모여요.</p><a class="btn" href="#/vault">경험 위키로</a></div>'}</div>`;
+      return `<div class="page page-narrow ar-page"><header class="page-head"><div><h1>보관함</h1></div></header>
+        ${list.length ? `<ul class="list ar-list">${list.map(rowHTML).join('')}</ul>` : '<div class="empty"><div class="empty-title">보관한 프로젝트가 없어요</div><a class="btn" href="#/vault">경험 위키로</a></div>'}</div>`;
     },
     mount(root) {
       // 다시 그려도 보던 자리에 그대로

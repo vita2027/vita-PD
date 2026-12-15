@@ -31,7 +31,6 @@
 .cd-star [data-wr]:not(:focus-within):not(:has([data-wr-save]:not([disabled]))) .wr-foot { display: none; }
 
 /* 역량 고르기 */
-.cd-kw-help { margin-bottom: 14px; }
 .cd-kw-pick { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* 회고 */

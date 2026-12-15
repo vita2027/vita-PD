@@ -104,7 +104,7 @@
   App.screens.timeline = {
     title: '경험 타임라인',
     render() {
-      if (!S.list().length) return `<div class="page"><h1 class="page-title">경험 타임라인</h1><div class="empty"><div class="empty-title">아직 경험 카드가 없어요</div><p>AI와 이야기하면 카드가 만들어지고, 여기에서 시간에 따라 뻗어 나가는 모습을 볼 수 있어요.</p><button type="button" class="btn btn-primary" data-chat>${I('chat', 16)}AI 채팅 시작</button></div></div>`;
+      if (!S.list().length) return `<div class="page"><h1 class="page-title">경험 타임라인</h1><div class="empty"><div class="empty-title">아직 경험 카드가 없어요</div><button type="button" class="btn btn-primary" data-chat>${I('chat', 16)}AI 채팅 시작</button></div></div>`;
       const me = (App.auth.current() || {}).id;
       if (ui.me !== me) { ui.me = me; ui.kw = ''; let f = []; try { f = JSON.parse(localStorage.getItem(foldKey(me)) || '[]'); } catch (e) { /* ignore */ } ui.fold = new Set(f); }
       ui.fold.forEach((id) => { if (!S.getProject(id)) ui.fold.delete(id); });

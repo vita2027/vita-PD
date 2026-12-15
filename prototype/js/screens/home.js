@@ -5,12 +5,11 @@
   const chatBtn = `<button type="button" class="btn btn-primary" data-chat>${I('chat', 16)}AI 채팅 시작</button>`;
   function body() {
     if (!S.projects().length) return `<div class="empty home-empty">${App.ui.character([], 'home-char')}<h1>첫 프로젝트를 만들어 보세요</h1>
-      <p>팀 과제, 동아리, 아르바이트도 프로젝트예요.</p>
       <button type="button" class="btn btn-primary btn-lg" data-new>${I('plus', 16)}새 프로젝트</button></div>${appsBlock()}`;
     const skills = skillsBlock(); const lists = appsBlock();
     const blocks = cardsBlock() + recordBlock() + (skills && lists ? `<div class="home-cols">${skills}<div>${lists}</div></div>` : skills + lists);
     return `<header class="page-head"><h1>홈</h1><div class="page-head-actions">${chatBtn}</div></header>
-      ${blocks || '<div class="empty"><div class="empty-title">아직 채팅이 없어요</div><p>있었던 일을 AI와 이야기하면 경험 카드가 만들어져요.</p></div>'}`;
+      ${blocks || '<div class="empty"><div class="empty-title">아직 채팅이 없어요</div></div>'}`;
   }
 
   /* ---------- 최근 경험 카드 (최근에 고친 4장, 좁으면 옆으로 넘긴다) ---------- */
@@ -84,12 +83,10 @@
       const [x, y] = at(i, 1.1); const dx = x - SK.cx; const al = Math.abs(dx) < 8 ? (y < SK.cy ? 'top' : 'bottom') : dx > 0 ? 'start' : 'end'; // 라벨이 축 끝에 붙는 쪽
       return `<a class="sk-label is-${al}" href="#/vault?view=cards&kw=${encodeURIComponent(d.k.name)}" style="left:${(x / SK.w * 100).toFixed(2)}%;top:${(y / SK.h * 100).toFixed(2)}%" data-sk="${i}" aria-label="${esc(d.k.name)}: 경험 카드 ${d.count}장"><span class="sk-name">${esc(d.k.name)}</span><span class="sk-n ${d.count ? '' : 'is-zero'}">${d.count}장</span></a>`;
     }).join('');
-    const none = data.filter((d) => !d.count).map((d) => d.k.name);
     return `<section class="section"><h2 class="section-title">내 역량<a class="more" href="#/timeline">경험 타임라인</a></h2>
       <div class="card sk"><div class="sk-fig">
         <svg viewBox="0 0 ${SK.w} ${SK.h}" role="img" aria-label="역량별 경험 카드 수">${grid}${shape}${dots}</svg>${labels}
         <div class="sk-tip" role="tooltip" hidden></div></div>
-        <p class="sk-note">역량마다 그 역량이 담긴 경험 카드 수예요. 이름을 누르면 그 카드들을 볼 수 있어요.${none.length ? ` 아직 카드가 없는 역량: ${none.map(esc).join(', ')}` : ''}</p>
         <table class="sr-only"><caption>역량별 경험 카드 수</caption><thead><tr><th scope="col">역량</th><th scope="col">카드 수</th></tr></thead><tbody>${data.map((d) => `<tr><th scope="row">${esc(d.k.name)}</th><td>${d.count}장</td></tr>`).join('')}</tbody></table></div></section>`;
   }
 

@@ -14,7 +14,7 @@
       if (S.github()) return true;
       App.ui.modal({
         title: 'GitHub 계정을 먼저 연결해 주세요', confirmText: '연결하러 가기',
-        body: '<p>GitHub 계정을 인증하면 내 레포를 불러와서 고를 수 있어요. 연결한 뒤 이 화면으로 돌아와요.</p>',
+        body: '',
         onConfirm() { setTimeout(() => App.githubLink.go(resume), 0); return true; },
       });
       return false;
@@ -55,7 +55,6 @@
   const reposOf = (g) => new Set((g.owners || []).flatMap((o) => o.repos.map((r) => App.github.keyOf(r.owner, r.name)))).size;
   function offHTML() {
     return `<section class="card gl-off">${I('github', 40)}<h2>GitHub 계정을 연결해 주세요</h2>
-      <p>인증하면 내 레포와 소속 조직의 레포를 불러와요. 프로젝트를 만들거나 연결할 때 그중에서 고르면 돼요.</p>
       <button type="button" class="btn btn-primary btn-lg" data-act="auth">${I('github', 18)}GitHub로 인증하기</button>
       <p class="subtle">레포를 읽기만 해요. 로그인에는 쓰지 않아요.</p></section>`;
   }
