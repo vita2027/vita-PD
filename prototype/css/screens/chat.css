@@ -32,10 +32,9 @@
 .chat-proj-gh { flex: none; color: var(--text-3); }
 .chat-row-link { flex: 1; min-width: 0; min-height: 38px; display: flex; align-items: center; gap: 8px; padding: 4px 12px 4px 32px; border-radius: var(--radius-pill); font-size: var(--fs-sm); color: var(--text-2); }
 .chat-row-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chat-row-when { margin-left: auto; flex: none; font-size: var(--fs-xs); color: var(--text-3); font-variant-numeric: tabular-nums; }
 /* 연 대화방: 꽉 찬 주황 알약과 흰 글자 */
 .chat-row.is-on, .chat-row.is-on:hover { background: var(--primary); }
-.chat-row.is-on :is(.chat-row-title, .chat-row-when, .icon-btn) { color: var(--on-primary); }
+.chat-row.is-on :is(.chat-row-title, .icon-btn) { color: var(--on-primary); }
 .chat-row.is-on .chat-row-title { font-weight: 600; }
 .chat-row.is-on .icon-btn:is(:hover, [aria-expanded="true"]) { background: var(--primary-hover); }
 .chat-proj-btn:focus-visible, .chat-row-link:focus-visible { outline-offset: -2px; }
@@ -49,7 +48,7 @@
 @media (hover: hover) and (min-width: 901px) {
   .chat-row-acts { opacity: 0; }
   :is(.chat-row, .chat-proj-row):is(:hover, :focus-within, :has([aria-expanded="true"][aria-haspopup])) > .chat-row-acts { opacity: 1; }
-  .chat-row:is(:hover, :focus-within, :has([aria-expanded="true"][aria-haspopup])) .chat-row-when { visibility: hidden; }
+  .chat-row:is(:hover, :focus-within, :has([aria-expanded="true"][aria-haspopup])) > a.chat-row-link { padding-right: 38px; } /* 메뉴가 이름을 가리지 않게 */
 }
 @media (hover: none), (max-width: 900px) { .chat-row > .chat-row-acts { position: static; } }
 

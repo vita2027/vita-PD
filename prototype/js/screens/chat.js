@@ -43,11 +43,6 @@
   }
   const hasRepos = (p) => !!(p && (p.repos || []).length);
   const projectsForList = () => S.projects().sort((a, b) => (a.status === b.status ? 0 : a.status === 'ongoing' ? -1 : 1));
-  function whenLabel(at) {
-    const day = String(at || '').slice(0, 10); if (!day) return '';
-    if (day === S.localDay()) return String(at).slice(11, 16);
-    return App.ui.date(day);
-  }
 
   /* ---------------- 왼쪽: 프로젝트 › 채팅 ---------------- */
   const menu = (label, items, size = 18) => `<div class="menu"><button type="button" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(label)}">${I('more', size)}</button><div class="menu-list">${items}</div></div>`;
@@ -67,7 +62,7 @@
             <button type="button" class="chat-proj-btn" data-do="fold" data-id="${p.id}" aria-expanded="${!closed}">${I(closed ? 'chevron-right' : 'chevron-down', 16)}<span class="chat-proj-name">${esc(p.title)}</span>${hasRepos(p) ? `<span class="chat-proj-gh" title="GitHub 연결됨">${I('github', 14)}<span class="sr-only">GitHub 연결됨</span></span>` : ''}</button>
             <div class="chat-row-acts"><button type="button" class="icon-btn" data-do="new-chat" data-id="${p.id}" aria-label="「${esc(p.title)}」에서 새 채팅">${I('plus')}</button>${projectMenu(p)}</div>
           </div>
-          ${closed ? '' : `<div class="chat-rows">${isNew ? `<div class="chat-row is-on"><span class="chat-row-link" aria-current="page"><span class="chat-row-title">새 채팅</span></span></div>` : ''}${shown.map((c) => `<div class="chat-row ${c.id === cur.chatId ? 'is-on' : ''}"><a class="chat-row-link" href="#/chat/${c.id}" ${c.id === cur.chatId ? 'aria-current="page"' : ''}><span class="chat-row-title" title="${esc(c.title)}">${esc(c.title)}</span><span class="chat-row-when">${whenLabel(c.updatedAt)}</span></a><div class="chat-row-acts">${chatMenu(c)}</div></div>`).join('')}
+          ${closed ? '' : `<div class="chat-rows">${isNew ? `<div class="chat-row is-on"><span class="chat-row-link" aria-current="page"><span class="chat-row-title">새 채팅</span></span></div>` : ''}${shown.map((c) => `<div class="chat-row ${c.id === cur.chatId ? 'is-on' : ''}"><a class="chat-row-link" href="#/chat/${c.id}" ${c.id === cur.chatId ? 'aria-current="page"' : ''}><span class="chat-row-title" title="${esc(c.title)}">${esc(c.title)}</span></a><div class="chat-row-acts">${chatMenu(c)}</div></div>`).join('')}
             ${!chats.length && !isNew ? '<p class="chat-none">아직 대화방이 없어요</p>' : ''}
             ${chats.length > shown.length ? `<button type="button" class="chat-more" data-do="more" data-id="${p.id}">${chats.length - shown.length}개 더 보기</button>` : ''}</div>`}
         </div>`;
