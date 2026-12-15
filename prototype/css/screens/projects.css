@@ -22,7 +22,7 @@ a.pj-repo-name:hover { text-decoration: underline; text-underline-offset: 3px; }
 .pj-make { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 
 /* 카테고리별 정보 · 기술 스택 */
-.pj-summary { white-space: pre-line; overflow-wrap: anywhere; }
+.page-head .pj-summary { max-width: none; white-space: pre-line; overflow-wrap: anywhere; } /* 자리가 남으면 한 줄로 */
 .pj-info { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-top: 14px; font-size: var(--fs-sm); }
 .pj-info > div { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
 .pj-info dt { flex: none; color: var(--text-3); }
