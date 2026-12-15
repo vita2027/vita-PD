@@ -1,6 +1,6 @@
 /* 경험 타임라인 — #/timeline
    왼쪽에서 오른쪽으로 시간이 흐른다. 프로젝트는 시작한 달에서 가지를 내어 끝난 달(진행 중이면 지금)까지 뻗고,
-   경험 카드는 그 가지에서 그 카드의 달에 잔가지로 갈라져 나온다. 프로젝트는 시작한 순서대로 위에서 아래로.
+   경험 카드는 그 가지에서 잔가지로 갈라져 나온다 (카드에는 기간이 없어서 만든 순서대로 가지 위에 고르게 나눈다). 프로젝트는 시작한 순서대로 위에서 아래로.
    들어오면 한 번, 가지가 시간 순서대로 자라 나온다 (다시 보기 버튼, 움직임 줄이기면 완성된 모습만).
    프로젝트는 주황, 경험 카드는 파랑. 역량을 고르면 그 역량이 담긴 카드만 검은 알약으로 도드라진다. 프로젝트마다 카드를 접었다 펼 수 있다 (계정마다 기억) */
 (function (App) {
@@ -17,19 +17,16 @@
   const ym = (s) => { const m = String(s || '').match(/^(\d{4})-(\d{2})/); return m ? Number(m[1]) * 12 + Number(m[2]) - 1 : null; };
   const nowM = () => ym(S.localDay());
   const label = (m) => `${Math.floor(m / 12)}년 ${(m % 12) + 1}월`;
-  const cardM = (e) => ym(e.period && e.period.start) ?? ym(e.createdAt);
 
   // 프로젝트마다 가지 하나: { p, start, end, ongoing, cards:[{ e, m }] }. 시작한 순서대로
   function branches() {
     const now = nowM();
     return S.projects().map((p) => {
-      const cards = S.cardsOf(p.id).map((e) => ({ e, m: cardM(e) })).filter((c) => c.m != null)
-        .sort((a, b) => a.m - b.m || String(a.e.createdAt).localeCompare(String(b.e.createdAt)));
-      const ms = cards.map((c) => c.m);
-      const start = Math.min(ym(p.period && p.period.start) ?? Infinity, ...ms);
+      const es = S.cardsOf(p.id).sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
+      const start = Math.min(ym(p.period && p.period.start) ?? ym(p.createdAt) ?? Infinity, now);
       const ongoing = p.status !== 'done';
-      const end = ongoing ? now : Math.max(ym(p.period && p.period.end) ?? -Infinity, ...ms, start);
-      return { p, start, end: Math.min(Math.max(end, start), now), ongoing, cards };
+      const end = ongoing ? now : Math.min(Math.max(ym(p.period && p.period.end) ?? start, start), now);
+      return { p, start, end, ongoing, cards: es.map((e, i) => ({ e, m: start + ((end - start) * (i + 1)) / (es.length + 1) })) };
     }).filter((b) => Number.isFinite(b.start)).sort((a, b) => a.start - b.start || a.end - b.end);
   }
 
@@ -64,7 +61,7 @@
         return `<g class="tl-card ${kw ? (hit ? 'is-hit' : 'is-dim') : ''}" style="--d:${d.toFixed(2)}s">
           <path class="tl-twig" d="M${cx} ${ly}V${cy - 9}Q${cx} ${cy} ${cx + 9} ${cy}H${cx + 14}" pathLength="1"/>
           <circle class="tl-fork" cx="${cx}" cy="${ly}" r="2.5"/>
-          <a href="#/card/${esc(c.e.id)}" data-tl="${esc(c.e.id)}" aria-label="${esc(c.e.title)}, ${label(c.m)}${c.e.keywords.length ? `, 역량 ${esc(c.e.keywords.join(', '))}` : ''}">
+          <a href="#/card/${esc(c.e.id)}" data-tl="${esc(c.e.id)}" aria-label="${esc(c.e.title)}${c.e.keywords.length ? `, 역량 ${esc(c.e.keywords.join(', '))}` : ''}">
             <rect class="tl-hit" x="${cx + 10}" y="${cy - 12}" width="${Math.min(260, G.right - 30)}" height="24" rx="12"/>
             <circle class="tl-dot" cx="${cx + 19}" cy="${cy}" r="5"/>
             <text class="tl-name" x="${cx + 30}" y="${cy + 4.5}">${esc(shortTitle(c.e).length > 26 ? shortTitle(c.e).slice(0, 25) + '…' : shortTitle(c.e))}</text>
@@ -86,7 +83,7 @@
 
   function listHTML(list) {
     // 화면 읽기용: 같은 내용을 시간 순서 목록으로
-    return `<ol class="sr-only">${list.map((b) => `<li>${esc(S.projectName(b.p))}, ${label(b.start)}부터 ${b.ongoing ? '지금까지' : label(b.end) + '까지'}<ol>${b.cards.map((c) => `<li><a href="#/card/${esc(c.e.id)}">${esc(c.e.title)}</a>, ${label(c.m)}</li>`).join('')}</ol></li>`).join('')}</ol>`;
+    return `<ol class="sr-only">${list.map((b) => `<li>${esc(S.projectName(b.p))}, ${label(b.start)}부터 ${b.ongoing ? '지금까지' : label(b.end) + '까지'}<ol>${b.cards.map((c) => `<li><a href="#/card/${esc(c.e.id)}">${esc(c.e.title)}</a></li>`).join('')}</ol></li>`).join('')}</ol>`;
   }
 
   App.screens.timeline = {
@@ -122,11 +119,11 @@
         if (grow && motionOK()) setTimeout(() => { if (svg.isConnected) svg.classList.replace('is-grow', 'is-still'); }, (GROW + 1) * 1000);
         svg.querySelectorAll('.tl-card a').forEach((a) => { const t = a.querySelector('.tl-name'); a.querySelector('.tl-hit').setAttribute('width', Math.ceil(t.getComputedTextLength() + 30)); }); // 강조 알약은 이름 길이만큼
       }
-      // 카드에 올리면: 프로젝트, 달, 역량
+      // 카드에 올리면: 프로젝트, 프로젝트 기간, 역량
       const show = (a) => {
         if (!a) { tip.hidden = true; return; }
         const e = S.get(a.dataset.tl); if (!e) return;
-        tip.innerHTML = `<div class="tl-tip-face"><b>${esc(e.title)}</b>${e.keywords.length ? `<span class="tl-tip-kws">${e.keywords.map((k) => `<span class="exp-kw${k === ui.kw ? ' is-match' : ''}"># ${esc(k)}</span>`).join('')}</span>` : ''}</div><div class="tl-tip-sub">${App.ui.projChip(e.projectId)}<span>${label(cardM(e))}</span></div>`;
+        tip.innerHTML = `<div class="tl-tip-face"><b>${esc(e.title)}</b>${e.keywords.length ? `<span class="tl-tip-kws">${e.keywords.map((k) => `<span class="exp-kw${k === ui.kw ? ' is-match' : ''}"># ${esc(k)}</span>`).join('')}</span>` : ''}</div><div class="tl-tip-sub">${App.ui.projChip(e.projectId)}<span>${esc(App.ui.projectPeriod(S.getProject(e.projectId)))}</span></div>`;
         tip.hidden = false;
         const r = a.querySelector('.tl-dot').getBoundingClientRect(); const box = wrap.getBoundingClientRect();
         let left = r.left - box.left - 8; left = Math.max(8, Math.min(box.width - tip.offsetWidth - 8, left));

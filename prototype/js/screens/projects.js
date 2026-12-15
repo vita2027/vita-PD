@@ -87,7 +87,7 @@
   function cardsHTML(p, cards, primary) {
     const linked = (p.repos || []).length;
     return `<section class="section"><div class="pj-sec-head"><h2 class="section-title">경험 카드 ${cards.length ? `<span class="count">${cards.length}</span>` : ''}</h2>${cards.length ? makeBtns(p, primary) : ''}</div>
-      ${cards.length ? `<div class="exp-grid">${cards.map((e) => App.ui.expCard(e)).join('')}</div>`
+      ${cards.length ? `<div class="exp-grid">${cards.map((e) => App.ui.expCard(e, { period: false })).join('')}</div>`
         : `<div class="empty pj-empty"><div class="empty-title">아직 경험 카드가 없어요</div><p>${linked ? '연결한 GitHub에서 여러 장을 한 번에 만들거나, AI와 이야기하며 한 장씩 만들 수 있어요.' : 'AI와 이야기하면 첫 카드가 만들어져요. GitHub를 연결하면 여러 장을 한 번에 만들 수도 있어요.'} AI 없이 직접 써도 돼요.</p>${makeBtns(p, primary)}</div>`}</section>`;
   }
   function missingHTML(id) {

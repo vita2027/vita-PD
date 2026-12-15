@@ -7,7 +7,8 @@
   const one = (t) => String(t || '').trim().replace(/\s+/g, ' ');
 
   function headHTML(e) {
-    const meta = `<div class="meta cd-meta">${App.ui.projChip(e.projectId, { link: true })}${e.period && e.period.start ? `<span>${App.icon('calendar', 15)}${esc(App.ui.projectPeriod({ period: e.period, status: 'ongoing' }))}</span>` : ''}${e.role ? `<span>${esc(e.role)}</span>` : ''}${e.source === 'github' ? `<span>${App.icon('github', 15)}GitHub</span>` : ''}${e.source === 'manual' ? `<span>${App.icon('edit', 15)}직접 만든 카드</span>` : ''}</div>`;
+    const pj = S.getProject(e.projectId); const period = pj ? App.ui.projectPeriod(pj) : ''; // 기간은 프로젝트의 것
+    const meta = `<div class="meta cd-meta">${App.ui.projChip(e.projectId, { link: true })}${period ? `<span title="프로젝트 기간">${App.icon('calendar', 15)}${esc(period)}</span>` : ''}${e.role ? `<span>${esc(e.role)}</span>` : ''}${e.source === 'github' ? `<span>${App.icon('github', 15)}GitHub</span>` : ''}${e.source === 'manual' ? `<span>${App.icon('edit', 15)}직접 만든 카드</span>` : ''}</div>`;
     return `<header class="cd-hero">
       <div class="cd-face"><h1>${esc(e.title)}</h1>
         <div class="cd-kws">${e.keywords.map((k) => `<span class="exp-kw"># ${esc(k)}</span>`).join('')}<button type="button" class="cd-kw-edit" data-act="keywords">${e.keywords.length ? '역량 바꾸기' : '역량 고르기'}</button></div>

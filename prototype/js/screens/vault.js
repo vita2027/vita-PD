@@ -2,7 +2,7 @@
               #/vault?view=cards 경험 카드 (?q=<제목>&kw=<역량>&project=<프로젝트 id>&page=<쪽>) */
 (function (App) {
   const esc = (s) => App.ui.esc(s); const S = App.store;
-  const ym = (v) => String(v || '').replace('-', '.');
+  const ym = (v) => String(v || '').replace(/-/g, '.');
   const PER = { projects: 12, cards: 8 };
 
   function readState(params) {
@@ -26,7 +26,7 @@
   /* ---------- 프로젝트 ---------- */
   function projectsHTML(st) {
     // 진행중 먼저(최근에 고친 순), 끝난 것은 최근에 끝난 순
-    const list = S.projects().filter((p) => !st.cat || p.category === st.cat); const last = (p) => (p.period && p.period.end) || String(p.updatedAt || '').slice(0, 7);
+    const list = S.projects().filter((p) => !st.cat || p.category === st.cat); const last = (p) => (p.period && p.period.end) || String(p.updatedAt || '');
     const sorted = list.filter((p) => p.status === 'ongoing').concat(list.filter((p) => p.status !== 'ongoing').sort((a, b) => last(b).localeCompare(last(a))));
     if (sorted.length) return paged(st, sorted, (p) => App.ui.projectFolder(p), 'folder-grid');
     return `<div class="empty"><div class="empty-title">${esc(st.cat)} 프로젝트가 아직 없어요</div><button type="button" class="btn" data-act="clear">전체 보기</button></div>`;

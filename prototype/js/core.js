@@ -15,6 +15,8 @@ window.App = window.App || {};
     if (!App.categories.includes(p.category)) p.category = (seed && seed.category) || '기타';
     if (!p.details) { p.details = clone((seed && seed.details) || {}); p.stack = clone((seed && seed.stack) || []); if (p.role && !seed) p.summary = [p.summary, `맡은 역할: ${p.role}`].filter(Boolean).join('\n'); }
     if (!p.stack) p.stack = [];
+    // 달까지만 있던 예시 기간은 시드의 날짜로 (사용자가 달을 바꿨으면 그대로)
+    if (seed && p.period) ['start', 'end'].forEach((k) => { if (/^\d{4}-\d{2}$/.test(p.period[k] || '') && String(seed.period[k]).startsWith(p.period[k])) p.period[k] = seed.period[k]; });
     delete p.role;
   }
 
@@ -30,6 +32,7 @@ window.App = window.App || {};
     if (!s) s = blank(me);
     if (me.demo) addLaterSeed(s);
     s.projects.concat((s.trash || []).flatMap((t) => (t.data && t.data.projects) || [])).forEach((p) => fixProject(p, me.demo));
+    s.experiences.forEach((e) => { delete e.period; }); // 기간은 프로젝트에만 있다
     s.trash = (s.trash || []).filter((t) => daysLeft(t) > 0); // 기간이 지난 휴지통 항목은 지운다
     return s;
   }
@@ -82,9 +85,9 @@ window.App = window.App || {};
     create(partial = {}) {
       const p = this.getProject(partial.projectId); if (!p) return null; // 카드는 반드시 프로젝트 안에
       const exp = Object.assign({
-        id: uid('e'), projectId: null, title: '제목 없는 카드', period: clone(p.period || { start: '', end: '' }), role: this.projectRole(p), summary: '',
+        id: uid('e'), projectId: null, title: '제목 없는 카드', role: this.projectRole(p), summary: '',
         star: EMPTY_STAR(), resumeLine: '', retrospect: '', keywords: [], source: 'chat', evidence: null, createdAt: today(), updatedAt: today(),
-      }, clone(partial));
+      }, clone(partial)); delete exp.period; // 기간은 프로젝트에만 있다
       exp.star = Object.assign(EMPTY_STAR(), exp.star); exp.keywords = cleanKw(exp.keywords);
         if (!exp.resumeLine && App.ai.starFilled(exp)) exp.resumeLine = App.ai.resumeLine(exp);
       state.experiences.push(exp); p.updatedAt = today();
@@ -173,9 +176,9 @@ window.App = window.App || {};
       state.projects.push(p); emit(); return p;
     },
     updateProject(id, patch) { const p = this.getProject(id); if (!p) return null; Object.assign(p, clone(patch), { updatedAt: today() }); emit(); return p; },
-    // 완료: 끝난 달이 비어 있으면 이번 달로 적는다 (시작한 달을 모르면 비워 둔다). 다시 진행하면 끝난 달을 지운다
+    // 완료: 종료일이 비어 있으면 오늘로 적는다 (시작일을 모르면 비워 둔다). 다시 진행하면 종료일을 지운다
     setProjectDone(id, done) {
-      const p = this.getProject(id); if (!p) return null; const { start = '', end = '' } = p.period || {}; const now = today().slice(0, 7);
+      const p = this.getProject(id); if (!p) return null; const { start = '', end = '' } = p.period || {}; const now = today();
       return this.updateProject(id, { status: done ? 'done' : 'ongoing', period: { start, end: !done ? '' : end || (start && (start > now ? start : now)) } });
     },
     // 프로젝트를 휴지통으로 (그 안의 채팅·경험 카드까지 한 묶음)
@@ -319,10 +322,10 @@ window.App = window.App || {};
         if (t) { this.restore(t.id); return this.get(t.data.experiences[0].id); }
         const { trashed, ...draft } = d; return this.create(Object.assign(draft, { projectId, source: 'github' }));
       }).filter(Boolean);
-      // 기간을 비워 둔 프로젝트는 카드의 기간으로 채운다. 마지막 작업이 두 달보다 오래됐으면 끝난 프로젝트
+      // 기간을 비워 둔 프로젝트는 커밋·PR 의 기간으로 채운다. 마지막 작업이 두 달보다 오래됐으면 끝난 프로젝트
       const p = this.getProject(projectId);
       if (p && made.length && !(p.period && p.period.start)) {
-        const ms = made.map((e) => e.period).filter((x) => x && x.start); const starts = ms.map((m) => m.start).sort(); const last = ms.map((m) => m.end || m.start).sort().pop() || '';
+        const ms = drafts.map((d) => d.period).filter((x) => x && x.start); const starts = ms.map((m) => m.start).sort(); const last = ms.map((m) => m.end || m.start).sort().pop() || '';
         const d = new Date(); d.setMonth(d.getMonth() - 2); const old = last && last < fmtDay(d).slice(0, 7);
         this.updateProject(projectId, { period: { start: starts[0] || '', end: old ? last : '' }, status: old ? 'done' : 'ongoing' });
       }
@@ -560,7 +563,7 @@ window.App = window.App || {};
     esc,
     keywordChip(name, matched) { return `<span class="kw${matched ? ' is-match' : ''}" data-kw="${esc(name)}">${esc(name)}</span>`; },
     statusTag(status) { return status === 'done' ? '<span class="tag tag-done">완료</span>' : '<span class="tag tag-ongoing">진행중</span>'; },
-    period(p) { if (!p || !p.start) return '기간 미입력'; if (p.end === p.start) return p.start.replace('-', '.'); return `${p.start.replace('-', '.')} ~ ${p.end ? p.end.replace('-', '.') : '진행중'}`; },
+    period(p) { if (!p || !p.start) return '기간 미입력'; const f = (s) => s.replace(/-/g, '.'); return p.end === p.start ? f(p.start) : `${f(p.start)} ~ ${p.end ? f(p.end) : '진행중'}`; },
     date(s) { const d = parseDay(String(s || '').slice(0, 10)); return s ? `${d.getMonth() + 1}월 ${d.getDate()}일` : ''; },
     // 어느 프로젝트의 카드인지 — 경험 카드가 보이는 모든 곳에 붙인다. opts.link 면 프로젝트로 가는 링크
     projChip(projectId, opts = {}) {
@@ -571,15 +574,16 @@ window.App = window.App || {};
     trashedCard(id) { for (const t of App.store.trash()) { const e = (t.data.experiences || []).find((x) => x.id === id); if (e) return e; } return null; },
     // 휴지통에 있는 카드를 가리킬 때: 어느 프로젝트의 어떤 카드였는지까지
     goneCard(id) { const e = this.trashedCard(id); return e ? `${this.projChip(e.projectId)}<span>${esc(e.title)} (휴지통)</span>` : '<span>지워진 카드</span>'; },
-    // 경험 카드 (Figma EXPERIENCE00). 클릭 시 상세로 이동. opts: { matched:[강조할 역량] }. 놓는 곳은 .exp-grid
+    // 경험 카드 (Figma EXPERIENCE00). 클릭 시 상세로 이동. 기간은 카드가 속한 프로젝트의 기간이다. opts: { matched:[강조할 역량], period:false 면 기간을 숨긴다(프로젝트 화면) }. 놓는 곳은 .exp-grid
     expCard(e, opts = {}) {
       const kws = e.keywords.slice(0, 4).map((k) => `<span class="exp-kw${(opts.matched || []).includes(k) ? ' is-match' : ''}"># ${esc(k)}</span>`);
       const rows = [kws.slice(0, 2), kws.slice(2)].filter((r) => r.length).map((r) => `<div class="exp-kw-row">${r.join('')}</div>`).join('');
+      const p = App.store.getProject(e.projectId);
       return `<article class="exp-card" data-href="#/card/${e.id}">
         <div class="exp-card-face"><a class="exp-card-title${e.title.length <= 7 ? ' is-short' : ''}" href="#/card/${e.id}">${esc(e.title)}</a>
           ${e.source === 'github' ? '<span class="exp-src"><img src="assets/figma/github-fill-16.svg" width="16" height="15.6" alt="GitHub에서 만든 카드" /></span>' : ''}
           ${this.character(e.keywords, 'exp-card-char')}<div class="exp-card-kws">${rows}</div></div>
-        <div class="exp-card-top"><span class="proj-chip"><img src="assets/figma/folder-orange.svg" width="11" height="10" alt="" /><span>${esc((App.store.getProject(e.projectId) || {}).title || '지워진 프로젝트')}</span></span><span class="exp-card-period">${esc(this.period(e.period).replace(' ~ ', '~'))}</span></div>
+        <div class="exp-card-top"><span class="proj-chip"><img src="assets/figma/folder-orange.svg" width="11" height="10" alt="" /><span>${esc(p ? p.title : '지워진 프로젝트')}</span></span>${opts.period === false || !p || !(p.period || {}).start ? '' : `<span class="exp-card-period" title="프로젝트 기간">${esc(this.period(p.period).replace(' ~ ', '~'))}</span>`}</div>
         <p class="exp-card-sum">${esc(e.resumeLine || e.summary)}</p>
       </article>`;
     },

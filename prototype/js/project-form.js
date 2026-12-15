@@ -19,14 +19,16 @@
   };
   const keysOf = (category) => BY_CATEGORY[category] || [];
   const TEAM = { solo: '개인', team: '팀' };
-  const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
+  const isDay = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); if (!m || +m[1] < 1900) return false; const d = new Date(+m[1], m[2] - 1, +m[3]); return d.getMonth() === m[2] - 1 && d.getDate() === +m[3]; };
+  // 달까지만 저장된 예전 기간: 시작은 1일, 종료는 그달 마지막 날로 채워 보여 준다 (저장할 때 날짜가 된다)
+  const toDay = (s, last) => { const m = /^(\d{4})-(\d{2})$/.exec(s || ''); return m ? `${s}-${last ? new Date(+m[1], +m[2], 0).getDate() : '01'}` : s || ''; };
   const splitStack = (s) => [...new Set(String(s || '').split(/[,\n]/).map((x) => x.trim()).filter(Boolean))].slice(0, 20);
   const url = (s) => { try { const u = new URL(/^[a-z][a-z\d+.-]*:/i.test(s) ? s : 'https://' + s); return /^https?:$/.test(u.protocol) && u.hostname.includes('.') ? u.href : ''; } catch (e) { return ''; } };
 
   const blank = () => ({ category: '', title: '', start: '', end: '', ongoing: false, summary: '', stack: '', details: {} });
   function draftOf(p) {
     const per = p.period || {};
-    return { category: p.category, title: p.title, start: per.start || '', end: per.end || '', ongoing: p.status !== 'done', summary: p.summary || '', stack: (p.stack || []).join(', '), details: Object.assign({}, p.details) };
+    return { category: p.category, title: p.title, start: toDay(per.start), end: toDay(per.end, true), ongoing: p.status !== 'done', summary: p.summary || '', stack: (p.stack || []).join(', '), details: Object.assign({}, p.details) };
   }
 
   const REQ = '<span class="pf-req" aria-hidden="true">*</span>';
@@ -43,8 +45,8 @@
       <div class="field"><label class="label" for="pf-title">프로젝트명 ${REQ}</label><input class="input" id="pf-title" data-pf="title" maxlength="50" autocomplete="off" aria-required="true" value="${esc(d.title)}" />${err('pf-title')}</div>
       <div class="field" role="group" aria-labelledby="pf-period-l"><div class="pf-row"><span class="label" id="pf-period-l">활동 기간 ${REQ}</span>
           <label class="pf-check"><input type="checkbox" id="pf-ongoing" ${d.ongoing ? 'checked' : ''} /><span>진행 중</span></label></div>
-        <div class="pf-two"><div><label class="pf-sub" for="pf-start">시작</label><input class="input" type="month" id="pf-start" data-pf="start" aria-required="true" placeholder="2026-03" value="${esc(d.start)}" />${err('pf-start')}</div>
-          <div><label class="pf-sub" for="pf-end">종료</label><input class="input" type="month" id="pf-end" data-pf="end" placeholder="2026-06" />${err('pf-end')}</div></div></div>
+        <div class="pf-two"><div><label class="pf-sub" for="pf-start">시작일</label><input class="input" type="date" max="2099-12-31" id="pf-start" data-pf="start" aria-required="true" placeholder="2026-03-02" value="${esc(d.start)}" />${err('pf-start')}</div>
+          <div><label class="pf-sub" for="pf-end">종료일</label><input class="input" type="date" max="2099-12-31" id="pf-end" data-pf="end" placeholder="2026-06-30" />${err('pf-end')}</div></div></div>
       <div class="field"><label class="label" for="pf-summary">프로젝트 개요 ${OPT}</label><textarea class="textarea pf-summary" id="pf-summary" data-pf="summary" maxlength="200" rows="3">${esc(d.summary)}</textarea></div>
       ${withStack ? `<div class="field"><label class="label" for="pf-stack">기술 스택 ${OPT}</label><input class="input" id="pf-stack" data-pf="stack" maxlength="300" autocomplete="off" placeholder="쉼표로 나눠 적어 주세요" value="${esc(d.stack)}" /></div>` : ''}
       <div class="pf-ai" data-pf-ai role="status"></div>
@@ -105,8 +107,8 @@
       const title = d.title.trim(); const end = d.ongoing ? '' : d.end;
       if (!App.categories.includes(d.category)) fail('pf-category', '카테고리를 골라 주세요.');
       if (!title) fail('pf-title', '프로젝트명을 적어 주세요.');
-      if (!MONTH.test(d.start)) fail('pf-start', d.start ? '2026-03처럼 적어 주세요.' : '시작한 달을 골라 주세요.');
-      if (!d.ongoing) { if (!MONTH.test(end)) fail('pf-end', end ? '2026-06처럼 적어 주세요.' : '끝난 달을 고르거나 진행 중을 선택해 주세요.'); else if (MONTH.test(d.start) && end < d.start) fail('pf-end', '끝난 달이 시작한 달보다 빨라요.'); }
+      if (!isDay(d.start)) fail('pf-start', d.start ? '2026-03-02처럼 적어 주세요.' : '시작일을 골라 주세요.');
+      if (!d.ongoing) { if (!isDay(end)) fail('pf-end', end ? '2026-06-30처럼 적어 주세요.' : '종료일을 고르거나 진행 중을 선택해 주세요.'); else if (isDay(d.start) && end < d.start) fail('pf-end', '종료일이 시작일보다 빨라요.'); }
       const details = {};
       keysOf(d.category).forEach((k) => {
         const f = FIELDS[k]; if (k === 'teamSize' && d.details.team !== 'team') return;
