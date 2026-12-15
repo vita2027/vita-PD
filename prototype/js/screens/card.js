@@ -7,14 +7,11 @@
   const one = (t) => String(t || '').trim().replace(/\s+/g, ' ');
 
   function headHTML(e) {
-    // 프로젝트는 상단 경로에서 보여 준다. 여기에는 카드가 어디서 왔는지만
-    const from = e.source === 'github' ? `<span>${App.icon('github', 15)}GitHub</span>` : e.source === 'manual' ? `<span>${App.icon('edit', 15)}직접 만든 카드</span>` : '';
-    const meta = from ? `<div class="meta cd-meta">${from}</div>` : '';
     return `<header class="cd-hero">
       <div class="cd-face"><h1>${esc(e.title)}</h1>
         <div class="cd-kws">${e.keywords.map((k) => `<span class="exp-kw"># ${esc(k)}</span>`).join('')}<button type="button" class="cd-kw-edit" data-act="keywords">${e.keywords.length ? '역량 바꾸기' : '역량 고르기'}</button></div>
         ${App.ui.character(e.keywords, 'cd-char')}</div>
-      <div class="cd-under">${meta}
+      <div class="cd-under">
         <div class="cd-acts"><button type="button" class="btn btn-primary cd-fix" ${chatAttrs(e)}>${App.icon('chat', 16)}AI 채팅으로 채우기</button>
           <div class="menu"><button type="button" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-label="경험 카드 메뉴">${App.icon('more')}</button>
             <div class="menu-list"><button type="button" data-act="title">${App.icon('edit', 16)}제목 바꾸기</button><hr><button type="button" class="is-danger" data-act="remove">${App.icon('trash', 16)}삭제하기</button></div></div></div></div>

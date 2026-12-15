@@ -1,5 +1,5 @@
 /* ===== 경험 카드 (.cd-*) ===== */
-/* 머리: 목록의 경험 카드(App.ui.expCard)를 옆으로 넓힌 모양. 하늘색 바깥 면 + 검은 면(제목 · 역량 · 캐릭터) + 출처, 동작 */
+/* 머리: 목록의 경험 카드(App.ui.expCard)를 옆으로 넓힌 모양. 하늘색 바깥 면 + 검은 면(제목 · 역량 · 캐릭터) + 동작 */
 .cd-hero { padding: 18px 19px 16px; background: var(--card-linear); border: 1px solid var(--surface-3); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
 .cd-face { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 1fr auto; gap: 24px 20px; min-height: 196px; padding: 30px 28px 26px; border-radius: var(--radius); background: var(--ink); color: var(--on-ink); }
 .cd-face h1 { color: inherit; font-size: var(--fs-xl); letter-spacing: -0.02em; overflow-wrap: anywhere; }
@@ -9,7 +9,6 @@
 .cd-kw-edit { min-height: 26px; padding: 0 6px; border: 0; border-radius: var(--radius-pill); background: none; color: inherit; font-size: var(--fs-xs); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
 .cd-kw-edit:hover { text-decoration-thickness: 2px; }
 .cd-under { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; margin: 16px 0 0 12px; }
-.cd-under > .cd-meta { flex: 1; min-width: 0; color: var(--text-2); }
 .cd-acts { flex: none; margin-left: auto; display: flex; align-items: center; gap: 4px; }
 
 /* 이력서 한 줄 */
