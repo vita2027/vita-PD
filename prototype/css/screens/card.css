@@ -82,3 +82,4 @@ a.cd-code-path:hover { text-decoration: underline; }
   .cd-ev-row { flex-wrap: wrap; gap: 2px 8px; }
   .cd-ev-row span { flex-basis: 60%; }
 }
+.field-hint + .ap-kws { margin-top: 12px; }

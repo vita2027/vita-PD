@@ -321,6 +321,9 @@ a.proj-chip:hover { text-decoration: underline; text-underline-offset: 3px; }
   color: var(--text-2); font-size: var(--fs-xs); font-weight: 600; line-height: 1.8; white-space: nowrap;
 }
 .kw.is-match { background: var(--primary-tint); color: var(--primary-deep); }
+.dday { flex: none; padding: 4px 8px; border-radius: var(--radius-pill); background: var(--category); font-size: var(--fs-xs); font-weight: 500; line-height: 1.2; color: var(--on-primary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dday[data-lv="past"] { background: var(--surface-3); color: var(--text-2); }
+.dday[data-lv="urgent"] { background: var(--danger-soft); color: var(--danger); font-weight: 600; }
 .ap-kws { display: flex; flex-wrap: wrap; gap: 6px; }
 :is(.ae-kws, .ap-kws, .chat-kws, .rf-draft-kws):has(> span.kw) { gap: 6px; }
 button.kw { min-height: var(--control-sm); padding: 2px 14px; border: 1px solid var(--field-border); background: var(--surface); color: var(--text); font-size: var(--fs-sm); font-weight: 500; line-height: 1.5; cursor: pointer; }
@@ -612,4 +615,14 @@ a.list-row:focus-visible, button.list-row:focus-visible, .list-row:focus-visible
   .page { padding: 0; max-width: none; }
   .paper { border: 0; box-shadow: none; padding: 0; }
   .paper .mark, .paper mark, .paper ins { background: none; }
+}
+
+/* 아주 좁은 화면 */
+@media (max-width: 360px) {
+  .topbar-h1 { font-size: var(--fs-lg); letter-spacing: -0.02em; }
+  .topbar-actions { gap: 0; }
+  .topbar-actions .btn { padding-left: 8px; padding-right: 8px; }
+  .tabs { gap: 14px; }
+  .tab { gap: 6px; }
+  .tab-count { padding: 0 5px; font-size: var(--fs-sm); line-height: 22px; }
 }

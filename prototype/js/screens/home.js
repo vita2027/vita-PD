@@ -90,7 +90,7 @@
         <table class="sr-only"><caption>역량별 경험 카드 수</caption><thead><tr><th scope="col">역량</th><th scope="col">카드 수</th></tr></thead><tbody>${data.map((d) => `<tr><th scope="row">${esc(d.k.name)}</th><td>${d.count}장</td></tr>`).join('')}</tbody></table></div></section>`;
   }
 
-  /* ---------- 마감이 가까운 지원 기업 (준비중, 마감이 남은 3곳) ---------- */
+  /* ---------- 마감이 가까운 지원 기업 (지원 준비 중, 마감이 남은 3곳) ---------- */
   const daysTo = (deadline) => Math.round((S.parseDay(deadline) - S.parseDay(S.localDay())) / 86400000);
   function appsBlock() {
     const apps = S.apps().filter((a) => a.status === 'preparing' && a.deadline && daysTo(a.deadline) >= 0)
@@ -98,10 +98,9 @@
     if (!apps.length) return '';
     return `<section class="section"><h2 class="section-title">마감이 가까운 지원 기업<a class="more" href="#/apply">전체 보기</a></h2>
       <div class="card home-list">${apps.map((a) => {
-        const n = daysTo(a.deadline);
         return `<a class="list-row" href="#/apply/${esc(a.id)}">
           <span class="list-row-main"><span class="list-row-title">${esc(a.company)}</span>${a.job ? `<span class="list-row-sub">${esc(a.job)}</span>` : ''}</span>
-          <span class="list-row-actions"><span class="home-date">${esc(App.ui.date(a.deadline))}</span><span class="tag ${n <= 7 ? 'tag-warn' : ''}">${n ? `D-${n}` : '오늘 마감'}</span></span></a>`;
+          <span class="list-row-actions"><span class="home-date">${esc(App.ui.date(a.deadline))}</span>${App.ui.dday(a.deadline)}</span></a>`;
       }).join('')}</div></section>`;
   }
 

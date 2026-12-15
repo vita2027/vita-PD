@@ -45,9 +45,9 @@
     return `<button type="button" class="btn btn-ghost btn-sm ae-back" data-ae="back">${I('chevron-left', 16)}문항 목록</button>
       <header class="ae-q"><div class="ae-q-top"><h2 class="ae-q-text"><span class="ae-q-n">${i + 1}</span>${esc(q.text)}</h2>
         <div class="menu"><button type="button" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-label="문항 더 보기">${I('more')}</button>
-          <div class="menu-list"><button type="button" data-ae="edit">${I('edit', 16)}문항과 역량 고치기</button><hr><button type="button" class="is-danger" data-ae="del">${I('trash', 16)}문항 지우기</button></div></div></div>
+          <div class="menu-list"><button type="button" data-ae="edit">${I('edit', 16)}수정</button><hr><button type="button" class="is-danger" data-ae="del">${I('trash', 16)}삭제하기</button></div></div></div>
         <dl class="ae-facts"><div><dt>글자 수</dt><dd>${q.limit ? `${num(q.limit)}자 이내` : '제한 없음'}</dd></div>
-          <div><dt>핵심 역량</dt><dd class="row row-wrap">${kws.length ? kws.map((k) => App.ui.keywordChip(k, true)).join('') : '<span class="subtle">특정 역량을 묻지 않아요</span>'}<button type="button" class="icon-btn ae-kw-edit" data-ae="edit" aria-label="핵심 역량 고치기">${I('edit', 15)}</button></dd></div></dl></header>`;
+          <div><dt>핵심 역량</dt><dd class="row row-wrap">${kws.length ? kws.map((k) => App.ui.keywordChip(k, true)).join('') : '<span class="subtle">특정 역량을 묻지 않아요</span>'}<button type="button" class="icon-btn ae-kw-edit" data-ae="edit" aria-label="핵심 역량 수정">${I('edit', 15)}</button></dd></div></dl></header>`;
   }
 
   /* ---------- 경험 카드 고르기 ---------- */
@@ -73,7 +73,7 @@
   }
   function cardsHtml(app, q, st) {
     if (!App.store.list().length) return `<section class="ae-sec"><h3 class="section-title">경험 카드 고르기</h3><div class="panel ae-nocard"><p>아직 경험 카드가 없어요.</p>
-      ${written(q) ? '' : '<button type="button" class="btn btn-ghost" data-ae="manual">직접 쓰기</button>'}<button type="button" class="btn" data-chat data-chat-kw="${esc((q.keywords || [])[0] || '')}">${I('chat', 16)}AI 채팅 시작하기</button></div></section>`;
+      ${written(q) ? '' : '<button type="button" class="btn btn-ghost" data-ae="manual">직접 쓰기</button>'}${App.ui.makeCard({ kw: (q.keywords || [])[0] })}</div></section>`;
     const hits = App.ai.cardsFor(q.keywords); const kws = q.keywords || []; const rest = otherCards(q).reduce((n, l) => n + l.length, 0);
     const pick = st.pick == null ? !written(q) : st.pick;
     const others = !kws.length || (st.others == null ? !hits.length || U().isOpen(q.text) : st.others);
@@ -82,19 +82,19 @@
     if (!pick) return `<section class="ae-sec">${title(0)}<div data-ae-picked>${pickedHtml(q)}</div></section>`;
     return `<section class="ae-sec">${title(kws.length ? hits.length : rest)}
       ${kws.length ? (hits.length ? `<div>${hits.map((r) => choice(app, q, r.exp, r.matched)).join('')}</div>`
-        : `<div class="panel ae-nocard"><p>${kws.length > 1 ? '이 역량들' : `‘${esc(kws[0])}’ 역량`}과 맞는 경험 카드가 없어요.</p><button type="button" class="btn" data-chat data-chat-kw="${esc(kws[0])}">${I('chat', 16)}AI 채팅으로 찾기</button></div>`) : find}
+        : `<div class="panel ae-nocard"><p>${kws.length > 1 ? '이 역량들' : `「${esc(kws[0])}」 역량`}과 맞는 경험 카드가 없어요.</p><button type="button" class="btn" data-chat data-chat-kw="${esc(kws[0])}">${I('chat', 16)}AI 채팅으로 찾기</button></div>`) : find}
       ${!kws.length ? `<div data-ae-others>${otherList(app, q, st.find)}</div>` : rest ? `<button type="button" class="btn btn-sm ae-more" data-ae="others" aria-expanded="${others}">${I('chevron-down', 16)}다른 카드 보기 <span class="count">${rest}</span></button>
         ${others ? `${find}<div data-ae-others>${otherList(app, q, st.find)}</div>` : ''}` : ''}
       <div data-ae-picked class="is-sticky">${pickedHtml(q)}</div></section>`;
   }
   // 고른 카드: 어느 프로젝트의 어떤 카드인지 + 생성 버튼
   function pickedHtml(q) {
-    const ids = idsOf(q); const n = liveIds(q).length; const busy = writing.has(keyOf(q.id)); const redo = written(q);
+    const ids = idsOf(q); const n = liveIds(q).length; const busy = writing.has(keyOf(q.id)); const has = written(q); const redo = has && !!q.gen; // redo: AI 가 쓴 글이 있다
     const hint = !n ? '경험 카드를 하나 이상 골라 주세요' : '';
     return `<div class="ae-picked"><div class="ae-picked-main"><div class="label">고른 경험 카드 ${n ? `<span class="count">${n}</span>` : ''}</div>
         ${ids.length ? `<ul>${ids.map((id) => `<li class="ae-chip">${App.store.get(id) ? App.ui.character(App.store.get(id).keywords, 'ae-chip-char') : ''}${U().cardRef(id)}<button type="button" class="chip-x" data-ae-unpick="${esc(id)}" aria-label="${esc((App.store.get(id) || { title: '지워진 카드' }).title)} 빼기">${I('close', 14)}</button></li>`).join('')}</ul>` : ''}
         ${hint ? `<p class="subtle">${hint}</p>` : ''}</div>
-      <div class="ae-picked-go">${!redo && !busy ? '<button type="button" class="btn btn-ghost" data-ae="manual">직접 쓰기</button>' : ''}<button type="button" class="btn ${!redo || cardsChanged(q) ? 'btn-primary' : ''}" data-ae="write" ${!n || busy ? 'disabled' : ''}>${busy ? '<span class="spinner"></span>쓰는 중' : redo ? `${I('refresh', 16)}다시 생성` : `${I('sparkle', 16)}AI로 자소서 생성`}</button></div></div>`;
+      <div class="ae-picked-go">${!has && !busy ? '<button type="button" class="btn btn-ghost" data-ae="manual">직접 쓰기</button>' : ''}<button type="button" class="btn ${!has || cardsChanged(q) ? 'btn-primary' : ''}" data-ae="write" ${!n || busy ? 'disabled' : ''}>${busy ? '<span class="spinner"></span>쓰는 중' : redo ? `${I('refresh', 16)}다시 생성` : `${I('sparkle', 16)}AI로 자소서 생성`}</button></div></div>`;
   }
 
   /* ---------- 초안 ---------- */
@@ -175,7 +175,7 @@
       /* AI 로 쓰기 */
       function askWrite() {
         flush(); const q = now(); if (!q || !liveIds(q).length) return;
-        if (edited(q)) App.ui.modal({ title: '다시 생성할까요?', confirmText: '다시 생성', body: '<p>지금 글을 AI가 새로 쓴 글로 바꿔요. 바꾼 뒤에 이전 글로 되돌릴 수 있어요.</p>', onConfirm: () => { write(q); } });
+        if (edited(q)) App.ui.modal({ title: q.gen ? '다시 생성할까요?' : 'AI로 자소서를 생성할까요?', confirmText: q.gen ? '다시 생성' : '생성하기', body: '<p>지금 글을 AI가 새로 쓴 글로 바꿔요. 바꾼 뒤에 이전 글로 되돌릴 수 있어요.</p>', onConfirm: () => { write(q); } });
         else write(q);
       }
       async function write(q) {
@@ -216,11 +216,11 @@
         const mark = $('[data-ae-mirror]').querySelectorAll('.ae-slot')[list.indexOf(hit)]; if (mark) mark.scrollIntoView({ block: 'center' });
       }
 
-      /* 문항 추가·고치기 */
+      /* 문항 추가·수정 */
       function openQuestion(q) {
         const samples = window.SEED.sampleQuestions || []; let touched = !!q;
         App.ui.modal({
-          title: q ? '문항 고치기' : '문항 추가', confirmText: q ? '저장' : '추가',
+          title: q ? '문항 수정' : '문항 추가', confirmText: q ? '저장' : '추가',
           body: `<div class="field"><label class="label" for="ae-f-text">문항</label><textarea class="textarea" id="ae-f-text" rows="4" maxlength="500">${esc(q ? q.text : '')}</textarea>
               <p class="field-error" data-err role="alert" hidden>${I('warning', 15)}문항을 적어 주세요.</p></div>
             ${q ? '' : `<select class="select ae-sample" aria-label="예시 문항"><option value="">예시 문항에서 고르기</option>${samples.map((s) => `<option>${esc(s)}</option>`).join('')}</select>`}
@@ -236,16 +236,20 @@
             const ta = root.querySelector('#ae-f-text'); const text = ta.value.trim(); const lim = parseInt(root.querySelector('#ae-f-limit').value, 10);
             root.querySelector('[data-err]').hidden = !!text; ta.setAttribute('aria-invalid', String(!text)); if (!text) { ta.focus(); return false; }
             const data = { text, limit: lim > 0 ? lim : null, keywords: App.ui.kwPicked(root) };
-            if (q) { leave(); put(q.id, data); ui.q[q.id] = null; drawNav(); drawDetail(); return true; }
+            if (q) { leave(); put(q.id, data); ui.q[q.id] = null; drawNav(); drawDetail(); App.ui.toast('문항을 저장했어요'); return true; }
             leave(); const it = App.store.addAppItem(appId, 'essays', Object.assign(data, { expIds: [], answer: '', note: '' })); if (!it) return true;
-            ui.sel = it.id; ui.inside = true; ctx.refresh(); return true;
+            ui.sel = it.id; ui.inside = true; ctx.refresh(); App.ui.toast('문항을 추가했어요'); return true;
           },
         });
+      }
+      function askRemove() {
+        leave(); const q = now(); if (!q) return; if (!written(q) && !String(q.note || '').trim()) { removeQuestion(); return; }
+        App.ui.confirmRemove({ title: '문항을 삭제할까요?', body: '<p>이 문항에 쓴 글도 함께 삭제돼요.</p>', undo: true, onConfirm: removeQuestion });
       }
       function removeQuestion() {
         leave(); const a = cur(); const q = now(); if (!q) return; const at = a.essays.indexOf(q); const keep = JSON.parse(JSON.stringify(q)); const acct = (App.auth.current() || {}).id;
         App.store.removeAppItem(appId, 'essays', q.id); ui.sel = null; ui.inside = false; ctx.refresh();
-        App.ui.toast('문항을 지웠어요', { action: '되돌리기', onAction: () => {
+        App.ui.toast('문항을 삭제했어요', { action: '되돌리기', onAction: () => {
           const b = cur(); if (!b || (App.auth.current() || {}).id !== acct) return; const list = b.essays.slice(); list.splice(at, 0, keep); App.store.updateApp(appId, { essays: list }); ui.sel = keep.id; if (alive) ctx.refresh();
         } });
       }
@@ -261,7 +265,7 @@
         switch (b.dataset.ae) {
           case 'add': openQuestion(null); break;
           case 'edit': if (q) openQuestion(q); break;
-          case 'del': removeQuestion(); break;
+          case 'del': askRemove(); break;
           case 'back': select(q && q.id, false); break;
           case 'pick': st.pick = b.getAttribute('aria-expanded') !== 'true'; drawCards(); { const t = $('[data-ae=pick]'); if (t) t.focus({ preventScroll: true }); } break;
           case 'others': st.others = b.getAttribute('aria-expanded') !== 'true'; drawCards(); { const t = $('[data-ae=others]'); if (t) t.focus({ preventScroll: true }); } break;

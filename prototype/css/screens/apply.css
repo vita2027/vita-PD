@@ -33,9 +33,6 @@
 .ap-card .menu-list [aria-current] { font-weight: 600; }
 .ap-card .menu-list [aria-current] > svg { margin-left: auto; }
 
-.ap-dday { flex: none; padding: 4px 8px; border-radius: var(--radius-pill); background: var(--category); font-size: var(--fs-xs); font-weight: 500; line-height: 1.2; color: var(--on-primary); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.ap-dday[data-lv="past"] { background: var(--surface-3); color: var(--text-2); }
-.ap-dday[data-lv="urgent"] { background: var(--danger-soft); color: var(--danger); font-weight: 600; }
 
 /* 기업 머리 */
 .ap-page .ap-head { margin-bottom: 28px; }

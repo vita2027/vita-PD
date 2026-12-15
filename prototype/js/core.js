@@ -344,7 +344,7 @@ window.App = window.App || {};
 
     // 지원 기업 (기업 + 직무 단위로 자소서·면접 준비를 따로 관리)
     // essay = { id, text, limit, keywords, expIds:[고른 경험 카드], answer:'자소서 본문', note } · interview = { id, text, keywords, source, expId, note, checked }
-    // status: preparing(지원 준비중) | applied(지원 완료) | passed(합격) | failed(불합격)
+    // status: preparing(지원 준비 중) | applied(지원 완료) | passed(합격) | failed(불합격)
     // rank: 같은 상태 칸 안에서 사용자가 끌어다 정한 순서
     apps() {
       const order = { preparing: 0, applied: 1, passed: 2, failed: 3 };
@@ -676,6 +676,16 @@ window.App = window.App || {};
       const hold = () => clearTimeout(timer); const go = () => { clearTimeout(timer); timer = setTimeout(() => el.remove(), ms); };
       el.addEventListener('pointerenter', hold); el.addEventListener('pointerleave', go); el.addEventListener('focusin', hold); el.addEventListener('focusout', go);
     },
+    // 카드가 없는 곳의 단추
+    makeCard({ project = '', kw = '' } = {}) { return `<button type="button" class="btn btn-primary" data-chat data-chat-project="${esc(project)}" data-chat-kw="${esc(kw)}">${App.icon('chat', 16)}AI 채팅으로 만들기</button>`; },
+    // 입력칸 이름 옆의 필수·선택 표시
+    REQ: '<span class="pf-req" aria-hidden="true">*</span>', OPT: '<span class="subtle">(선택)</span>',
+    // 남은 날 알약 (홈 · 지원 기업). 사흘 안이면 빨강
+    dday(day) {
+      const S = App.store; const n = Math.round((S.parseDay(day) - S.parseDay(S.localDay())) / 86400000);
+      const [text, lv] = n < 0 ? ['마감 지남', 'past'] : [n ? `D-${n}` : '오늘 마감', n <= 3 ? 'urgent' : ''];
+      return `<span class="dday" data-lv="${lv}">${text}</span>`;
+    },
     // 역량 고르기 (경험 카드 · 자소서 문항 · 면접 질문)
     MAX_KW: 3,
     kwPicker(sel) { return `<div class="ap-kws" data-kwpick>${App.keywords.all().map((k) => `<button type="button" class="kw" data-kwpick-k="${esc(k.name)}" aria-pressed="${(sel || []).includes(k.name)}" title="${esc(k.desc)}">${esc(k.name)}</button>`).join('')}</div>`; },
@@ -688,7 +698,7 @@ window.App = window.App || {};
     },
     // 입력칸 아래의 오류 글. msg 가 비면 지운다
     fieldError(input, msg) {
-      const e = document.getElementById(input.id + '-e'); e.hidden = !msg; e.innerHTML = msg ? `${App.icon('warning', 15)}<span>${esc(msg)}</span>` : ''; input.toggleAttribute('aria-invalid', !!msg); if (msg) input.focus();
+      const e = document.getElementById(input.id + '-e'); e.hidden = !msg; e.innerHTML = msg ? `${App.icon('warning', 15)}<span>${esc(msg)}</span>` : ''; if (msg) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid'); if (msg) input.focus();
     },
     // 이름 하나를 바꾸는 창. onSave 는 창이 닫힌 뒤에 부른다
     renameModal({ title, label, value, onSave }) {
@@ -711,8 +721,9 @@ window.App = window.App || {};
       t.focus({ preventScroll: true });
     },
     // 지우기 전에 한 번 묻는다. 지우면 되살릴 수 없다. fn 은 창이 닫힌 뒤에 부른다
-    confirmRemove({ title, body = '', onConfirm }) {
-      this.modal({ title, danger: true, confirmText: '삭제하기', body: `${body}<p>삭제하면 되돌릴 수 없어요.</p>`, onConfirm() { setTimeout(onConfirm, 0); return true; } });
+    // undo: 지운 뒤 알림에서 되돌릴 수 있으면 「되돌릴 수 없어요」를 빼고 묻는다
+    confirmRemove({ title, body = '', undo, onConfirm }) {
+      this.modal({ title, danger: true, confirmText: '삭제하기', body: `${body}${undo ? '' : '<p>삭제하면 되돌릴 수 없어요.</p>'}`, onConfirm() { setTimeout(onConfirm, 0); return true; } });
     },
     // modal({ title, body(html), confirmText, cancelText, danger, size:'lg', hideCancel, hideConfirm, onConfirm(root)→false 면 닫지 않음(Promise 가능), onOpen(root), onClose })
     modal(o) {

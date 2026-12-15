@@ -6,7 +6,7 @@
   const I = (n, s) => App.icon(n, s);
   App.applyTabs = App.applyTabs || {};
 
-  const STATUS = { preparing: '지원 준비중', applied: '지원 완료', passed: '합격', failed: '불합격' };
+  const STATUS = { preparing: '지원 준비 중', applied: '지원 완료', passed: '합격', failed: '불합격' };
   const STATUS_ORDER = ['preparing', 'applied', 'passed', 'failed'];
   const TAB_ORDER = ['overview', 'essay', 'interview'];
   const normTab = (t) => (TAB_ORDER.includes(t) ? t : 'overview');
@@ -22,11 +22,12 @@
     } catch (e) { return ''; }
   }
   const hostOf = (url) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
+  const URL_PH = '채용공고 주소를 붙여 넣어 주세요'; const URL_ERR = 'https://로 시작하는 주소를 적어 주세요.';
   function urlForm(value, opts = {}) {
     return `<form class="ap-urlform" data-ap-urlform novalidate>
-      <div class="row"><div class="input-icon">${I('link', 16)}<input class="input" name="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="채용공고 링크" placeholder="채용공고 주소를 붙여 넣어 주세요" value="${esc(value || '')}"></div>
+      <div class="row"><div class="input-icon">${I('link', 16)}<input class="input" name="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="채용공고 링크" placeholder="${URL_PH}" value="${esc(value || '')}"></div>
         <button class="btn">저장</button>${opts.cancel ? '<button type="button" class="btn btn-ghost" data-act="url-cancel">취소</button>' : ''}</div>
-      <p class="field-error" role="alert" hidden>${I('warning', 15)}주소를 확인해 주세요.</p></form>`;
+      <p class="field-error" role="alert" hidden>${I('warning', 15)}${URL_ERR}</p></form>`;
   }
   // 저장했으면 true. 빈칸으로 저장하면 링크를 지운다
   function saveUrl(form, id) {
@@ -37,13 +38,8 @@
   }
 
   /* ---------- 마감 ---------- */
-  // 지원 준비중일 때만 의미가 있다
-  function dday(a) {
-    if (a.status !== 'preparing' || !a.deadline) return '';
-    const n = Math.round((App.store.parseDay(a.deadline) - App.store.parseDay(App.store.localDay())) / 86400000);
-    const [text, lv] = n < 0 ? ['마감 지남', 'past'] : n === 0 ? ['오늘 마감', 'urgent'] : [`D-${n}`, n <= 3 ? 'urgent' : ''];
-    return `<span class="ap-dday" data-lv="${lv}">${text}</span>`;
-  }
+  // 지원 준비 중일 때만 의미가 있다
+  const dday = (a) => (a.status === 'preparing' && a.deadline ? App.ui.dday(a.deadline) : '');
   const countText = (done, total) => (total ? `${done}/${total}` : '');
 
   /* ---------- 보드 ---------- */
@@ -75,10 +71,10 @@
     App.store.moveApp(a.id, status, App.store.apps().filter((x) => x.status === status && x.id !== a.id).map((x) => x.id).concat(a.id));
     movedToast(a, status); App.rerender();
   }
-  const movedToast = (a, status) => App.ui.toast(status === 'passed' ? `${a.company} 합격을 축하해요` : `${a.company} 상태를 ‘${STATUS[status]}’${status === 'applied' ? '로' : '으로'} 바꿨어요`);
+  const movedToast = (a, status) => App.ui.toast(status === 'passed' ? `「${a.company}」 합격을 축하해요` : `「${a.company}」 상태를 「${STATUS[status]}」${status === 'applied' ? '로' : '으로'} 바꿨어요`);
   function removeApp(id) {
     const a = App.store.getApp(id); if (!a) return;
-    App.ui.confirmRemove({ title: '지원 기업을 삭제할까요?', body: `<p>「${esc(a.company)}」의 자소서와 면접 준비도 함께 지워져요.</p>`, onConfirm() { App.store.removeApp(id); if (location.hash === '#/apply') App.rerender(); else App.navigate('#/apply'); App.ui.toast(`${a.company} 지원 기업을 삭제했어요`); } });
+    App.ui.confirmRemove({ title: '지원 기업을 삭제할까요?', body: `<p>「${esc(a.company)}」의 자소서와 면접 준비도 함께 삭제돼요.</p>`, onConfirm() { App.store.removeApp(id); if (location.hash === '#/apply') App.rerender(); else App.navigate('#/apply'); App.ui.toast(`「${a.company}」 지원 기업을 삭제했어요`); } });
   }
 
   // 마우스로 끌어서 옮기기 (터치·키보드는 카드의 ⋯ 메뉴)
@@ -97,7 +93,7 @@
       const r = card.getBoundingClientRect(); const ghost = card.cloneNode(true);
       ghost.classList.add('ap-ghost'); Object.assign(ghost.style, { width: r.width + 'px', left: r.left + 'px', top: r.top + 'px' });
       document.body.appendChild(ghost); card.classList.add('is-dragging');
-      drag = { card, ghost, from: card.closest('[data-drop]').dataset.drop, ox: r.left, oy: r.top, sx: ev.clientX, sy: ev.clientY, x: 0, y: 0 };
+      drag = { card, ghost, from: card.closest('[data-drop]').dataset.drop, order: [...card.parentElement.querySelectorAll('.ap-card')].map((c) => c.dataset.id).join(), ox: r.left, oy: r.top, sx: ev.clientX, sy: ev.clientY, x: 0, y: 0 };
       root.querySelector('#ap-board').classList.add('is-dragging'); move(ev); scrollNear();
     };
     const move = (ev) => {
@@ -113,7 +109,8 @@
     const end = (cancel) => {
       const d = drag; drag = null; cancelAnimationFrame(raf); d.ghost.remove(); suppress = true; setTimeout(() => { suppress = false; }, 0);
       const col = d.card.closest('[data-drop]'); const to = col.dataset.drop; const a = App.store.getApp(d.card.dataset.id);
-      if (!cancel && a) { App.store.moveApp(a.id, to, [...col.querySelectorAll('.ap-card')].map((c) => c.dataset.id)); if (to !== d.from) movedToast(a, to); }
+      const ids = [...col.querySelectorAll('.ap-card')].map((c) => c.dataset.id); const moved = to !== d.from || ids.join() !== d.order;
+      if (!cancel && a && moved) { App.store.moveApp(a.id, to, ids); if (to !== d.from) movedToast(a, to); }
       setTimeout(App.rerender, 0);
     };
     const onDown = (ev) => {
@@ -144,12 +141,12 @@
     const field = (id, label, attrs, error) => `<div class="field"><label class="label" for="ap-f-${id}">${label}</label><input class="input" id="ap-f-${id}" ${attrs}>${error ? `<p class="field-error" data-err="${id}" role="alert" hidden>${I('warning', 15)}${error}</p>` : ''}</div>`;
     const v = a || { company: '', job: '', deadline: '', url: '' };
     App.ui.modal({
-      title: a ? '정보 수정' : '지원 기업 추가', confirmText: a ? '저장' : '추가',
-      body: `${field('company', '회사', `maxlength="40" autocomplete="off" value="${esc(v.company)}"`, '회사 이름을 적어 주세요.')}
-        ${field('job', '직무', `maxlength="50" autocomplete="off" value="${esc(v.job)}"`, '직무를 적어 주세요.')}
-        ${field('deadline', '마감일', `type="date" value="${esc(v.deadline)}"`)}
-        ${field('url', '채용공고 링크', `inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://" value="${esc(v.url)}"`, '주소를 확인해 주세요.')}
-        ${a ? '' : '<div class="field"><label class="label" for="ap-f-jd">공고 내용 <span class="subtle">선택</span></label><textarea class="textarea" id="ap-f-jd" rows="4" placeholder="주요 업무, 자격 요건, 우대 사항"></textarea></div>'}`,
+      title: a ? '지원 기업 수정' : '지원 기업 추가', confirmText: a ? '저장' : '추가',
+      body: `${field('company', `기업 이름 ${App.ui.REQ}`, `maxlength="40" autocomplete="off" value="${esc(v.company)}"`, '기업 이름을 적어 주세요.')}
+        ${field('job', `직무 ${App.ui.REQ}`, `maxlength="50" autocomplete="off" value="${esc(v.job)}"`, '직무를 적어 주세요.')}
+        ${field('deadline', `마감일 ${App.ui.OPT}`, `type="date" value="${esc(v.deadline)}"`)}
+        ${field('url', `채용공고 링크 ${App.ui.OPT}`, `inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${URL_PH}" value="${esc(v.url)}"`, URL_ERR)}
+        ${a ? '' : '<div class="field"><label class="label" for="ap-f-jd">공고 내용 ' + App.ui.OPT + '</label><textarea class="textarea" id="ap-f-jd" rows="4" placeholder="주요 업무, 자격 요건, 우대 사항"></textarea></div>'}`,
       onConfirm(root) {
         const el = (k) => root.querySelector('#ap-f-' + k); const val = (k) => el(k).value.trim();
         const url = cleanUrl(val('url'));
@@ -157,7 +154,7 @@
         Object.keys(bad).forEach((k) => { el(k).setAttribute('aria-invalid', String(bad[k])); root.querySelector(`[data-err="${k}"]`).hidden = !bad[k]; });
         const first = Object.keys(bad).find((k) => bad[k]); if (first) { el(first).focus(); return false; }
         const data = { company: val('company'), job: val('job'), deadline: val('deadline'), url };
-        if (a) { App.store.updateApp(a.id, data); App.ui.toast('저장했어요'); App.rerender(); return true; }
+        if (a) { App.store.updateApp(a.id, data); App.ui.toast('지원 기업을 저장했어요'); App.rerender(); return true; }
         const made = App.store.createApp(Object.assign(data, { jdText: val('jd') }));
         App.ui.toast('지원 기업을 추가했어요'); App.navigate(hrefOf(made.id)); return true;
       },
@@ -168,16 +165,16 @@
   function headHtml(a, tab, adding) {
     const url = cleanUrl(a.url); const d = dday(a); const r = App.ai.readiness(a);
     const n = { essay: countText(r.essaysDone, r.essaysTotal), interview: countText(r.interviewDone, r.interviewTotal) };
-    const link = url && !adding ? `<span class="ap-posting-set"><a class="btn ap-posting" href="${esc(url)}" target="_blank" rel="noopener">${I('external', 16)}채용공고<span class="ap-host">${esc(hostOf(url))}</span><span class="sr-only">새 창에서 열기</span></a><button type="button" class="icon-btn" data-act="url-add" aria-label="채용공고 링크 고치기">${I('edit', 16)}</button></span>`
+    const link = url && !adding ? `<span class="ap-posting-set"><a class="btn ap-posting" href="${esc(url)}" target="_blank" rel="noopener">${I('external', 16)}채용공고<span class="ap-host">${esc(hostOf(url))}</span><span class="sr-only">새 창에서 열기</span></a><button type="button" class="icon-btn" data-act="url-add" aria-label="채용공고 링크 수정">${I('edit', 16)}</button></span>`
       : adding ? urlForm(a.url, { cancel: true }) : tab === 'overview' ? '' : `<button type="button" class="btn" data-act="url-add">${I('plus', 16)}채용공고 링크 추가</button>`;
     return `<header class="page-head ap-head"><div><h1>${esc(a.company || '이름 없는 기업')}</h1>
         <div class="meta">${a.job ? `<span>${esc(a.job)}</span>` : ''}${a.deadline ? `<span>${I('calendar', 15)}${esc(App.ui.date(a.deadline))} 마감</span>` : ''}${d}</div></div>
       <div class="page-head-actions">${link}
         <select class="select ap-status" data-act="status" aria-label="지원 상태">${STATUS_ORDER.map((s) => `<option value="${s}" ${a.status === s ? 'selected' : ''}>${STATUS[s]}</option>`).join('')}</select>
         <div class="menu"><button type="button" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-label="더 보기">${I('more')}</button>
-          <div class="menu-list"><button type="button" data-act="edit">${I('edit', 16)}정보 수정</button><hr><button type="button" class="is-danger" data-act="remove">${I('trash', 16)}삭제하기</button></div></div>
+          <div class="menu-list"><button type="button" data-act="edit">${I('edit', 16)}수정</button><hr><button type="button" class="is-danger" data-act="remove">${I('trash', 16)}삭제하기</button></div></div>
       </div></header>
-      <div class="tabs" role="tablist">${TAB_ORDER.map((t) => `<a class="tab ${t === tab ? 'is-on' : ''}" role="tab" aria-selected="${t === tab}" href="${hrefOf(a.id, t)}">${esc(App.applyTabs[t].label)}${n[t] ? `<span class="tab-count">${n[t]}</span>` : ''}</a>`).join('')}</div>`;
+      <nav class="tabs" aria-label="지원 기업 화면">${TAB_ORDER.map((t) => `<a class="tab ${t === tab ? 'is-on' : ''}" ${t === tab ? 'aria-current="page"' : ''} href="${hrefOf(a.id, t)}">${esc(App.applyTabs[t].label)}${n[t] ? `<span class="tab-count">${n[t]}</span>` : ''}</a>`).join('')}</nav>`;
   }
   function renderDetail(params) {
     const a = App.store.getApp(params.id);
@@ -231,7 +228,7 @@
     const r = App.ai.readiness(a); const items = [];
     const row = (tab, icon, text) => `<a class="list-row card" href="${hrefOf(a.id, tab)}">${I(icon)}<span class="list-row-main">${text}</span>${I('chevron-right', 16)}</a>`;
     if (!r.essaysTotal) items.push(row('essay', 'edit', '자소서 문항 추가하기'));
-    else if (r.essaysDone < r.essaysTotal) items.push(row('essay', 'edit', `쓰지 않은 자소서 ${r.essaysTotal - r.essaysDone}개`));
+    else if (r.essaysDone < r.essaysTotal) items.push(row('essay', 'edit', `마무리할 자소서 문항 ${r.essaysTotal - r.essaysDone}개`));
     if (!r.interviewTotal) items.push(row('interview', 'chat', '예상 면접 질문 받기'));
     else if (r.interviewDone < r.interviewTotal) items.push(row('interview', 'chat', `준비할 면접 질문 ${r.interviewTotal - r.interviewDone}개`));
     return items.length ? `<section><h2 class="section-title">할 일</h2><div class="list">${items.join('')}</div></section>` : '';
@@ -243,13 +240,13 @@
       return `<div class="split">
         <div>
           ${url ? '' : `<section class="ap-link"><h2 class="section-title">채용공고 링크</h2>${urlForm('', {})}</section>`}
-          <section class="section"><h2 class="section-title">공고 내용${a.jdText && !ui.jd ? `<button type="button" class="icon-btn" data-ov="jd-edit" aria-label="공고 내용 고치기">${I('edit', 16)}</button>` : ''}</h2>
+          <section class="section"><h2 class="section-title">공고 내용${a.jdText && !ui.jd ? `<button type="button" class="icon-btn" data-ov="jd-edit" aria-label="공고 내용 수정">${I('edit', 16)}</button>` : ''}</h2>
             ${a.jdText && !ui.jd ? `<div class="ap-jd">${jdHtml(a.jdText)}</div>`
-              : `<textarea class="textarea" data-ov-jd rows="10" aria-label="공고 내용" placeholder="주요 업무, 자격 요건, 우대 사항을 붙여 넣어 주세요.">${esc(a.jdText)}</textarea><div class="row ap-jd-foot"><button type="button" class="btn" data-ov="jd-save">저장</button>${a.jdText ? '<button type="button" class="btn btn-ghost" data-ov="jd-cancel">취소</button>' : ''}</div>`}</section>
+              : `<textarea class="textarea" id="ap-jd" data-ov-jd rows="10" aria-label="공고 내용" placeholder="주요 업무, 자격 요건, 우대 사항을 붙여 넣어 주세요.">${esc(a.jdText)}</textarea><p class="field-error" id="ap-jd-e" role="alert" hidden></p><div class="row ap-jd-foot"><button type="button" class="btn" data-ov="jd-save">저장</button>${a.jdText ? '<button type="button" class="btn btn-ghost" data-ov="jd-cancel">취소</button>' : ''}</div>`}</section>
         </div>
         <div class="split-side ap-side">${todoHtml(a)}
           <section data-wr><h2 class="section-title"><label for="ap-memo">메모</label></h2>
-            <textarea class="textarea" id="ap-memo" rows="5" placeholder="면접 일정, 회사 조사">${esc(a.memo)}</textarea>${App.ui.wrFoot()}</section></div>
+            <textarea class="textarea" id="ap-memo" rows="5" placeholder="면접 일정, 기업 조사">${esc(a.memo)}</textarea>${App.ui.wrFoot()}</section></div>
       </div>`;
     },
     mount(el, app, ctx) {
@@ -269,11 +266,14 @@
         const b = ev.target.closest('[data-ov]'); if (!b) return; const k = b.dataset.ov;
         if (k === 'jd-edit') { ui.jd = true; draw(); el.querySelector('[data-ov-jd]').focus(); }
         else if (k === 'jd-cancel') { ui.jd = false; draw(); }
-        else if (k === 'jd-save') { const t = el.querySelector('[data-ov-jd]'); if (!t.value.trim() && !cur().jdText) { t.focus(); return; } saveJd(); ui.jd = false; draw(); App.ui.toast('공고 내용을 저장했어요'); }
+        else if (k === 'jd-save') { const t = el.querySelector('[data-ov-jd]'); const was = cur().jdText || ''; if (!t.value.trim() && !was) { App.ui.fieldError(t, '공고 내용을 적어 주세요.'); t.focus(); return; }
+          saveJd(); ui.jd = false; draw(); if (cur().jdText) App.ui.toast('공고 내용을 저장했어요');
+          else App.ui.toast('공고 내용을 지웠어요', { action: '되돌리기', onAction: () => { if (!cur()) return; App.store.updateApp(id, { jdText: was }); if (el.isConnected) ctx.refresh(); } });
+        }
       });
       el.addEventListener('submit', (ev) => { ev.preventDefault(); if (saveUrl(ev.target, id)) { draw(); ctx.refreshHead(); } });
       el.addEventListener('wr-save', flush);
-      const leave = () => { flush(); if (cur()) saveJd(); };
+      const leave = () => { flush(); const t = el.querySelector('[data-ov-jd]'); if (cur() && t && t.value.trim()) saveJd(); }; // 비우는 것은 「저장」을 눌렀을 때만
       window.addEventListener('beforeunload', leave);
       // 공고 내용을 쓰다가 다른 탭으로 가도 쓴 글은 남긴다
       return () => { leave(); window.removeEventListener('beforeunload', leave); };

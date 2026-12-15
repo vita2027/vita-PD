@@ -6,10 +6,10 @@
   const esc = (s) => App.ui.esc(s); const I = App.icon;
   const FIELDS = {
     company: { label: '회사명' }, job: { label: '직무명' }, workplace: { label: '근무처' }, task: { label: '담당업무' }, host: { label: '주최 기관' },
-    team: { label: '개인/팀', type: 'team' }, teamSize: { label: '팀 인원', type: 'number', unit: '명', min: 2, error: '팀 인원은 2명 이상으로 적어 주세요.' }, award: { label: '수상명' },
+    team: { label: '개인/팀', type: 'team' }, teamSize: { label: '팀 인원', type: 'number', unit: '명', min: 2, error: '팀 인원은 2명 이상, 소수점 없이 적어 주세요.' }, award: { label: '수상명' },
     club: { label: '동아리명' }, school: { label: '학교명' }, major: { label: '전공' }, edu: { label: '교육 기관' },
     link: { label: '결과물 링크', type: 'url', placeholder: 'https://', error: '링크 주소를 확인해 주세요.' },
-    place: { label: '봉사 기관' }, hours: { label: '봉사 시간', type: 'number', unit: '시간', min: 1, error: '봉사 시간은 1 이상의 숫자로 적어 주세요.' }, country: { label: '국가' },
+    place: { label: '봉사 기관' }, hours: { label: '봉사 시간', type: 'number', unit: '시간', min: 1, error: '봉사 시간은 1시간 이상, 소수점 없이 적어 주세요.' }, country: { label: '국가' },
   };
   const BY_CATEGORY = {
     '직장': ['company', 'job'], '인턴': ['company', 'job'], '아르바이트': ['workplace', 'task'],
@@ -31,8 +31,7 @@
     return { category: p.category, title: p.title, start: toDay(per.start), end: toDay(per.end, true), ongoing: p.status !== 'done' && !per.end, summary: p.summary || '', stack: (p.stack || []).join(', '), details: Object.assign({}, p.details) };
   }
 
-  const REQ = '<span class="pf-req" aria-hidden="true">*</span>';
-  const OPT = '<span class="subtle">(선택)</span>';
+  const { REQ, OPT } = App.ui;
   const err = (id) => `<p class="field-error" id="${id}-e" role="alert" hidden></p>`;
 
   // opts: { draft, ai: 레포 분석 Promise<{ summary, stack }> | null, stack: 기술 스택 칸을 보일지, onRetry() → 새 Promise }
@@ -42,7 +41,7 @@
     el.innerHTML = `<div class="pf">
       <div class="field"><label class="label" for="pf-category">카테고리 ${REQ}</label><select class="select" id="pf-category" data-pf="category" aria-required="true">
         <option value="" disabled${d.category ? '' : ' selected'}>카테고리를 골라 주세요</option>${App.categories.map((c) => `<option${c === d.category ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>${err('pf-category')}</div>
-      <div class="field"><label class="label" for="pf-title">프로젝트명 ${REQ}</label><input class="input" id="pf-title" data-pf="title" maxlength="50" autocomplete="off" aria-required="true" value="${esc(d.title)}" />${err('pf-title')}</div>
+      <div class="field"><label class="label" for="pf-title">프로젝트 이름 ${REQ}</label><input class="input" id="pf-title" data-pf="title" maxlength="50" autocomplete="off" aria-required="true" value="${esc(d.title)}" />${err('pf-title')}</div>
       <div class="field" role="group" aria-labelledby="pf-period-l"><div class="pf-row"><span class="label" id="pf-period-l">활동 기간 ${REQ}</span>
           <label class="pf-check"><input type="checkbox" id="pf-ongoing" ${d.ongoing ? 'checked' : ''} /><span>진행 중</span></label></div>
         <div class="pf-two"><div><label class="pf-sub" for="pf-start">시작일</label><input class="input" type="date" max="2099-12-31" id="pf-start" data-pf="start" aria-required="true" placeholder="2026-03-02" value="${esc(d.start)}" />${err('pf-start')}</div>
@@ -80,7 +79,7 @@
         box.innerHTML = n || d.summary || d.stack ? `${I('sparkle', 15)}<span>AI가 레포를 읽고 채웠어요.</span>` : '<span>레포에서 개요를 찾지 못했어요. 직접 적어 주세요.</span>';
       }, (e) => {
         if (!el.contains(box)) return;
-        box.innerHTML = `${I('warning', 15)}<span>${esc(e.message || '레포를 읽지 못했어요.')} 직접 적어도 돼요.</span>${opts.onRetry ? '<button type="button" class="btn btn-ghost btn-sm" data-pf-retry>다시 시도</button>' : ''}`;
+        box.innerHTML = `${I('warning', 15)}<span>${esc(e.message || '레포를 읽지 못했어요.')} 직접 적어도 돼요.</span>${opts.onRetry ? '<button type="button" class="btn btn-sm" data-pf-retry>다시 시도</button>' : ''}`;
         const b = box.querySelector('[data-pf-retry]'); if (b) b.onclick = () => watch(opts.onRetry());
       });
     }
@@ -106,7 +105,7 @@
       el.querySelectorAll('.field-error').forEach((e) => setError(e.id.slice(0, -2), ''));
       const title = d.title.trim(); const end = d.ongoing ? '' : d.end;
       if (!App.categories.includes(d.category)) fail('pf-category', '카테고리를 골라 주세요.');
-      if (!title) fail('pf-title', '프로젝트명을 적어 주세요.');
+      if (!title) fail('pf-title', '프로젝트 이름을 적어 주세요.');
       if (!isDay(d.start)) fail('pf-start', d.start ? '2026-03-02처럼 적어 주세요.' : '시작일을 골라 주세요.');
       if (!d.ongoing) { if (!isDay(end)) fail('pf-end', end ? '2026-06-30처럼 적어 주세요.' : '종료일을 고르거나 진행 중을 선택해 주세요.'); else if (isDay(d.start) && end < d.start) fail('pf-end', '종료일이 시작일보다 빨라요.'); }
       const details = {};
