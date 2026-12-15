@@ -16,12 +16,14 @@
 .rf-search { margin-bottom: 16px; }
 .rf-search > .input { border-radius: var(--radius-pill); }
 .rf-search > .input:not(:focus) { border-color: var(--field-border); }
-.rf-repo { align-items: center; }
-.rf-repo:not(:has(input:checked), :hover) { border-color: var(--border); }
+/* GitHub 연결 화면의 레포 목록(.gl-repos)과 같은 모양에 고르는 동그라미만 더한다 */
+.rf-list:has(.rf-repo) { padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-lg); }
+.rf-repo { align-items: center; gap: 12px; padding: 12px; border-color: transparent; }
+.rf-repo + .rf-repo { margin-top: 0; }
 .rf-repo > input { margin-top: 0; }
-.rf-repo .choice-title, .rf-repo .choice-sub { overflow-wrap: anywhere; }
-.rf-repo .choice-sub { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
-.rf-repo-meta { flex: none; display: flex; gap: 12px; max-width: 45%; font-size: var(--fs-sm); color: var(--text-3); font-variant-numeric: tabular-nums; }
+.rf-repo > img { flex: none; }
+.rf-repo-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.rf-repo-meta { flex: none; max-width: 45%; font-size: var(--fs-sm); color: var(--text-3); }
 .rf-more { margin-top: 8px; }
 .rf-none { padding: 32px 16px; border-radius: var(--radius); background: var(--surface-2); text-align: center; color: var(--text-2); }
 
@@ -57,8 +59,8 @@
   .rf-seg { display: flex; }
   .rf-seg .seg-btn { flex: 1; padding: 3px 8px; }
   .rf-repo { flex-wrap: wrap; }
-  .rf-repo > .choice-main { flex: 1 1 0; }
-  .rf-repo-meta { flex-basis: 100%; max-width: none; padding-left: 30px; margin-top: -8px; }
+  .rf-repo > .rf-repo-name { flex: 1 1 0; }
+  .rf-repo-meta { flex-basis: 100%; max-width: none; padding-left: 62px; margin-top: -8px; }
   .rf-star > div { padding-left: 16px; }
   .rf-draft-more > summary { padding-left: 12px; }
   .rf-ev { padding-left: 16px; }

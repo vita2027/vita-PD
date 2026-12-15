@@ -9,7 +9,6 @@
 (function (App) {
   const esc = (s) => App.ui.esc(s); const S = App.store;
   const keyOf = (r) => App.github.keyOf(r.owner, r.name);
-  const ym = (d) => String(d || '').slice(0, 7).replace('-', '.');
   const PAGE = 8;
 
   /* ---------------- ① 레포 고르기 ---------------- */
@@ -28,8 +27,7 @@
       const put = S.archivedOfRepo(r.owner, r.name); const linked = S.projectOfRepo(r.owner, r.name) || put; const k = keyOf(r); const on = st.picked === k;
       const where = !linked ? '' : linked.id === opts.projectId ? '이 프로젝트에 연결됨' : `${linked === put ? '보관함의 ' : ''}「${linked.title}」에 연결됨`;
       return `<label class="choice rf-repo ${on ? 'is-on' : ''}"><input type="radio" name="rf-repo" value="${esc(k)}" ${on ? 'checked' : ''} ${linked ? 'disabled' : ''} />
-        <span class="choice-main"><span class="choice-title">${esc(r.name)}</span><span class="choice-sub">${esc(r.description || r.ownerName)}</span></span>
-        <span class="rf-repo-meta">${where ? `<span>${esc(where)}</span>` : `<span>${esc(r.language || '')}</span><span>${ym(r.pushedAt)}</span>`}</span></label>`;
+        <img src="assets/figma/github-fill.svg" width="20" height="20" alt="" /><span class="rf-repo-name">${esc(r.owner)}/${esc(r.name)}</span>${where ? `<span class="rf-repo-meta">${esc(where)}</span>` : ''}</label>`;
     }
     function listHTML() {
       const q = st.q.trim().toLowerCase();
