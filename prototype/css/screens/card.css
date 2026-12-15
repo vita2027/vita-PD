@@ -28,9 +28,7 @@
 .cd-star-in.textarea:hover { border-color: var(--border-strong); }
 .cd-star-in.textarea:focus { background: var(--surface); }
 .cd-star .wr-foot { margin-top: 4px; }
-.cd-star [data-wr]:not(:focus-within):not(:has([data-wr-save]:not([disabled]))) .wr-foot > :not(.cd-star-chat) { display: none; }
-.cd-star [data-wr]:not(:focus-within):not(:has([data-wr-save]:not([disabled]))) .wr-foot:not(:has(.cd-star-chat:not([hidden]))) { display: none; }
-.cd-star-chat { font-size: var(--fs-sm); }
+.cd-star [data-wr]:not(:focus-within):not(:has([data-wr-save]:not([disabled]))) .wr-foot { display: none; }
 
 /* 역량 고르기 */
 .cd-kw-help { margin-bottom: 14px; }

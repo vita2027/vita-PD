@@ -26,13 +26,13 @@
     </section>`;
   }
 
-  // STAR 칸마다 직접 쓰는 칸. 비어 있으면 AI 채팅에서 채우는 길도 함께
+  // STAR 칸마다 직접 쓰는 칸. AI 채팅으로 채우는 단추는 머리에 하나만
   const STAR_PH = { situation: '언제, 어디서, 누구와 있었던 일인가요?', task: '맡은 역할이나 풀어야 했던 문제는 무엇이었나요?', action: '구체적으로 무엇을 했나요?', result: '무엇이 달라졌나요? 숫자가 있으면 좋아요.' };
   function starHTML(e) {
     return `<section class="section" aria-label="STAR"><dl class="cd-star">${STAR.map(([key, label]) => {
       const text = (e.star || {})[key] || '';
       return `<div data-wr><dt><label for="cd-${key}">${label}</label></dt><dd><textarea class="textarea cd-star-in" id="cd-${key}" data-star="${key}" rows="1" placeholder="${STAR_PH[key]}">${esc(text)}</textarea>
-        ${App.ui.wrFoot(text ? '' : `<button type="button" class="link cd-star-chat" ${chatAttrs(e)}>AI 채팅에서 채우기</button>`)}</dd></div>`;
+        ${App.ui.wrFoot()}</dd></div>`;
     }).join('')}</dl></section>`;
   }
   /* ---------- 제목 · 역량 ---------- */
@@ -109,7 +109,7 @@
       const save = (t) => {
         if (t.value === t.defaultValue || !S.get(e.id)) return;
         if (t === line) { line.value = one(line.value); if (line.value !== line.defaultValue) { S.setResumeLine(e.id, line.value); reset.hidden = false; } fit(); }
-        else if (t.dataset.star) { t.value = t.value.trim(); S.edit(e.id, { star: { [t.dataset.star]: t.value } }); grow(t); const c = t.closest('[data-wr]').querySelector('.cd-star-chat'); if (c) c.hidden = !!t.value; }
+        else if (t.dataset.star) { t.value = t.value.trim(); S.edit(e.id, { star: { [t.dataset.star]: t.value } }); grow(t); }
         else S.setRetrospect(e.id, t.value);
         App.ui.wrSaved(t);
       };
