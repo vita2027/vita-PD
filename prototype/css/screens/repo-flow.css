@@ -9,18 +9,10 @@
 .rf-chosen > svg { flex: none; }
 .rf-chosen > b { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
 
-/* 계정 주소 */
-.rf-inline { display: flex; gap: 8px; }
-.rf-inline .input { flex: 1; min-width: 0; }
-.rf-busy { display: flex; align-items: center; gap: 10px; margin-top: 16px; color: var(--text-2); }
-.rf-account-foot { display: flex; gap: 4px; margin: 12px 0 0 -13px; }
-
 /* 레포 고르기 */
 .rf-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-.rf-bar > .btn { margin-right: -13px; }
 .rf-who { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
 .rf-who b { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rf-warn { margin-bottom: 12px; font-size: var(--fs-sm); }
 .rf-search { margin-bottom: 16px; }
 .rf-search > .input { border-radius: var(--radius-pill); }
 .rf-search > .input:not(:focus) { border-color: var(--field-border); }

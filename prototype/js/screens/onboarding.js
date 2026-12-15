@@ -14,9 +14,9 @@
   App.screens.onboarding = {
     title: '시작하기', layout: 'full',
     render() { return '<div class="ob" data-ob-root></div>'; },
-    mount(root) {
+    mount(root, params) {
       const box = root.querySelector('[data-ob-root]'); const u = S.state.user;
-      const d = { step: 0, targetJob: u.targetJob || '' }; let create = null;
+      const d = { step: params.step === 'project' ? 1 : 0, targetJob: u.targetJob || '' }; let create = null;
       const okBtn = () => box.querySelector('[data-act=next]');
 
       function paint(focus) {
@@ -26,7 +26,7 @@
             ${last ? projectHTML() : profileHTML(d)}
             <div class="ob-foot">${last ? '<button type="button" class="btn btn-ghost" data-act="prev">이전</button><button type="button" class="btn btn-ghost" data-act="later">나중에 하기</button>' : ''}
               <button type="button" class="btn btn-primary" data-act="next">${last ? '프로젝트 만들기' : '다음'}</button></div></main>`;
-        if (last) create = App.repoFlow.mountCreate(box.querySelector('[data-create]'), { onState: (x) => { const b = okBtn(); b.disabled = !x.ready; b.textContent = x.label; } });
+        if (last) create = App.repoFlow.mountCreate(box.querySelector('[data-create]'), { onLink: () => App.githubLink.go(null, '#/onboarding?step=project'), onState: (x) => { const b = okBtn(); b.disabled = !x.ready; b.textContent = x.label; } });
         const f = focus && box.querySelector(focus); if (f) f.focus();
       }
       const saveUser = (more) => S.updateUser(Object.assign({ targetJob: d.targetJob.trim() }, more));
@@ -51,7 +51,7 @@
         d[k] = ev.target.value;
       });
       box.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !ev.isComposing && ev.target.matches('[data-ob], .pf input:not([type=checkbox])')) { ev.preventDefault(); next(); } });
-      paint('#ob-job');
+      paint(d.step ? 'h1' : '#ob-job');
       return null;
     },
   };

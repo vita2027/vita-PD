@@ -689,12 +689,12 @@ window.App = window.App || {};
     // 프로젝트는 경험 위키 안의 묶음 페이지. /github 는 연결한 레포를 분석해 이 프로젝트의 경험 카드를 만드는 화면
     ['#/vault/p/:id/github', 'projectGithub'], ['#/vault/p/:id', 'projects'], ['#/vault', 'vault'], ['#/timeline', 'timeline'], ['#/card/:id', 'card'],
     ['#/apply/:id/:tab', 'apply'], ['#/apply/:id', 'apply'], ['#/apply', 'apply'],
-    ['#/settings', 'settings'], ['#/resume', 'resume'], ['#/archive', 'archive'],
+    ['#/settings', 'settings'], ['#/github', 'github'], ['#/resume', 'resume'], ['#/archive', 'archive'],
   ];
   // 옛 주소 → 새 주소
   App.legacyHash = (hash) => {
     const c = App.store.getChat((/^#\/chat\/([^/?]+)/.exec(hash) || [])[1]); if (c && c.daily) return `#/vault/p/${encodeURIComponent(c.projectId)}?daily=1`; // 오늘의 질문 방은 프로젝트 화면으로
-    return /^#\/ask(?=\/|\?|$)/.test(hash) ? hash.replace(/^#\/ask/, '#/chat') : /^#\/github/.test(hash) ? '#/vault' : /^#\/apply\/[^/]+\/competency/.test(hash) ? hash.replace(/\/competency.*/, '') : /^#\/trash/.test(hash) ? '#/archive' : null;
+    return /^#\/ask(?=\/|\?|$)/.test(hash) ? hash.replace(/^#\/ask/, '#/chat') : /^#\/github\/./.test(hash) ? '#/vault' : /^#\/apply\/[^/]+\/competency/.test(hash) ? hash.replace(/\/competency.*/, '') : /^#\/trash/.test(hash) ? '#/archive' : null;
   };
   // 채팅 시작: AI 채팅의 새 채팅을 연다. { projectId, cardId(오른쪽에서 이 카드를 펼쳐 두고 시작), keyword(이 역량 경험 찾기), text, github }
   App.startChat = ({ projectId = '', cardId = '', keyword = '', text = '', github = false } = {}) => {

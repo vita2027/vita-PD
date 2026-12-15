@@ -74,6 +74,7 @@
   /* ---------- 화면 ---------- */
   function bodyHTML(p) {
     if (!(p.repos || []).length) return `<div class="empty"><div class="empty-title">연결한 레포가 없어요</div><p>GitHub를 연결하면 커밋과 PR에서 경험을 찾아 줘요.</p><button type="button" class="btn btn-primary" data-act="connect">GitHub 연결</button></div>`;
+    if (!S.github()) return `<div class="empty"><div class="empty-title">GitHub 계정이 연결되어 있지 않아요</div><p>계정을 인증하면 이 프로젝트의 레포를 읽을 수 있어요.</p><button type="button" class="btn btn-primary" data-act="link">GitHub 계정 연결하기</button></div>`;
     const run = runOf(p.id); return !run ? '' : run.res ? reviewHTML(p, run) : runHTML(run);
   }
   function headHTML(p) {
@@ -90,7 +91,7 @@
   function ensure(p) {
     runs.forEach((run, k) => { if (run.who !== me()) runs.delete(k); });
     const run = runOf(p.id);
-    if ((p.repos || []).length && (!run || run.repos !== reposOf(p))) start(p);
+    if (S.github() && (p.repos || []).length && (!run || run.repos !== reposOf(p))) start(p);
   }
 
   App.screens.projectGithub = {
@@ -106,7 +107,8 @@
       view = { key: keyOf(id), root, pid: id }; const mine = view;
       const back = () => App.navigate('#/vault/p/' + encodeURIComponent(id));
       const acts = {
-        again() { start(S.getProject(id)); paint(); window.scrollTo(0, 0); },
+        again() { if (!S.github()) { paint(); return; } start(S.getProject(id)); paint(); window.scrollTo(0, 0); },
+        link: () => App.githubLink.go(),
         connect() { App.repoFlow.connect(id, () => App.rerender()); },
         save() {
           const run = runOf(id); if (!run || !run.res) return;

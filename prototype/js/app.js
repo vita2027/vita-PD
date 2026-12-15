@@ -28,7 +28,7 @@
     const u = App.store.state.user; const me = App.auth.current();
     return `<div class="menu ${compact ? '' : 'menu-up'}">
       <button type="button" class="account" aria-haspopup="menu" aria-expanded="false" aria-label="계정 메뉴"><span class="avatar">${esc((u.name || '나').slice(0, 1))}</span><span class="account-text"><span class="account-name">${esc(u.name)}</span><span class="account-email">${esc(me ? me.email : '')}</span></span>${App.icon('more', 18)}</button>
-      <div class="menu-list"><a href="#/settings">${App.icon('settings', 16)}설정</a>${compact ? `<a href="#/timeline">${App.icon('timeline', 16)}경험 타임라인</a><a href="#/archive">${App.icon('archive', 16)}보관함</a>` : ''}<button type="button" data-logout>${App.icon('logout', 16)}로그아웃</button></div>
+      <div class="menu-list"><a href="#/settings">${App.icon('settings', 16)}설정</a><a href="#/github">${App.icon('github', 16)}GitHub 연결</a>${compact ? `<a href="#/timeline">${App.icon('timeline', 16)}경험 타임라인</a><a href="#/archive">${App.icon('archive', 16)}보관함</a>` : ''}<button type="button" data-logout>${App.icon('logout', 16)}로그아웃</button></div>
     </div>`;
   }
   function sidebar(active, params) {
@@ -50,7 +50,7 @@
     lastWho = me.id;
     const onboarded = App.store.state.user.onboarded;
     if (PUBLIC.has(name)) return onboarded ? '#/home' : '#/onboarding';
-    if (!onboarded && name !== 'onboarding') return '#/onboarding';
+    if (!onboarded && name !== 'onboarding' && name !== 'github') return '#/onboarding';
     if (onboarded && name === 'onboarding') return '#/home';
     return '';
   }

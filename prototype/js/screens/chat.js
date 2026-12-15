@@ -178,6 +178,7 @@
     const u = U(); const c = S.getChat(chatId); const m = c && c.msgs.find((x) => x.id === msgId); if (!m) return;
     const p = S.getProject(c.projectId);
     if (!hasRepos(p)) { const x = C.githubMsg(c.projectId); S.updateMsg(chatId, msgId, { text: x.text, gh: x.gh }); refresh(chatId); return; }
+    if (!App.githubLink.need(() => runGithub(chatId, msgId))) return;
     const run = (u.runs[msgId] = { progress: { step: 0, text: '', total: 1, index: 0 } });
     S.updateMsg(chatId, msgId, { text: C.githubMsg(c.projectId).text, gh: { status: 'running', step: 0, picked: [], drafts: [], madeIds: [], error: '' } });
     refresh(chatId, { jump: true });
@@ -201,18 +202,18 @@
     S.updateMsg(chatId, msgId, { text, gh }); refresh(chatId);
   }
   function addGithub(chatId) {
-    const c = S.getChat(chatId); if (!c) return;
+    const c = S.getChat(chatId); if (!c || (hasRepos(S.getProject(c.projectId)) && !App.githubLink.need(() => addGithub(chatId)))) return;
     const m = S.addMsg(chatId, C.githubMsg(c.projectId)); if (m.gh.status === 'running') runGithub(chatId, m.id); else refresh(chatId, { jump: true });
   }
   // 새 채팅에서 바로 찾기. 같은 프로젝트에서 이미 찾는 중이면 그 채팅을 연다
   function startGithubChat(projectId, replace) {
-    const p = S.getProject(projectId); if (!p) return;
+    const p = S.getProject(projectId); if (!p || (hasRepos(p) && !App.githubLink.need(() => startGithubChat(projectId, replace)))) return;
     const busy = S.chatsOf(projectId).find((c) => c.msgs.some((m) => U().runs[m.id]));
     const c = busy || S.createChat({ projectId, title: C.GH_TITLE });
     if (!busy) addGithub(c.id);
     if (replace) location.replace('#/chat/' + c.id); else App.navigate('#/chat/' + c.id);
   }
-  const connectThenFind = (projectId, then) => App.repoFlow.connect(projectId, () => { if (S.getProject(projectId)) then(); }, { keepAccount: true });
+  const connectThenFind = (projectId, then) => App.repoFlow.connect(projectId, () => { if (S.getProject(projectId)) then(); });
 
   /* ---------------- 사용자의 말 → AI 답 ---------------- */
   // 화면을 떠나도 답은 대화에 남는다. 그사이 로그아웃하거나 채팅·프로젝트를 지우거나 보관하면 쓰지 않는다
@@ -406,7 +407,7 @@
       const left = (mine) => { if (mine && location.hash !== '#/chat') App.navigate('#/chat'); else rerender(); }; // 보던 방이 없어졌으면 채팅 첫 화면으로
       const DO = {
         'new-chat': (id) => { const l = S.projects(); App.startChat({ projectId: id || (l.length === 1 ? l[0].id : '') }); },
-        'new-project': () => App.repoFlow.openNewProject((p) => { if (hasRepos(p) && !(cur.isNew && params.text)) App.startChat({ projectId: p.id, github: true }); else startNew(p.id); }, { keepAccount: true }),
+        'new-project': () => App.repoFlow.openNewProject((p) => { if (hasRepos(p) && !(cur.isNew && params.text)) App.startChat({ projectId: p.id, github: true }); else startNew(p.id); }),
         pick: (id) => startNew(id),
         fold: (id) => { if (u.fold[id]) delete u.fold[id]; else u.fold[id] = true; saveFold(); drawTree(); const b = $(`[data-do=fold][data-id="${id}"]`); if (b) b.focus(); },
         more: (id) => { u.more[id] = true; drawTree(); },

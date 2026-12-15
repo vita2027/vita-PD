@@ -7,8 +7,6 @@
 .set-field { width: 100%; max-width: 360px; }
 .set-value { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .set-ctrl > .btn-ghost:last-child { margin-right: -13px; } /* 테두리가 없으니 글자 끝을 다른 버튼 끝에 맞춘다 */
-.set-busy { display: flex; align-items: center; gap: 8px; min-height: 24px; margin-top: 12px; font-size: var(--fs-sm); }
-.set-busy:empty { display: none; }
 .set-leave { margin-bottom: 16px; }
 
 @media (max-width: 600px) {

@@ -5,12 +5,11 @@
   const meId = () => (App.auth.current() || {}).id;
   const row = (label, body, forId) => `<div class="set-row">${forId ? `<label class="set-label" for="${forId}">${label}</label>` : `<div class="set-label">${label}</div>`}<div class="set-ctrl">${body}</div></div>`;
 
+  // 계정 인증과 연결은 GitHub 연결 화면(#/github)에서만 한다. 여기서는 상태만 보여 준다
   function githubHTML() {
     const gh = S.github();
-    if (!gh) return row('GitHub 주소', '<span class="set-value subtle">연결하지 않았어요</span><button type="button" class="btn btn-sm" data-act="gh-on">GitHub 연결</button>');
-    const url = gh.url || `https://github.com/${gh.login}`;
-    return row('GitHub 주소', `<span class="set-value">${esc(url.replace(/^https?:\/\//, ''))}${gh.source === 'sample' ? ' <span class="tag">예시</span>' : ''}</span>
-      <button type="button" class="btn btn-sm" data-act="gh-on">바꾸기</button><button type="button" class="btn btn-sm btn-ghost btn-danger" data-act="gh-off">연결 해제</button>`);
+    return row('GitHub 계정', gh ? `<span class="set-value">${esc(gh.login)}${gh.source === 'sample' ? ' <span class="tag">예시</span>' : ''}</span><a class="btn btn-sm" href="#/github">연결 관리</a>`
+      : '<span class="set-value subtle">연결하지 않았어요</span><a class="btn btn-sm" href="#/github">GitHub 연결하기</a>');
   }
   function view() {
     const u = S.state.user; const me = App.auth.current() || {};
@@ -19,7 +18,7 @@
         ${row('이름', `<div class="set-field" data-field="name" data-wr><input class="input" id="set-name" data-user="name" maxlength="20" autocomplete="name" value="${esc(u.name)}" />${App.ui.wrFoot()}</div>`, 'set-name')}
         ${row('목표 직무', `<div class="set-field" data-wr><input class="input" id="set-job" data-user="targetJob" list="set-jobs" maxlength="30" placeholder="예: 백엔드 개발자" value="${esc(u.targetJob)}" /><datalist id="set-jobs">${JOBS.map((j) => `<option value="${esc(j)}"></option>`).join('')}</datalist>${App.ui.wrFoot()}</div>`, 'set-job')}
       </div></section>
-      <section class="section"><h2 class="section-title">GitHub 계정</h2><div class="set-rows" data-github>${githubHTML()}</div></section>
+      <section class="section"><h2 class="section-title">GitHub 연결</h2><div class="set-rows">${githubHTML()}</div></section>
       <section class="section"><h2 class="section-title">계정</h2><div class="set-rows">
         ${row('이메일', `<span class="set-value">${esc(me.email)}</span><button type="button" class="btn btn-sm" data-logout>로그아웃</button>`)}
         ${row('회원 탈퇴', '<span class="set-value subtle">계정과 모든 데이터를 지워요</span><button type="button" class="btn btn-sm btn-ghost btn-danger" data-act="leave">탈퇴하기</button>')}
@@ -31,7 +30,6 @@
     render: view,
     mount(root) {
       const mine = meId();
-      const drawGithub = () => { const el = root.querySelector('[data-github]'); if (el) el.innerHTML = githubHTML(); };
       // 모달 안의 입력칸 아래 오류. msg 가 비면 지운다
       function fieldError(field, msg) {
         const i = field.querySelector('input'); const old = field.querySelector('.field-error'); if (old) old.remove();
@@ -40,26 +38,6 @@
         i.setAttribute('aria-invalid', 'true'); i.setAttribute('aria-describedby', `${i.id}-e`);
       }
 
-      function connectGithub() {
-        const changing = !!S.github(); const me = meId();
-        App.ui.modal({
-          title: changing ? 'GitHub 계정 바꾸기' : 'GitHub 연결', confirmText: '불러오기',
-          body: '<div class="field"><label class="label" for="set-gh">GitHub 주소</label><input class="input" id="set-gh" placeholder="github.com/내아이디" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="200" /></div><p class="set-busy" role="status" data-busy></p>',
-          onOpen(m) { const i = m.querySelector('#set-gh'); i.oninput = () => fieldError(i.closest('.field'), ''); i.focus(); },
-          async onConfirm(m) {
-            const i = m.querySelector('#set-gh'); const field = i.closest('.field'); const busy = m.querySelector('[data-busy]'); const v = i.value.trim();
-            if (!v) { fieldError(field, 'GitHub 주소를 적어 주세요.'); i.focus(); return false; }
-            fieldError(field, ''); i.disabled = true;
-            const show = (t) => { busy.innerHTML = t ? `<span class="spinner"></span><span>${esc(t)}</span>` : ''; };
-            show('계정 확인하는 중');
-            try {
-              const account = await App.github.fetchAccount(v, { onProgress: (p) => show(typeof p === 'string' ? p : (p && p.text) || '') });
-              if (!i.isConnected || meId() !== me) return false; // 닫았거나 다른 계정으로 바뀌었다
-              S.setGithub(account); drawGithub(); App.ui.toast(`${account.login} 계정을 연결했어요`); return true;
-            } catch (e) { if (i.isConnected) { i.disabled = false; show(''); fieldError(field, e.message); i.focus(); } return false; }
-          },
-        });
-      }
       function leave() {
         const me = App.auth.current(); if (!me) return;
         App.ui.modal({
@@ -82,9 +60,7 @@
 
       function onClick(ev) {
         const b = ev.target.closest('[data-act]'); if (!b) return; const act = b.dataset.act;
-        if (act === 'gh-on') connectGithub();
-        else if (act === 'gh-off') { const old = S.github(); S.setGithub(null); drawGithub(); App.ui.toast('GitHub 연결을 해제했어요', { action: '되돌리기', onAction: ((me) => () => { if (meId() !== me || S.github()) return; S.setGithub(old); drawGithub(); App.ui.toast('되돌렸어요'); })(meId()) }); }
-        else if (act === 'leave') leave();
+        if (act === 'leave') leave();
       }
       function saveUser(i) {
         const key = i.getAttribute('data-user'); const v = i.value.trim(); const field = i.parentElement;

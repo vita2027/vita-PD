@@ -1,0 +1,23 @@
+/* ===== GitHub 연결 (.gl-*) ===== */
+.gl-off { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 48px 24px; text-align: center; }
+.gl-off h2 { margin-top: 8px; font-size: var(--fs-lg); }
+.gl-off > p { max-width: 44ch; color: var(--text-2); }
+.gl-off > .btn { margin: 12px 0 4px; }
+.gl-off > .subtle { font-size: var(--fs-sm); }
+.gl-on { display: flex; flex-direction: column; gap: 20px; padding: 24px; }
+.gl-who { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.gl-who > svg { flex: none; }
+.gl-who b { margin-right: 8px; font-size: var(--fs-lg); overflow-wrap: anywhere; }
+.gl-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.gl-owners { margin: 0; padding: 8px 24px; list-style: none; }
+.gl-owners > li { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; }
+.gl-owners > li > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.gl-owners > li > .subtle:last-child { flex: none; }
+.gl-new { margin-top: 20px; }
+.gl-warn { margin-bottom: 12px; }
+.gl-mock { margin-bottom: 20px; }
+.gl-busy { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: var(--fs-sm); }
+.gl-busy:empty { display: none; }
+.gl-sample { margin: 8px 0 0 -13px; }
+/* 레포 고르는 곳에서 계정이 없을 때 */
+.rf-gate { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 32px 16px; border-radius: var(--radius); background: var(--surface-2); text-align: center; color: var(--text-2); }
