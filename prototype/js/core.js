@@ -564,7 +564,8 @@ window.App = window.App || {};
     keywordChip(name, matched) { return `<span class="kw${matched ? ' is-match' : ''}" data-kw="${esc(name)}">${esc(name)}</span>`; },
     // 프로젝트 기간은 어디서나 이 모양: 진행 중이면 「2026.09.07 ~」, 끝났으면 「2026.09.07 ~ 2026.12.15」. 상태 배지는 따로 두지 않는다
     period(p) { if (!p || !p.start) return '기간 미입력'; const f = (s) => s.replace(/-/g, '.'); return `${f(p.start)} ~${p.end ? ` ${f(p.end)}` : ''}`; },
-    date(s) { const d = parseDay(String(s || '').slice(0, 10)); return s ? `${d.getMonth() + 1}월 ${d.getDate()}일` : ''; },
+    // 날짜도 어디서나 2026.09.07 (시각이 붙어 있으면 뗀다)
+    date(s) { return String(s || '').slice(0, 10).replace(/-/g, '.'); },
     // 어느 프로젝트의 카드인지 — 경험 카드가 보이는 모든 곳에 붙인다. opts.link 면 프로젝트로 가는 링크
     projChip(projectId, opts = {}) {
       const p = App.store.getProject(projectId); const a = p ? null : App.store.getArchived(projectId); const name = p ? p.title : a ? a.project.title : '지워진 프로젝트';

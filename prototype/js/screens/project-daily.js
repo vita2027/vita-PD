@@ -46,12 +46,11 @@
   function daysOf(c) {
     const out = []; c.msgs.forEach((m) => { if (m.daily) out.push({ day: m.daily, q: m, answer: null }); else if (out.length && m.who === 'me') out[out.length - 1].answer = m; }); return out;
   }
-  const dayLabel = (day) => day.replace(/-/g, '.'); // 2026.09.07 (프로젝트 기간과 같은 모양)
   const answerHTML = (m) => `<p class="dq-a">${esc(m.text)}</p>`;
   function pastHTML(days) {
     const list = days.filter((d) => d.answer).reverse(); if (!list.length) return '';
     return `<details class="dq-past"><summary>${I('chevron-right', 16)}지난 질문 <span class="count">${list.length}</span></summary>
-      <div class="dq-past-list" tabindex="0" aria-label="지난 질문과 답">${list.map((d) => `<article><h3><time>${dayLabel(d.day)}</time>${esc(d.q.text)}</h3>${answerHTML(d.answer)}</article>`).join('')}</div></details>`;
+      <div class="dq-past-list" tabindex="0" aria-label="지난 질문과 답">${list.map((d) => `<article><h3><time>${App.ui.date(d.day)}</time>${esc(d.q.text)}</h3>${answerHTML(d.answer)}</article>`).join('')}</div></details>`;
   }
   function innerHTML(p) {
     const days = daysOf(room(p.id)); const now = days[days.length - 1];

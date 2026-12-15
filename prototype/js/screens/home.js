@@ -115,8 +115,8 @@
         const sc = root.querySelector('[data-rc-scroll]'); sc.scrollLeft = sc.scrollWidth; const tip = rc.querySelector('.rc-tip');
         const show = (cell) => {
           if (!cell || !cell.dataset.day) { tip.hidden = true; return; }
-          const d = S.parseDay(cell.dataset.day); const n = Number(cell.dataset.n);
-          tip.textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 ${n ? `기록 ${n}개` : '기록 없음'}`; tip.hidden = false;
+          const n = Number(cell.dataset.n);
+          tip.textContent = `${App.ui.date(cell.dataset.day)} ${n ? `기록 ${n}개` : '기록 없음'}`; tip.hidden = false;
           const f = rc.getBoundingClientRect(); const r = cell.getBoundingClientRect();
           tip.style.left = Math.max(0, Math.min(f.width - tip.offsetWidth, r.left - f.left + r.width / 2 - tip.offsetWidth / 2)) + 'px'; tip.style.top = (r.top - f.top - tip.offsetHeight - 6) + 'px';
         };

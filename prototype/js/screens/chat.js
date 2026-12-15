@@ -46,7 +46,7 @@
   function whenLabel(at) {
     const day = String(at || '').slice(0, 10); if (!day) return '';
     if (day === S.localDay()) return String(at).slice(11, 16);
-    const d = S.parseDay(day); return `${d.getMonth() + 1}/${d.getDate()}`;
+    return App.ui.date(day);
   }
 
   /* ---------------- 왼쪽: 프로젝트 › 채팅 ---------------- */
