@@ -441,9 +441,13 @@ a.list-row:focus-visible, button.list-row:focus-visible, .list-row:focus-visible
 /* 옆으로 넘기는 칩 줄 (App.ui.pillRow) */
 .pill-row { display: flex; align-items: center; gap: 13px; min-width: 0; }
 .pill-track { display: flex; gap: 13px; min-width: 0; overflow-x: auto; scrollbar-width: none; scroll-behavior: smooth; padding: 3px; margin: -3px; }
-.pill-next { flex: none; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 1px solid var(--field-border); border-radius: 50%; background: var(--surface); }
-.pill-next:hover { background: var(--surface-2); }
-.pill-next.is-end > img { transform: scaleX(-1); }
+.pill-arrows { flex: none; display: flex; gap: 6px; }
+.pill-arrows[hidden] { display: none; }
+.pill-arrow { flex: none; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 1px solid var(--field-border); border-radius: 50%; background: var(--surface); }
+.pill-arrow:not([aria-disabled="true"]):hover { background: var(--surface-2); }
+.pill-arrow.is-prev > img { transform: scaleX(-1); }
+.pill-arrow[aria-disabled="true"] { border-color: var(--border); cursor: default; }
+.pill-arrow[aria-disabled="true"] > img { opacity: .3; }
 
 /* 글자 탭: 밑줄 없이 글자와 개수 상자의 진하기로 */
 .tabs { display: flex; gap: 24px; margin-bottom: 24px; overflow-x: auto; scrollbar-width: none; }
@@ -571,7 +575,7 @@ a.list-row:focus-visible, button.list-row:focus-visible, .list-row:focus-visible
   .chip { min-height: 36px; }
   .chip-x { width: 32px; height: 32px; }
   .seg-btn, .pill { min-height: 40px; padding: 3px 16px; }
-  .pill-next { width: 40px; height: 40px; }
+  .pill-arrow { width: 40px; height: 40px; }
   .folder .icon-btn { width: 44px; height: 44px; }
   .folder > .menu { right: 2px; top: 34px; }
   .menu-list > button, .menu-list > a { min-height: 44px; }

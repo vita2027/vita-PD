@@ -581,16 +581,19 @@ window.App = window.App || {};
         <div class="menu"><button type="button" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(p.title)} 메뉴"><img src="assets/figma/more-vertical.svg" width="16" height="16" alt="" /></button>
           <div class="menu-list">${act('edit', 'edit', '수정')}${p.status === 'done' ? act('reopen', 'restore', '다시 진행하기') : act('done', 'check', '프로젝트 완료')}${act('archive', 'archive', '보관함으로 옮기기')}<hr>${act('remove', 'trash', '삭제하기', 'is-danger')}</div></div></article>`;
     },
-    // 고르는 칩 한 줄. items: [{ v, label }] → button[data-pill]. 넘치면 화살표로 넘긴다 (pillRowMount 를 함께 부른다)
+    // 고르는 칩 한 줄. items: [{ v, label }] → button[data-pill]. 넘치면 양쪽 화살표로 넘긴다 (pillRowMount 를 함께 부른다)
     pillRow(items, cur, label) {
-      return `<div class="pill-row" role="group" aria-label="${esc(label)}"><div class="pill-track">${items.map((x) => `<button type="button" class="pill${x.v === cur ? ' is-on' : ''}" data-pill="${esc(x.v)}" aria-pressed="${x.v === cur}">${esc(x.label)}</button>`).join('')}</div><button type="button" class="pill-next" aria-label="칩 더 보기"><img src="assets/figma/chevron-right.svg" width="20" height="20" alt="" /></button></div>`;
+      return `<div class="pill-row" role="group" aria-label="${esc(label)}"><div class="pill-track">${items.map((x) => `<button type="button" class="pill${x.v === cur ? ' is-on' : ''}" data-pill="${esc(x.v)}" aria-pressed="${x.v === cur}">${esc(x.label)}</button>`).join('')}</div><div class="pill-arrows"><button type="button" class="pill-arrow is-prev" aria-label="이전 칩 보기"><img src="assets/figma/chevron-right.svg" width="20" height="20" alt="" /></button><button type="button" class="pill-arrow" aria-label="다음 칩 보기"><img src="assets/figma/chevron-right.svg" width="20" height="20" alt="" /></button></div></div>`;
     },
     pillRowMount(root, onPick) {
       const row = root.querySelector('.pill-row'); if (!row) return () => {};
-      const track = row.querySelector('.pill-track'); const next = row.querySelector('.pill-next');
-      const atEnd = () => track.scrollLeft + track.clientWidth >= track.scrollWidth - 4;
-      const sync = () => { next.hidden = track.scrollWidth <= row.clientWidth + 6; next.classList.toggle('is-end', !next.hidden && atEnd()); next.setAttribute('aria-label', atEnd() ? '칩 처음으로' : '칩 더 보기'); };
-      next.onclick = () => { track.scrollLeft = atEnd() ? 0 : track.scrollLeft + track.clientWidth * 0.8; };
+      const track = row.querySelector('.pill-track'); const arrows = row.querySelector('.pill-arrows'); const [prev, next] = arrows.children;
+      // 넘칠 때만 양쪽 화살표를 보인다. 더 갈 곳이 없는 쪽은 흐리게 (포커스를 잃지 않게 disabled 대신 aria-disabled)
+      const sync = () => {
+        arrows.hidden = track.scrollWidth <= row.clientWidth + 6;
+        prev.setAttribute('aria-disabled', String(track.scrollLeft <= 4)); next.setAttribute('aria-disabled', String(track.scrollLeft + track.clientWidth >= track.scrollWidth - 4));
+      };
+      prev.onclick = () => { track.scrollLeft -= track.clientWidth * 0.8; }; next.onclick = () => { track.scrollLeft += track.clientWidth * 0.8; };
       track.onscroll = sync; window.addEventListener('resize', sync);
       track.onclick = (ev) => {
         const b = ev.target.closest('[data-pill]'); if (!b) return;
