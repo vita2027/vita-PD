@@ -1,4 +1,4 @@
-# Rewrite 디자인 가이드
+# vita 디자인 가이드
 
 **기준: Figma 「Vita」의 PROJECT00(경험 위키 프로젝트), EXPERIENCE00(경험 카드), Color.** 모든 화면은 이 두 화면과 같은 제품으로 보여야 한다. 구현된 기준은 `#/vault`와 `#/vault?view=cards`다.
 

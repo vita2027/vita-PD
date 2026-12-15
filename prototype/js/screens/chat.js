@@ -226,7 +226,7 @@
   }
 
   /* ---------------- 가운데: 대화 ---------------- */
-  const aiHTML = (inner, id) => `<div class="chat-m is-ai" ${id ? `data-m-id="${id}"` : ''}><span class="ai-dot" aria-hidden="true">R</span><div class="chat-ai"><span class="sr-only">AI</span>${inner}</div></div>`;
+  const aiHTML = (inner, id) => `<div class="chat-m is-ai" ${id ? `data-m-id="${id}"` : ''}><span class="ai-dot" aria-hidden="true"><img src="assets/vita-mark.svg" alt="" /></span><div class="chat-ai"><span class="sr-only">AI</span>${inner}</div></div>`;
   function msgHTML(chat, m) {
     if (m.who === 'me') return `<div class="chat-m is-me" data-m-id="${m.id}"><div class="chat-b"><span class="sr-only">나</span>${esc(m.text)}</div></div>`;
     return aiHTML(`${m.touch ? touchHTML(m.touch) : ''}<p class="chat-t">${esc(m.kind === 'github' ? ghText(m) : m.text)}</p>${m.kind === 'link' ? linkHTML(chat, m) : m.kind === 'github' ? ghHTML(chat, m) : m.kind === 'confirm' ? confirmHTML(m) : ''}`, m.id);

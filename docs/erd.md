@@ -1,4 +1,4 @@
-# Rewrite — ERD (데이터 구조 설계 v0.2)
+# vita — ERD (데이터 구조 설계 v0.2)
 
 > 기준: [requirements.md](requirements.md) v0.3, [chat-replies.md](chat-replies.md), 프로토타입 저장소 `prototype/js/core.js`(`rewrite-proto-v14`).
 > 프로토타입은 계정마다 JSON 문서 하나를 localStorage에 둔다. 이 문서는 그것을 **실제 서버용 관계형 DB(PostgreSQL 기준)** 로 옮긴 설계다. 서비스는 **웹과 앱(iOS·Android)** 을 함께 지원한다.
@@ -252,7 +252,7 @@ erDiagram
 | 열 | 형 | 설명 |
 |---|---|---|
 | user_id | uuid **PK FK→users CASCADE** | |
-| github_id | bigint | GitHub 숫자 id (아이디는 바뀔 수 있어서). 일반 인덱스 — **다른 Rewrite 계정이 같은 GitHub를 연결해도 막지 않는다** |
+| github_id | bigint | GitHub 숫자 id (아이디는 바뀔 수 있어서). 일반 인덱스 — **다른 vita 계정이 같은 GitHub를 연결해도 막지 않는다** |
 | login | varchar | 현재 GitHub 아이디. 연결·갱신 때마다 고친다 |
 | access_token_enc / refresh_token_enc | bytea | 암호화한 OAuth 토큰 |
 | token_expires_at | timestamptz? | |

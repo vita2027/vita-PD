@@ -21,7 +21,7 @@
 
       function paint(focus) {
         const last = d.step === 1; create = null;
-        box.innerHTML = `<header class="ob-head"><span class="brand"><span class="brand-mark">R</span><span class="brand-name">Rewrite</span></span><button type="button" class="btn btn-ghost btn-sm" data-logout>로그아웃</button></header>
+        box.innerHTML = `<header class="ob-head"><span class="brand"><img class="brand-logo" src="assets/vita-logo.svg" alt="vita" /></span><button type="button" class="btn btn-ghost btn-sm" data-logout>로그아웃</button></header>
           <main class="ob-body"><div class="progress" role="progressbar" aria-label="시작하기 진행" aria-valuemin="0" aria-valuemax="2" aria-valuenow="${d.step + 1}"><span style="width:${(d.step + 1) * 50}%"></span></div>
             ${last ? projectHTML() : profileHTML(d)}
             <div class="ob-foot">${last ? '<button type="button" class="btn btn-ghost" data-act="prev">이전</button><button type="button" class="btn btn-ghost" data-act="later">나중에 하기</button>' : ''}

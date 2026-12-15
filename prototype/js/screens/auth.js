@@ -72,7 +72,7 @@
     return {
       title: v.h, layout: 'full',
       render() {
-        const brand = '<div class="brand"><span class="brand-mark">R</span><span class="brand-name">Rewrite</span></div>';
+        const brand = '<div class="brand"><img class="brand-logo" src="assets/vita-logo.svg" alt="vita" /></div>';
         return `<div class="auth"><section class="auth-brand">${brand}
             <div class="au-pitch"><div><h2>편하게 말한 경험이<br>이력서 한 줄이 돼요</h2>
               <p>AI와 이야기하거나 GitHub를 연결하면 경험 카드로 정리하고, 이력서와 자소서까지 이어 써요.</p></div>${App.ui.character([], 'au-char')}</div>
