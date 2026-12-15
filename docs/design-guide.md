@@ -68,7 +68,8 @@
   <div class="page-head-actions">…</div></header>
 <h2 class="section-title">최근 채팅 <span class="count">3</span><a class="more" href="#">전체 보기</a></h2>
 
-<!-- 경험 카드(260×387)와 프로젝트 폴더(240×164): 마크업을 직접 쓰지 않고 함수로 그린다 -->
+<!-- 경험 카드(260×387)와 프로젝트 폴더(240×164): 마크업을 직접 쓰지 않고 함수로 그린다.
+     expCard 는 그 카드가 속한 프로젝트의 기간을 보여 주고, App.ui.expCard(e, { period:false }) 면 숨긴다(프로젝트 화면에서 쓴다) -->
 <div class="exp-grid">${cards.map((e) => App.ui.expCard(e, { matched: ['문제 해결력'] })).join('')}</div>
 <div class="folder-grid">${projects.map((p) => App.ui.projectFolder(p)).join('')}</div>
 ${App.ui.character(e.keywords, 'my-class')} <!-- 첫 역량이 「분석적 사고」면 보라, 아니면 파랑 -->
@@ -81,7 +82,7 @@ ${App.ui.pillRow([{ v: '', label: '전체' }, { v: '학업', label: '학업' }],
 
 <!-- 메뉴: aria-expanded="true" 일 때 열린다. .menu-up 위로, .menu-left 왼쪽 맞춤. Esc·바깥 클릭으로 닫기 -->
 <div class="menu"><button class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-label="더 보기">${I('more')}</button>
-  <div class="menu-list"><button>${I('edit')}이름 바꾸기</button><hr><button class="is-danger">${I('trash')}휴지통으로 옮기기</button></div></div>
+  <div class="menu-list"><button>${I('edit')}이름 바꾸기</button><hr><button class="is-danger">${I('trash')}삭제하기</button></div></div>
 
 <div class="seg"><button class="seg-btn is-on" aria-pressed="true">프로젝트</button><button class="seg-btn" aria-pressed="false">전체 카드</button></div>
 <div class="tabs" role="tablist"><a class="tab is-on" role="tab" aria-selected="true">역량<span class="tab-count">3</span></a><a class="tab" role="tab">자소서</a></div>
@@ -106,7 +107,7 @@ ${App.ui.pillRow([{ v: '', label: '전체' }, { v: '학업', label: '학업' }],
 
 <!-- 사이드바 / 하단 메뉴: 글자는 꼭 .nav-label 로 감싼다 -->
 <a class="nav-item active" aria-current="page"><span class="ico">${I('wiki',20)}</span><span class="nav-label">경험 위키</span></a>
-<a class="btn sidebar-link"><span class="ico">${I('trash',20)}</span><span class="nav-label">휴지통</span><span class="sidebar-count">2</span></a>
+<a class="btn sidebar-link"><span class="ico">${I('archive',20)}</span><span class="nav-label">보관함</span><span class="sidebar-count">2</span></a>
 <div class="menu menu-up"><button class="account" aria-haspopup="menu" aria-expanded="false"><span class="avatar">김</span><span class="account-text"><span class="account-name">김준호</span><span class="account-email">…</span></span>${I('more')}</button><div class="menu-list">…</div></div>
 ```
 그 밖에: `.paper`(이력서, h1~h3·ul), `.modal-lg`, `.spinner`, `.skeleton`, `.progress`, `.link`, `.truncate`, `.divider`, `.sr-only`, `.hide-mobile`, `.row-wrap`, `.spacer`.
