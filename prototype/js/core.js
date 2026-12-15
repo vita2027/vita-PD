@@ -116,7 +116,7 @@ window.App = window.App || {};
     // 직접 만들기: AI 없이 제목만으로 빈 카드를 만든다. 나머지는 카드에서 직접 쓴다
     createManual(projectId, title) { return this.create({ projectId, title, titled: true, source: 'manual' }); },
     // 카드에서 직접 고치기 — patch: { title?, star?: { situation… }, keywords? }
-    // rev 를 바꿔서 대화방의 「되돌리기」가 직접 고친 것을 덮지 않게 한다. 이력서 한 줄은 따로(setResumeLine)
+    // rev 를 바꿔서 대화방의 「되돌리기」가 직접 고친 것을 덮지 않게 한다
     edit(id, patch = {}) {
       const e = this.get(id); if (!e) return null;
       if (patch.title != null && patch.title.trim()) { e.title = patch.title.trim(); e.titled = true; }
@@ -131,7 +131,7 @@ window.App = window.App || {};
     setResumeLine(id, text) {
       const e = this.get(id); if (!e) return null;
       if (!e.resumeLineEdited) e.aiLine = e.resumeLine; // 되돌릴 AI 문장
-      e.resumeLine = String(text || '').trim().replace(/\s+/g, ' '); e.resumeLineEdited = true; this._syncLine(e); emit(); return e;
+      e.resumeLine = String(text || '').trim().replace(/\s+/g, ' '); e.resumeLineEdited = true; e.rev = uid('r'); this._syncLine(e); emit(); return e;
     },
     _syncLine(e) { if (e.resumeLine) state.resume.entries.forEach((en) => en.bullets.forEach((b) => { if (b.source && b.source.type === 'card' && b.source.expId === e.id && !b.edited) b.text = e.resumeLine; })); },
     // 경험 카드를 지운다 (되살릴 수 없다). 대화방은 프로젝트의 것이라 그대로 남는다
@@ -281,13 +281,12 @@ window.App = window.App || {};
       const pr = this.getProject(c.projectId); if (pr) pr.updatedAt = today();
       emit(); return { card: e, created: false };
     },
-    // 마지막으로 담은 일만 되돌린다. 그 뒤에 카드가 바뀌었으면 되돌리지 않는다. 새로 만든 카드는 지운다. 회고와 직접 고친 이력서 한 줄은 그대로 둔다
+    // 마지막으로 담은 일만 되돌린다. 그 뒤에 카드가 바뀌었으면 되돌리지 않는다. 새로 만든 카드는 지운다. 회고는 그대로 둔다
     canRevert(chatId) { const c = this.getChat(chatId); const e = c && c.last && this.get(c.last.cardId); return !!(e && c.last.rev === e.rev); },
     revert(chatId) {
       if (!this.canRevert(chatId)) return null; const c = this.getChat(chatId); const i = state.experiences.findIndex((x) => x.id === c.last.cardId); const cur = state.experiences[i];
       if (!c.last.before) { c.last = null; this.remove(cur.id); return { removed: cur }; }
-      const line = cur.resumeLineEdited ? { resumeLine: cur.resumeLine, resumeLineEdited: true, aiLine: cur.aiLine } : {};
-      state.experiences[i] = Object.assign(clone(c.last.before), { retrospect: cur.retrospect }, line);
+      state.experiences[i] = Object.assign(clone(c.last.before), { retrospect: cur.retrospect });
       c.last = null; this._syncLine(state.experiences[i]); emit(); return { card: state.experiences[i] };
     },
 
