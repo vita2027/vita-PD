@@ -244,7 +244,7 @@
       if ((b.resumeLine || '') !== (a.resumeLine || '')) rows += row('이력서 한 줄', diffHTML(b.resumeLine || '', a.resumeLine || '', show));
     }
     const yes = { create: '만들기', update: '반영하기', delete: '삭제하기' }[p.op];
-    const done = { ok: ['허용했어요', 'check'], no: ['거절했어요', 'close'], fail: ['반영하지 못했어요', 'warning'] }[st];
+    const done = { ok: ['허용했어요', 'check'], no: ['거절했어요', 'close'], fail: ['반영하지 못했어요', 'warning'], merged: ['새 말과 합쳐 다시 물었어요', 'chevron-down'] }[st];
     const foot = wait ? `<div class="cf-foot"><button type="button" class="btn ${p.op === 'delete' ? 'btn-danger' : 'btn-primary'} btn-sm" data-do="cf-ok" data-id="${m.id}">${I(p.op === 'delete' ? 'trash' : 'check', 15)}${yes}</button>${p.op === 'delete' ? '' : `<button type="button" class="btn btn-sm" data-do="cf-all" data-id="${m.id}" title="앞으로는 묻지 않고 바로 카드에 반영해요. 입력창 위의 「카드 바꾸기 전에 묻기」로 다시 켤 수 있어요">항상 허용</button>`}<button type="button" class="btn btn-ghost btn-sm" data-do="cf-no" data-id="${m.id}">거절</button></div>`
       : `<p class="cf-st">${I(done[1], 15)}${done[0]}</p>`;
     if (p.op === 'delete') return wait ? foot : ''; // 지운 뒤에는 이어지는 답이 결과를 말한다

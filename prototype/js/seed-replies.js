@@ -32,7 +32,7 @@
   let n = 0; const id = () => `m_kinds_${++n}`;
   const me = (hm, text, extra) => Object.assign({ id: id(), who: 'me', text, at: at(hm) }, extra);
   const ai = (hm, text, extra) => Object.assign({ id: id(), who: 'ai', text, at: at(hm) }, extra);
-  const pending = (op, cardId, before, after, fields, ids, status, next) => ({ status, op, cardId, before: before && clone(before), after: after && clone(after), fields, ids, cmd: '', next });
+  const pending = (op, cardId, before, after, fields, ids, status, next) => ({ status, op, cardId, before: before && clone(before), after: after && clone(after), fields, ids, cmds: [], next });
 
   const msgs = [
     ai('20:00', '이 대화방은 AI 채팅의 답변 종류를 한곳에서 볼 수 있게 모아 둔 예시예요. 위에서부터 차례로 내려가며 보세요.'),

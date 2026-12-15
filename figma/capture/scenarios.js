@@ -135,6 +135,9 @@
   s('D63', 'GitHub에서 찾지 못함', '#/chat/c_e1', '', { prep: (S, App) => { App.github.analyzeRepo = async (r) => ({ repo: Object.assign({}, r), drafts: [], source: 'sample', note: '' }); }, run: (T, S) => steps(T, () => { S.list().filter((e) => e.projectId === 'p1' && e.source === 'github').forEach((e) => S.archiveCard(e.id)); }, () => T.click('[data-do=find-here]'), () => T.wait(300)) });
   s('D64', '일부만 카드로 만듦', '#/chat/c_e1', '남은 작업이 있으면 더 만들 수 있다.', { run: (T) => steps(T, () => T.click('[data-do=find-here]'), () => T.until('[data-do=gh-make]'), () => T.click('.rf-draft input'), () => T.click('[data-do=gh-make]')) });
   s('D65', '남은 작업 고르기', '#/chat/c_e1', '', { run: (T) => steps(T, () => T.click('[data-do=find-here]'), () => T.until('[data-do=gh-make]'), () => T.click('.rf-draft input'), () => T.click('[data-do=gh-make]'), () => T.click('[data-do=gh-more]')) });
+  s('D66', '바꾸기 전에 묻기: 기다리는 중에 이어서 말함', R, '앞의 물음을 닫고, 두 말을 합쳐 한 번만 다시 묻는다.', { prep: (S) => S.setCardPerm('ask'), run: (T) => steps(T, () => say(T, '다른 이야기인데, 발표 자료를 나눠 맡기자고 제안했어요.'), () => say(T, '그래서 팀원마다 장표를 세 장씩 맡았어요.')) });
+  s('D67', '이야기가 아닌 말', R, '부탁, 질문, 짧은 대답은 카드에 담지 않고 어떻게 말하면 되는지 알려 준다.', { run: (T) => say(T, '뭐라고 써야 해요?') });
+  s('D68', '말로 고치기: 이력서 한 줄 쓰기', R, '카드에 담긴 이야기로 이력서 한 줄을 쓴다.', { run: (T) => say(T, '이력서 한 줄 써 줘') });
 
   /* ============================================================ */
   group('경험 위키');
