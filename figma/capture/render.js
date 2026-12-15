@@ -7,6 +7,8 @@ const PAGE_NAME = 'vita 화면';
 const OLD_PAGES = ['Rewrite v1'];
 // true 로 바꾸면 파일의 다른 페이지까지 모두 비운다 (손으로 그린 것도 지워진다).
 const CLEAR_EVERY_PAGE = false;
+const NEW_COLUMN = ['경험 타임라인']; // 이 구역부터 오른쪽에 새 세로줄로 놓는다
+const COLUMN_TOP = -45000, COLUMN_MAX = 100000; // Figma 는 0 에서 너무 먼 곳(약 6만 5천)으로 갈 수 없어, 세로줄의 가운데를 0 근처에 둔다. 줄이 이보다 길어지면 저절로 나눈다
 
 const META = __META__;
 const IMAGES = __IMAGES__;
@@ -120,7 +122,7 @@ async function main() {
   const write = (parent, s, x, y, size, g, c, w) => { const t = figma.createText(); t.fontName = fonts[g]; t.fontSize = size; t.lineHeight = { unit: 'PIXELS', value: Math.round(size * 1.5) }; t.characters = s; t.fills = [paint(c)]; if (w) { t.textAutoResize = 'HEIGHT'; t.resize(w, t.height); } parent.appendChild(t); t.x = x; t.y = y; return t; };
   const PAD = 160, GAP = 160; const cover = figma.createFrame(); cover.name = '표지'; cover.fills = [paint('ffffff')]; cover.cornerRadius = 24; page.appendChild(cover);
   write(cover, 'vita 모든 화면', 120, 100, 96, 700, '000000'); write(cover, `화면 ${META.count}개 · ${META.date} 앱 기준 · 그룹 이름을 누르면 그 구역으로 가요`, 120, 260, 36, 400, '525252');
-  const bad = []; let top = 0; const sections = []; let done = 0;
+  const bad = []; let top = COLUMN_TOP, left = 0, right = 0; const sections = []; let done = 0;
   for (const g of META.groups) {
     let sec; try { sec = figma.createSection(); } catch (e) { sec = figma.createFrame(); sec.clipsContent = false; } sec.name = g.name; page.appendChild(sec); sec.fills = [paint('f5f5f5')];
     write(sec, g.name, PAD, PAD, 120, 700, '000000'); let y = PAD + 260, wide = 0; const W = Math.max(...g.screens.map((s) => s.w)); const cols = W < 600 ? 10 : 5;
@@ -136,10 +138,11 @@ async function main() {
       wide = Math.max(wide, PAD + row.length * (W + GAP)); y += head + 32 + tall + GAP;
     }
     const w = Math.max(wide, 2400); if (sec.resizeWithoutConstraints) sec.resizeWithoutConstraints(w, y); else sec.resize(w, y);
-    sec.x = 0; sec.y = top; top += y + 400; sections.push(sec); say(`${done}/${META.count}  ${g.name}`); await breathe();
+    if (top > COLUMN_TOP && (NEW_COLUMN.includes(g.name) || top + y > COLUMN_TOP + COLUMN_MAX)) { left = right + 1200; top = COLUMN_TOP; }
+    sec.x = left; sec.y = top; top += y + 400; right = Math.max(right, left + w); sections.push(sec); say(`${done}/${META.count}  ${g.name}`); await breathe();
   }
   let cy = 400; META.groups.forEach((g, i) => { const t = write(cover, `${g.name}   ${g.screens.length}`, 120 + (i % 3) * 760, cy, 44, 600, '262626'); try { t.hyperlink = { type: 'NODE', value: sections[i].id }; } catch (e) { /* 링크 없이 */ } if (i % 3 === 2) cy += 100; });
-  cover.resize(2400, cy + 220); cover.x = 0; cover.y = -cy - 220 - 400;
+  cover.resize(2400, cy + 220); cover.x = 0; cover.y = COLUMN_TOP - cy - 220 - 400;
   figma.viewport.scrollAndZoomIntoView([cover]);
   say(`다 그렸어요. 화면 ${done - bad.length}개, 레이어 ${META.layers}개${bad.length ? `\n그리지 못한 화면:\n${bad.join('\n')}` : ''}${broken.size ? `\n빠진 레이어가 있어요:\n${[...broken].join('\n')}` : ''}`);
   figma.notify(bad.length ? `화면 ${bad.length}개를 그리지 못했어요` : `화면 ${done}개를 모두 그렸어요`);
