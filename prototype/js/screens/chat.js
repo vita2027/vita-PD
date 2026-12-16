@@ -86,13 +86,13 @@
     return e && l.rev === e.rev && U().fresh[chat.id] === e.rev ? { card: e, before: l.before, created: !l.before } : null;
   }
   const focusOf = (chat, cur) => { const id = chat ? chat.focus : cur && cur.focus; const e = id && S.get(id); return e && e.projectId === (chat ? chat.projectId : cur.projectId) ? e : null; };
-  // 역량: 경험 카드의 파란 알약. 방금 더한 역량은 주황
+  // 역량: 경험 카드의 알약. 방금 더한 역량은 주황
   const kwsHTML = (list, isNew = () => false) => list.map((k) => `<span class="exp-kw${isNew(k) ? ' is-match' : ''}" data-kw="${esc(k)}"># ${esc(k)}</span>`).join('');
-  // 접힌 카드: 검은 면(제목 · 역량) 아래에 이력서 한 줄
+  // 접힌 카드: 색 면(제목 · 역량) 아래에 이력서 한 줄
   function tileHTML(e, isNew) {
     const kws = e.keywords.length ? `<span class="cc-kws">${kwsHTML(e.keywords)}</span>` : '';
     const line = e.resumeLine ? `<span class="cc-tile-line">${esc(e.resumeLine)}</span>` : '';
-    return `<li><button type="button" class="cc-tile ${isNew ? 'is-new' : ''}" data-do="see" data-id="${e.id}" data-flip="${e.id}" aria-expanded="false"><span class="cc-face"><span class="cc-tile-title">${esc(e.title)}</span>${kws}</span>${line}</button></li>`;
+    return `<li><button type="button" class="cc-tile${App.ui.cardTone(e.keywords)} ${isNew ? 'is-new' : ''}" data-do="see" data-id="${e.id}" data-flip="${e.id}" aria-expanded="false"><span class="cc-face"><span class="cc-tile-title">${esc(e.title)}</span>${kws}</span>${line}</button></li>`;
   }
   function detailHTML(e, f, flash) {
     const show = !!(f && f.card === e); const b = (show && f.before) || { title: '', star: {}, keywords: [], resumeLine: '' };
@@ -101,9 +101,9 @@
     const text = (old, now) => (now || (show && old) ? `<p>${diffHTML(old, now, show)}</p>${now ? '' : blank}` : blank);
     const ch = (old, now) => show && (old || '') !== (now || '');
     const kwNew = (k) => show && !b.keywords.includes(k);
-    // 고른 카드는 목록의 제자리에서 펼쳐진다. 검은 면(제목 · 캐릭터 · 역량) 아래에 STAR. 머리를 다시 누르면 접힌다
+    // 고른 카드는 목록의 제자리에서 펼쳐진다. 색 면(제목 · 캐릭터 · 역량) 아래에 STAR. 머리를 다시 누르면 접힌다
     const kwCh = show && e.keywords.some(kwNew);
-    return `<li><section class="cc-detail ${flash ? 'is-flash' : ''}" data-flip="${e.id}" aria-labelledby="cc-title">
+    return `<li><section class="cc-detail${App.ui.cardTone(e.keywords)} ${flash ? 'is-flash' : ''}" data-flip="${e.id}" aria-labelledby="cc-title">
         <div class="cc-face"><button type="button" class="cc-detail-head" data-do="see" data-id="" aria-expanded="true" aria-label="「${esc(e.title)}」 카드 접기"><span class="chat-card-title" id="cc-title">${diffHTML(b.title, e.title, show && !!f.before)}</span><span class="cc-fold">${I('chevron-up', 16)}</span></button>
           ${e.keywords.length ? `<div class="cc-kws ${kwCh ? 'is-changed' : ''}"><span class="sr-only">역량</span>${kwsHTML(e.keywords, kwNew)}</div>` : ''}${App.ui.character(e.keywords, 'cc-char')}</div>
         <dl class="chat-fs">${C.STAGES.map((k) => row(C.LABEL[k], text(b.star[k] || '', e.star[k] || ''), ch(b.star[k], e.star[k]), `is-${k}`)).join('')}
@@ -258,7 +258,7 @@
   const titleOf = (id, saved) => { const e = S.get(id) || S.archivedCard(id); return e ? e.title : saved || '경험 카드'; };
   function touchHTML(t) {
     const names = (t.fields || []).map((f) => C.LABEL[f] || (f === 'keywords' ? '역량' : '')).filter(Boolean);
-    return `<button type="button" class="chat-touch" data-do="see" data-id="${esc(t.card)}">${I('card', 16)}<span class="chat-touch-title">${esc(titleOf(t.card, t.title))}</span>${names.length ? `<span class="chat-touch-f"><span class="sr-only">바뀐 칸: </span>${names.join(', ')}</span>` : ''}</button>`;
+    return `<button type="button" class="chat-touch${App.ui.cardTone((S.get(t.card) || {}).keywords)}" data-do="see" data-id="${esc(t.card)}">${I('card', 16)}<span class="chat-touch-title">${esc(titleOf(t.card, t.title))}</span>${names.length ? `<span class="chat-touch-f"><span class="sr-only">바뀐 칸: </span>${names.join(', ')}</span>` : ''}</button>`;
   }
   // GitHub로 이어 주는 단추 (link: 'github'). 레포를 연결했으면 찾기, 아니면 연결
   const linkHTML = (chat) => `<div>${hasRepos(S.getProject(chat.projectId)) ? `<button type="button" class="btn" data-do="find-here">${I('github', 16)}GitHub에서 찾기</button>` : `<button type="button" class="btn" data-do="connect-here">${I('github', 16)}GitHub 연결</button>`}</div>`;

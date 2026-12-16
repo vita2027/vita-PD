@@ -48,14 +48,14 @@
 
 /* 고른 경험 카드 */
 .is-sticky { position: sticky; bottom: 0; z-index: 5; margin-top: 12px; padding: 4px 0 16px; background: var(--bg); }
-.ae-picked { display: flex; align-items: flex-end; gap: 14px 20px; padding: 16px 18px; border: 1px solid var(--surface-3); border-radius: var(--radius); background: var(--card-linear); box-shadow: var(--shadow-sm); }
+.ae-picked { display: flex; align-items: flex-end; gap: 14px 20px; padding: 16px 18px; border: 1px solid var(--surface-3); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-sm); }
 .is-sticky .ae-picked { box-shadow: var(--shadow); }
 .ae-picked-main { flex: 1; min-width: 0; }
 .ae-picked .label { margin-bottom: 0; }
 .ae-picked ul { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .ae-picked .subtle { margin-top: 8px; color: var(--text-2); }
-/* 경험 카드를 줄인 검은 면: 캐릭터 · 프로젝트 · 제목 */
-.ae-chip { display: flex; align-items: center; gap: 10px; min-width: 0; max-width: 100%; padding: 8px 8px 8px 12px; border-radius: var(--radius-sm); background: var(--ink); color: var(--on-ink); }
+/* 경험 카드를 줄인 색 면: 캐릭터 · 프로젝트 · 제목 */
+.ae-chip { display: flex; align-items: center; gap: 10px; min-width: 0; max-width: 100%; padding: 8px 8px 8px 12px; border-radius: var(--radius-sm); background: var(--card-face); color: var(--on-card); }
 .ae-chip-char { flex: none; width: 40px; height: 36px; object-fit: contain; }
 .ae-chip .ap-ref { flex: 1 1 auto; flex-direction: column; align-items: flex-start; gap: 0; padding: 0; border-radius: 0; background: none; color: inherit; }
 .ae-chip .ap-ref .proj-chip { max-width: 100%; font-size: var(--fs-xs); }
@@ -63,8 +63,7 @@
 .ae-chip:has(.is-gone) { background: var(--surface-3); color: var(--text-2); }
 .ae-chip .ap-ref.is-gone { flex-direction: row; align-items: center; gap: 6px; }
 .ae-chip .chip-x { color: inherit; }
-.ae-chip .chip-x:hover { background: var(--text-2); color: var(--on-ink); }
-.ae-chip :focus-visible { outline-color: var(--primary-light); }
+.ae-chip .chip-x:hover { background: var(--card-chip); }
 .ae-picked-go { flex: none; display: flex; flex-wrap: wrap; gap: 4px; }
 .ae-picked-go .btn:last-child { flex: 1 0 auto; }
 

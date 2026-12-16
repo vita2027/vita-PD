@@ -291,10 +291,10 @@
       const kws = App.ai.questionKeywords(t);
       return OPEN_Q.test(t) && !App.ai.extractKeywords(t).length && kws.join() === App.ai.questionKeywords('').join() ? [] : kws;
     },
-    // 프로젝트 + 카드 제목 (경험 카드의 검은 면을 줄인 알약). 지워졌으면 회색
+    // 프로젝트 + 카드 제목 (경험 카드의 색 면을 줄인 알약). 지워졌으면 회색
     cardRef(id) {
       const e = App.store.get(id);
-      return e ? `<span class="ap-ref">${App.ui.projChip(e.projectId)}<span class="ap-ref-t">${esc(e.title)}</span></span>`
+      return e ? `<span class="ap-ref${App.ui.cardTone(e.keywords)}">${App.ui.projChip(e.projectId)}<span class="ap-ref-t">${esc(e.title)}</span></span>`
         : `<span class="ap-ref is-gone">${I('trash', 15)}<span>지워진 카드</span></span>`;
     },
   };

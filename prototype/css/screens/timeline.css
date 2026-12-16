@@ -42,10 +42,10 @@
 .tl-card a:hover .tl-dot, .tl-card a:focus-visible .tl-dot { fill: var(--card-kw); }
 .tl-card a:focus-visible { outline: none; }
 .tl-card a:focus-visible .tl-hit { stroke: var(--primary-strong); stroke-width: 1.5; }
-/* 역량을 골랐을 때: 그 역량이 담긴 카드는 검은 알약과 흰 글자, 나머지는 흐리게 */
+/* 역량을 골랐을 때: 그 역량이 담긴 카드는 파란 알약과 흰 글자, 나머지는 흐리게 */
 .tl-card { transition: opacity .15s; }
 .tl-card.is-dim { opacity: .4; }
-.tl-card.is-hit .tl-hit { fill: var(--ink); }
+.tl-card.is-hit .tl-hit { fill: var(--card-kw); }
 .tl-card.is-hit .tl-name { fill: var(--on-ink); stroke: none; font-weight: 600; }
 .tl-card.is-hit .tl-twig { stroke: var(--card-kw); stroke-width: 2.2; }
 .tl-card.is-hit .tl-dot { fill: var(--card-kw); stroke: var(--on-ink); }
@@ -60,8 +60,8 @@
 @keyframes tl-in { to { opacity: 1; } }
 
 /* 카드에 올렸을 때: 작은 경험 카드 */
-.tl-tip { position: absolute; z-index: 5; width: 264px; padding: 10px 10px 12px; border: 1px solid var(--surface-3); border-radius: var(--radius); background: var(--card-linear); box-shadow: var(--shadow); pointer-events: none; }
-.tl-tip-face { display: flex; flex-direction: column; gap: 14px; padding: 16px; border-radius: var(--radius-sm); background: var(--ink); color: var(--on-ink); font-size: var(--fs-md); line-height: 1.4; }
+.tl-tip { position: absolute; z-index: 5; width: 264px; padding: 10px 10px 12px; border: 1px solid var(--surface-3); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); pointer-events: none; }
+.tl-tip-face { display: flex; flex-direction: column; gap: 14px; padding: 16px; border-radius: var(--radius-sm); background: var(--card-face); color: var(--on-card); font-size: var(--fs-md); line-height: 1.4; }
 .tl-tip-face b { font-weight: 600; }
 .tl-tip-kws { display: flex; flex-wrap: wrap; gap: 4px; }
 .tl-tip-sub { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 6px 0; font-size: var(--fs-xs); font-weight: 500; color: var(--text-2); }

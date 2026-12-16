@@ -553,15 +553,17 @@ window.App = window.App || {};
       const kws = e.keywords.slice(0, 4).map((k) => `<span class="exp-kw${(opts.matched || []).includes(k) ? ' is-match' : ''}"># ${esc(k)}</span>`);
       const rows = [kws.slice(0, 2), kws.slice(2)].filter((r) => r.length).map((r) => `<div class="exp-kw-row">${r.join('')}</div>`).join('');
       const p = App.store.getProject(e.projectId);
-      return `<article class="exp-card" data-href="#/card/${e.id}">
+      return `<article class="exp-card${this.cardTone(e.keywords)}" data-href="#/card/${e.id}">
         <div class="exp-card-face"><a class="exp-card-title${e.title.length <= 7 ? ' is-short' : ''}" href="#/card/${e.id}">${esc(e.title)}</a>
-          ${this.character(e.keywords, 'exp-card-char')}<div class="exp-card-kws">${rows}</div></div>
+          <span class="exp-card-glow"></span>${this.character(e.keywords, 'exp-card-char')}<div class="exp-card-kws">${rows}</div></div>
         <div class="exp-card-top"><span class="proj-chip"><img src="assets/figma/folder-orange.svg" width="11" height="10" alt="" /><span>${esc(p ? p.title : '지워진 프로젝트')}</span></span>${opts.period === false || !p || !(p.period || {}).start ? '' : `<span class="exp-card-period" title="프로젝트 기간">${esc(this.period(p.period))}</span>`}</div>
         <p class="exp-card-sum">${esc(e.resumeLine || e.summary)}</p>
       </article>`;
     },
     // 캐릭터: 첫 역량이 「분석적 사고」면 돋보기를 든 보라, 그 밖에는 퍼즐을 든 파랑
-    character(keywords, cls = '') { return `<img class="${cls}" src="assets/figma/character-${(keywords || [])[0] === '분석적 사고' ? 'purple' : 'blue'}.png" alt="" />`; },
+    character(keywords, cls = '') { return `<img class="${cls}" src="assets/figma/character-${this.cardTone(keywords) ? 'purple' : 'blue'}.png" alt="" />`; },
+    // 경험 카드의 빛깔은 캐릭터를 따른다. 카드를 그리는 요소의 class 에 붙인다
+    cardTone(keywords) { return (keywords || [])[0] === '분석적 사고' ? ' is-violet' : ''; },
     // 프로젝트 폴더 (Figma PROJECT00). 레포는 프로젝트에 연결하므로 GitHub 로고는 여기에만 (경험 카드에는 두지 않는다). 놓는 곳은 .folder-grid. 메뉴 버튼은 data-act="edit|done|reopen|archive|remove" data-id
     projectFolder(p) {
       const href = `#/vault/p/${encodeURIComponent(p.id)}`; const repos = p.repos || []; const id = esc(p.id);

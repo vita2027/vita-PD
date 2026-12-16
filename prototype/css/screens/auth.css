@@ -7,7 +7,7 @@
 .au-note { display: block; margin-top: 24px; }
 .au-mock { margin-bottom: 20px; }
 
-/* ===== 왼쪽: 화면만 한 경험 카드. 하늘색 바깥 면 + 검은 면(소개와 캐릭터) + 이력서 한 장 =====
+/* ===== 왼쪽: 화면만 한 경험 카드. 하늘색 바깥 면 + 캐릭터 빛깔의 면(소개와 캐릭터) + 이력서 한 장 =====
    말한 문장(.au-say) → 주황 취소선 → 이력서 문장(.au-line) → 핵심 구절 강조. 단계는 .au-slot 의 is-* 로 */
 .auth { height: 100vh; height: 100dvh; min-height: 560px; }
 .auth-brand, .auth-form { min-height: 0; }
@@ -15,7 +15,7 @@
 .auth-brand { align-items: center; background: var(--card-linear); }
 .au-pitch, .au-paper { width: 100%; max-width: clamp(560px, 40vw, 720px); }
 .auth-brand > .brand { width: 100%; max-width: clamp(560px, 40vw, 720px); align-self: center; }
-.au-pitch { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: clamp(12px, 3vh, 36px) 0 24px; padding: clamp(24px, 4vh, 40px) 28px clamp(24px, 4vh, 40px) 40px; border-radius: var(--radius-lg); background: var(--ink); color: var(--on-ink); }
+.au-pitch { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: clamp(12px, 3vh, 36px) 0 24px; padding: clamp(24px, 4vh, 40px) 28px clamp(24px, 4vh, 40px) 40px; border-radius: var(--radius-lg); background: var(--card-face); color: var(--on-card); }
 .au-pitch > div { min-width: 0; }
 .au-pitch h2 { color: inherit; font-size: 30px; line-height: 1.35; letter-spacing: -0.03em; }
 .au-pitch p { max-width: 36ch; margin-top: 12px; font-size: var(--fs-sm); opacity: .8; }

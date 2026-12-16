@@ -18,7 +18,7 @@
   function brief(id) {
     const e = App.store.get(id); if (!e) return ''; const b = App.ai.starBrief(e);
     const rows = [['상황', b.situation], ['행동', b.action], ['결과', b.result]].filter(([, t]) => t);
-    return rows.length ? `<dl class="iv-brief">${rows.map(([k, t]) => `<div><dt>${k}</dt><dd>${esc(t)}</dd></div>`).join('')}</dl>` : '';
+    return rows.length ? `<dl class="iv-brief${App.ui.cardTone(e.keywords)}">${rows.map(([k, t]) => `<div><dt>${k}</dt><dd>${esc(t)}</dd></div>`).join('')}</dl>` : '';
   }
   function item(q, ui) {
     const open = !!ui.open[q.id]; const id = esc(q.id); const none = !App.store.list().length;

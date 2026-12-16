@@ -1,7 +1,7 @@
 /* ===== 경험 카드 (.cd-*) ===== */
-/* 머리: 목록의 경험 카드(App.ui.expCard)를 옆으로 넓힌 모양. 하늘색 바깥 면 + 검은 면(제목 · 역량 · 캐릭터) + 동작 */
-.cd-hero { padding: 18px 19px 16px; background: var(--card-linear); border: 1px solid var(--surface-3); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
-.cd-face { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 1fr auto; gap: 24px 20px; min-height: 196px; padding: 30px 28px 26px; border-radius: var(--radius); background: var(--ink); color: var(--on-ink); }
+/* 머리: 목록의 경험 카드(App.ui.expCard)를 옆으로 넓힌 모양. 흰 카드 + 캐릭터 빛깔의 면(제목 · 역량 · 캐릭터) + 동작 */
+.cd-hero { padding: 18px 19px 16px; background: var(--surface); border: 1px solid var(--surface-3); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
+.cd-face { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 1fr auto; gap: 24px 20px; min-height: 196px; padding: 30px 28px 26px; border-radius: var(--radius); background: var(--card-face); color: var(--on-card); }
 .cd-face h1 { color: inherit; font-size: var(--fs-xl); letter-spacing: -0.02em; overflow-wrap: anywhere; }
 .cd-char { grid-column: 2; grid-row: 1 / -1; align-self: center; width: 152px; height: 138px; object-fit: contain; pointer-events: none; }
 .cd-kws { grid-row: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }

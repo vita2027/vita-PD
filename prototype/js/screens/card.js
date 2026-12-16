@@ -7,7 +7,7 @@
   const one = (t) => String(t || '').trim().replace(/\s+/g, ' ');
 
   function headHTML(e) {
-    return `<header class="cd-hero">
+    return `<header class="cd-hero${App.ui.cardTone(e.keywords)}">
       <div class="cd-face"><h1>${esc(e.title)}</h1>
         <div class="cd-kws">${e.keywords.map((k) => `<span class="exp-kw"># ${esc(k)}</span>`).join('')}<button type="button" class="cd-kw-edit" data-act="keywords">${e.keywords.length ? '역량 바꾸기' : '역량 고르기'}</button></div>
         ${App.ui.character(e.keywords, 'cd-char')}</div>

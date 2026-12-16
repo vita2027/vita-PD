@@ -16,10 +16,10 @@
 .iv-main:hover .iv-q { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 .iv-item.is-done .iv-q { color: var(--text-3); font-weight: 500; }
 .iv-body { padding: 4px 8px 20px 36px; }
-/* 고른 카드의 요점: 경험 카드의 검은 면 */
-.iv-brief { margin-top: 12px; padding: 18px 20px; border-radius: var(--radius); background: var(--ink); color: var(--on-ink); display: flex; flex-direction: column; gap: 8px; font-size: var(--fs-sm); }
+/* 고른 카드의 요점: 경험 카드의 색 면 */
+.iv-brief { margin-top: 12px; padding: 18px 20px; border-radius: var(--radius); background: var(--card-face); color: var(--on-card); display: flex; flex-direction: column; gap: 8px; font-size: var(--fs-sm); }
 .iv-brief > div { display: grid; grid-template-columns: 3em minmax(0, 1fr); }
-.iv-brief dt { color: var(--primary-light); font-weight: 600; }
+.iv-brief dt { color: var(--card-kw); font-weight: 600; }
 .iv-foot { margin: 10px 0 0 -10px; flex-wrap: wrap; }
 .iv-empty { justify-content: center; }
 .iv-sugg .ap-ref { margin-top: 6px; }

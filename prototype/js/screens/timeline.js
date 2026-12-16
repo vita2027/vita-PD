@@ -142,7 +142,7 @@
       const show = (a) => {
         if (!a) { tip.hidden = true; return; }
         const e = S.get(a.dataset.tl); if (!e) return;
-        tip.innerHTML = `<div class="tl-tip-face"><b>${esc(e.title)}</b>${e.keywords.length ? `<span class="tl-tip-kws">${e.keywords.map((k) => `<span class="exp-kw${k === ui.kw ? ' is-match' : ''}"># ${esc(k)}</span>`).join('')}</span>` : ''}</div><div class="tl-tip-sub">${App.ui.projChip(e.projectId)}<span>${esc(App.ui.period(S.getProject(e.projectId).period))}</span></div>`;
+        tip.innerHTML = `<div class="tl-tip-face${App.ui.cardTone(e.keywords)}"><b>${esc(e.title)}</b>${e.keywords.length ? `<span class="tl-tip-kws">${e.keywords.map((k) => `<span class="exp-kw${k === ui.kw ? ' is-match' : ''}"># ${esc(k)}</span>`).join('')}</span>` : ''}</div><div class="tl-tip-sub">${App.ui.projChip(e.projectId)}<span>${esc(App.ui.period(S.getProject(e.projectId).period))}</span></div>`;
         tip.hidden = false;
         const r = a.querySelector('.tl-dot').getBoundingClientRect(); const box = wrap.getBoundingClientRect();
         let left = r.left - box.left - 8; left = Math.max(8, Math.min(box.width - tip.offsetWidth - 8, left));
