@@ -87,7 +87,8 @@ async function main() {
     for (const [name, hex] of META.tokens) { let v; try { v = V.createVariable(name, col, 'COLOR'); } catch (e) { v = V.createVariable(name, col.id, 'COLOR'); } v.setValueForMode(col.modes[0].modeId, rgb(hex)); if (!vars[hex]) vars[hex] = v; }
   } catch (e) { say('색 변수는 만들지 못해서 색 값으로 그려요'); }
   const paints = {};
-  const paint = (c) => { if (paints[c]) return paints[c]; let p = { type: 'SOLID', color: rgb(c), opacity: alpha(c) }; const v = vars[c.slice(0, 6)]; if (v) { try { p = figma.variables.setBoundVariableForPaint(p, 'color', v); } catch (e) { /* 색 값 그대로 */ } } return (paints[c] = p); };
+  // 반투명한 색은 변수에 묶지 않는다. 묶으면 투명도가 사라진다
+  const paint = (c) => { if (paints[c]) return paints[c]; let p = { type: 'SOLID', color: rgb(c), opacity: alpha(c) }; const v = vars[c]; if (v) { try { p = figma.variables.setBoundVariableForPaint(p, 'color', v); } catch (e) { /* 색 값 그대로 */ } } return (paints[c] = p); };
   const gradient = (g, w, h) => { const t = (g.a * Math.PI) / 180, s = Math.sin(t), c = Math.cos(t), L = Math.abs(w * s) + Math.abs(h * c), a = (w * s) / L, b = (-h * c) / L; const u = (w * c) / L, v = (h * s) / L; return { type: 'GRADIENT_LINEAR', gradientStops: g.s.map(([col, position]) => ({ color: Object.assign(rgb(col), { a: alpha(col) }), position })), gradientTransform: [[a, b, .5 - (a + b) / 2], [u, v, .5 - (u + v) / 2]] }; };
   const images = {}; for (const [k, v] of Object.entries(IMAGES)) images[k] = figma.createImage(figma.base64Decode(v.join(''))).hash;
 

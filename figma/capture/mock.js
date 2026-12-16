@@ -39,7 +39,7 @@
     createImage(b) { const h = `i${Object.keys(imgs).length}`; imgs[h] = URL.createObjectURL(new Blob([b], { type: 'image/png' })); return { hash: h }; }, base64Decode: bytes,
     loadFontAsync: async (f) => { if (!(f.family === 'Pretendard' && W[f.style]) && f.family !== 'SF Mono') bad('없는 글꼴'); fonts.add(`${f.family}/${f.style}`); },
     saveVersionHistoryAsync: async (t) => { log.version = t; }, setCurrentPageAsync: async () => {}, notify: (t) => log.notes.push(t), viewport: { scrollAndZoomIntoView() {} },
-    variables: { getLocalVariableCollectionsAsync: async () => cols, createVariableCollection: (name) => { const c = { name, id: 'c', modes: [{ modeId: 'm' }], remove() {} }; cols.push(c); return c; }, createVariable: (name) => ({ name, setValueForMode() {} }), setBoundVariableForPaint: (p, k, v) => Object.assign({}, p, { boundVariables: { [k]: v.name } }) },
+    variables: { getLocalVariableCollectionsAsync: async () => cols, createVariableCollection: (name) => { const c = { name, id: 'c', modes: [{ modeId: 'm' }], remove() {} }; cols.push(c); return c; }, createVariable: (name) => ({ name, setValueForMode() {} }), setBoundVariableForPaint: (p, k, v) => Object.assign({}, p, { opacity: 1, boundVariables: { [k]: v.name } }) }, // 실제 Figma 처럼 투명도를 잃는다
   });
   /* 그린 것을 HTML 로 */
   const rgba = (p) => `rgba(${[p.color.r, p.color.g, p.color.b].map((v) => Math.round(v * 255))},${(p.color.a ?? 1) * (p.opacity ?? 1)})`;
