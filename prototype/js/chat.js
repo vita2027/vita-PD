@@ -243,8 +243,8 @@
   const GH = /(깃허브|깃헙|github|레포)/i;
   const wantsGithub = (text) => { const t = plain(text); return t.length <= 40 && GH.test(t) && (isAsk(t) || /(찾기|분석|연결)$/.test(t) || /(찾아|분석해|가져와|읽어|훑어|살펴)\s?(봐|볼래요?)?$/.test(t) || /(하고 싶(어요|은데요?)|(올|할|볼|을) 수 있(어요?|나요|을까요))$/.test(t)); };
   function githubMsg(projectId) {
-    const p = S.getProject(projectId); const on = !!(p && (p.repos || []).length);
-    return { who: 'ai', kind: 'github', text: on ? '연결한 GitHub 레포를 읽고 있어요.' : '이 프로젝트에 연결한 GitHub 레포가 아직 없어요. 연결하면 바로 찾아볼게요.', gh: { status: on ? 'running' : 'connect', step: 0, picked: [], drafts: [], madeIds: [], error: '' } };
+    const on = App.repoFlow.canRead(S.getProject(projectId)); const off = S.github() ? '이 프로젝트에 연결한 GitHub 레포가 아직 없어요.' : 'GitHub 계정이 연결되어 있지 않아요.';
+    return { who: 'ai', kind: 'github', text: on ? '연결한 GitHub 레포를 읽고 있어요.' : `${off} 연결하면 바로 찾아볼게요.`, gh: { status: on ? 'running' : 'connect', step: 0, picked: [], drafts: [], madeIds: [], error: '' } };
   }
 
   // ---------- 질문 ----------

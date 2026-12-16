@@ -127,7 +127,8 @@
   }
 
   /* ---------------- ③ 연결 ---------------- */
-  // 레포가 없는 프로젝트의 연결 버튼 이름. GitHub 계정이 없으면 계정부터 연결한다
+  // GitHub 계정과 레포가 모두 연결돼 레포를 읽을 수 있는가. 아니면 그 자리에 connectLabel 버튼 하나만 보여 준다
+  const canRead = (p) => !!(S.github() && p && (p.repos || []).length);
   const connectLabel = () => (S.github() ? '레포 연결하기' : 'GitHub 계정 연결하기');
   // 여러 레포를 다 읽고 하나로 모은다: 개요는 처음 찾은 것, 기술 스택은 모두 합친 것. 읽지 못한 레포는 뺀다
   async function describeAll(repos) {
@@ -135,16 +136,15 @@
     return { summary: (list.find((x) => x.summary) || {}).summary, stack: [...new Set(list.flatMap((x) => x.stack || []))] };
   }
   function connect(projectId, done) {
-    const p = S.getProject(projectId); if (!p) return; const again = () => connect(projectId, done); let picked = [];
-    if (!S.github() && !(p.repos || []).length) { App.githubLink.go(again); return; } // 버튼에 이미 계정 연결이라고 적혀 있어 다시 묻지 않는다
-    if (!App.githubLink.need(again)) return;
+    const p = S.getProject(projectId); if (!p) return; let picked = [];
+    if (!S.github()) { App.githubLink.go(() => (canRead(p) ? done(p) : connect(projectId, done))); return; } // 계정을 연결하고 돌아오면, 레포가 없을 때만 레포를 고른다
     App.ui.modal({
       title: `「${p.title}」에 레포 연결`, confirmText: '연결하기', size: 'lg', body: '<div data-rf-pane class="rf-pane"></div>',
       onOpen(root) { const ok = root.querySelector('[data-m=ok]'); ok.disabled = true; mountPicker(root.querySelector('[data-rf-pane]'), { projectId, multi: true, onPick: (list) => { picked = list; ok.disabled = !list.length; ok.textContent = list.length ? `${list.length}개 연결하기` : '연결하기'; } }); },
       onConfirm() {
         picked.forEach((r) => S.linkRepo(projectId, { owner: r.owner, name: r.name, url: r.url, branch: r.branch || 'main' }));
         fillBlank(projectId, describeAll(picked));
-        App.ui.toast(`레포 ${picked.length}개를 연결했어요`); if (done) setTimeout(() => done(S.getProject(projectId)), 0);
+        App.ui.toast(`레포 ${picked.length}개를 연결했어요`); setTimeout(() => done(S.getProject(projectId)), 0);
         return true;
       },
     });
@@ -191,5 +191,5 @@
   }
   function saveDrafts(projectId, drafts) { return S.addGithubCards(projectId, drafts); }
 
-  App.repoFlow = { mountPicker, mountCreate, openNewProject, connect, connectLabel, analyze, stepsHTML, draftsHTML, saveDrafts };
+  App.repoFlow = { mountPicker, mountCreate, openNewProject, connect, connectLabel, canRead, analyze, stepsHTML, draftsHTML, saveDrafts };
 })(window.App);

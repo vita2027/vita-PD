@@ -9,16 +9,6 @@
   App.githubLink = {
     // back: 돌아올 주소(기본은 지금 주소) · resume: 돌아온 뒤 이어서 할 일
     go(resume, back) { pending = { who: meId(), hash: back || location.hash, resume }; App.ui.closeModal(); App.navigate('#/github'); },
-    // 계정이 연결돼 있으면 true. 아니면 연결하러 갈지 묻고 false
-    need(resume) {
-      if (S.github()) return true;
-      App.ui.modal({
-        title: 'GitHub 계정을 먼저 연결해 주세요', confirmText: '연결하러 가기',
-        body: '',
-        onConfirm() { setTimeout(() => App.githubLink.go(resume), 0); return true; },
-      });
-      return false;
-    },
   };
   const waiting = () => (pending && pending.who === meId() ? pending : S.state.user.onboarded ? null : { hash: '#/onboarding?step=project' });
   function goBack(p, done) {

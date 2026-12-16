@@ -41,13 +41,13 @@
       } else if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) n.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 360, easing: EASE });
     });
   }
-  const hasRepos = (p) => !!(p && (p.repos || []).length);
+  const hasRepos = (p) => !!(p && (p.repos || []).length); const canRead = (p) => App.repoFlow.canRead(p);
 
   /* ---------------- 왼쪽: 프로젝트 › 채팅 ---------------- */
   const menu = (label, items, size = 18) => `<div class="menu"><button type="button" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(label)}">${I('more', size)}</button><div class="menu-list">${items}</div></div>`;
   const act = (name, id, icon, text, danger) => `<button type="button" data-do="${name}" data-id="${id}" ${danger ? 'class="is-danger"' : ''}>${I(icon, 16)}${text}</button>`;
   const chatMenu = (c) => menu(`「${c.title}」 대화방 메뉴`, `${act('rename', c.id, 'edit', '이름 바꾸기')}<hr>${act('del-chat', c.id, 'trash', '삭제하기', true)}`);
-  const projectMenu = (p) => menu(`「${p.title}」 프로젝트 메뉴`, `<a href="#/vault/p/${p.id}">${I('folder', 16)}프로젝트 열기</a>${hasRepos(p) ? act('find', p.id, 'github', 'GitHub에서 찾기') : act('connect', p.id, 'github', App.repoFlow.connectLabel())}${act('put-project', p.id, 'archive', '보관함으로 옮기기')}<hr>${act('del-project', p.id, 'trash', '삭제하기', true)}`);
+  const projectMenu = (p) => menu(`「${p.title}」 프로젝트 메뉴`, `<a href="#/vault/p/${p.id}">${I('folder', 16)}프로젝트 열기</a>${canRead(p) ? act('find', p.id, 'github', 'GitHub에서 찾기') : act('connect', p.id, 'github', App.repoFlow.connectLabel())}${act('put-project', p.id, 'archive', '보관함으로 옮기기')}<hr>${act('del-project', p.id, 'trash', '삭제하기', true)}`);
 
   function treeHTML(cur) {
     const u = U(); const list = S.projects();
@@ -153,10 +153,11 @@
   }
   function ghHTML(chat, m) {
     const g = m.gh || {}; const st = ghState(m); const p = S.getProject(chat.projectId); const made = g.madeIds || [];
-    const retry = `<button type="button" class="btn btn-sm" data-do="gh-run" data-id="${m.id}">다시 시도</button>`;
+    const link = (text) => `<button type="button" class="btn" data-do="gh-connect" data-id="${m.id}">${I('github', 16)}${text}</button>`;
+    const retry = canRead(p) ? `<button type="button" class="btn btn-sm" data-do="gh-run" data-id="${m.id}">다시 시도</button>` : link(App.repoFlow.connectLabel());
     if (st === 'running') { const x = U().runs[m.id].progress; return `<div class="chat-gh panel" role="status"><p class="chat-gh-repo" data-gh-repo="${m.id}">${ghRepoHTML(x, p)}</p><div data-gh-steps="${m.id}">${App.repoFlow.stepsHTML(x)}</div></div>`; }
-    if (st === 'connect') return `<div><button type="button" class="btn" data-do="gh-connect" data-id="${m.id}">${I('github', 16)}${hasRepos(p) ? 'GitHub에서 찾기' : App.repoFlow.connectLabel()}</button></div>`;
-    if (st === 'stopped') return `<div>${hasRepos(p) ? retry : `<button type="button" class="btn" data-do="gh-connect" data-id="${m.id}">${I('github', 16)}${App.repoFlow.connectLabel()}</button>`}</div>`;
+    if (st === 'connect') return `<div>${link(canRead(p) ? 'GitHub에서 찾기' : App.repoFlow.connectLabel())}</div>`;
+    if (st === 'stopped') return `<div>${retry}</div>`;
     if (st === 'error') return `<div class="banner banner-danger">${I('warning')}<span>${esc(g.error)}</span>${retry}</div>`;
     if (st === 'empty') return made.length ? madeHTML(made) : '';
     const note = g.error ? `<p class="subtle">${esc(g.error)}</p>` : '';
@@ -170,8 +171,7 @@
   async function runGithub(chatId, msgId) {
     const u = U(); const c = S.getChat(chatId); const m = c && c.msgs.find((x) => x.id === msgId); if (!m) return;
     const p = S.getProject(c.projectId);
-    if (!hasRepos(p)) { const x = C.githubMsg(c.projectId); S.updateMsg(chatId, msgId, { text: x.text, gh: x.gh }); refresh(chatId); return; }
-    if (!App.githubLink.need(() => runGithub(chatId, msgId))) return;
+    if (!canRead(p)) { const x = C.githubMsg(c.projectId); S.updateMsg(chatId, msgId, { text: x.text, gh: x.gh }); refresh(chatId); return; }
     const run = (u.runs[msgId] = { progress: { step: 0, text: '', total: 1, index: 0 } });
     S.updateMsg(chatId, msgId, { text: C.githubMsg(c.projectId).text, gh: { status: 'running', step: 0, picked: [], drafts: [], madeIds: [], error: '' } });
     refresh(chatId, { jump: true });
@@ -197,12 +197,11 @@
   function addGithub(chatId) {
     const c = S.getChat(chatId); if (!c) return;
     if (c.msgs.some((m) => U().runs[m.id])) { App.ui.toast('이미 찾고 있어요'); refresh(chatId, { jump: true }); return; }
-    if ((hasRepos(S.getProject(c.projectId)) && !App.githubLink.need(() => addGithub(chatId)))) return;
     const m = S.addMsg(chatId, C.githubMsg(c.projectId)); if (m.gh.status === 'running') runGithub(chatId, m.id); else refresh(chatId, { jump: true });
   }
   // 새 채팅에서 바로 찾기. 같은 프로젝트에서 이미 찾는 중이면 그 채팅을 연다
   function startGithubChat(projectId, replace) {
-    const p = S.getProject(projectId); if (!p || (hasRepos(p) && !App.githubLink.need(() => startGithubChat(projectId, replace)))) return;
+    if (!S.getProject(projectId)) return;
     const busy = S.chatsOf(projectId).find((c) => c.msgs.some((m) => U().runs[m.id]));
     const c = busy || S.createChat({ projectId, title: C.GH_TITLE });
     if (!busy) addGithub(c.id);
@@ -260,15 +259,15 @@
     const names = (t.fields || []).map((f) => C.LABEL[f] || (f === 'keywords' ? '역량' : '')).filter(Boolean);
     return `<button type="button" class="chat-touch${App.ui.cardTone((S.get(t.card) || {}).keywords)}" data-do="see" data-id="${esc(t.card)}">${I('card', 16)}<span class="chat-touch-title">${esc(titleOf(t.card, t.title))}</span>${names.length ? `<span class="chat-touch-f"><span class="sr-only">바뀐 칸: </span>${names.join(', ')}</span>` : ''}</button>`;
   }
-  // GitHub로 이어 주는 단추 (link: 'github'). 레포를 연결했으면 찾기, 아니면 연결
-  const linkHTML = (chat) => `<div>${hasRepos(S.getProject(chat.projectId)) ? `<button type="button" class="btn" data-do="find-here">${I('github', 16)}GitHub에서 찾기</button>` : `<button type="button" class="btn" data-do="connect-here">${I('github', 16)}${App.repoFlow.connectLabel()}</button>`}</div>`;
+  // GitHub로 이어 주는 단추 (link: 'github'). 레포를 읽을 수 있으면 찾기, 아니면 연결
+  const linkHTML = (chat) => `<div>${canRead(S.getProject(chat.projectId)) ? `<button type="button" class="btn" data-do="find-here">${I('github', 16)}GitHub에서 찾기</button>` : `<button type="button" class="btn" data-do="connect-here">${I('github', 16)}${App.repoFlow.connectLabel()}</button>`}</div>`;
   function bodyHTML(chat) {
     return chat.msgs.map((m) => msgHTML(chat, m)).join('') + (U().typing[chat.id] ? aiHTML('<div class="chat-typing" role="status"><span class="sr-only">답을 쓰는 중</span><i></i><i></i><i></i></div>') : '');
   }
   function composer(ph, quick) {
     return `<form class="chat-form" data-form>${quick ? `<div class="chat-quick">${quick}</div>` : ''}<div class="chat-input"><textarea class="textarea" rows="1" data-text placeholder="${ph}" aria-label="메시지"></textarea><button type="submit" class="icon-btn chat-send" aria-label="보내기">${I('send', 20)}</button></div></form>`;
   }
-  const ghQuick = (p, off = '') => (hasRepos(p) ? `<button type="button" class="btn btn-ghost btn-sm" data-do="find-here" ${off}>${I('github', 16)}GitHub에서 찾기</button>` : `<button type="button" class="btn btn-ghost btn-sm" data-do="connect-here" ${off}>${I('github', 16)}${App.repoFlow.connectLabel()}</button>`);
+  const ghQuick = (p, off = '') => (canRead(p) ? `<button type="button" class="btn btn-ghost btn-sm" data-do="find-here" ${off}>${I('github', 16)}GitHub에서 찾기</button>` : `<button type="button" class="btn btn-ghost btn-sm" data-do="connect-here" ${off}>${I('github', 16)}${App.repoFlow.connectLabel()}</button>`);
   const footHTML = (chat) => composer('이야기를 이어서 적어 주세요', ghQuick(S.getProject(chat.projectId)) + permHTML());
   function headHTML(o) {
     return `<header class="chat-head"><a class="icon-btn chat-back" href="#/chat" aria-label="대화방 목록">${I('chevron-left', 22)}</a>
@@ -290,7 +289,7 @@
         ${list.length ? `<div class="list">${list.map((x) => `<button type="button" class="list-row" data-do="pick" data-id="${x.id}">${I('folder')}<span class="list-row-main"><span class="list-row-title">${esc(x.title)}</span></span>${hasRepos(x) ? `<span class="list-row-actions" title="레포 연결됨">${I('github', 16)}<span class="sr-only">레포 연결됨</span></span>` : ''}</button>`).join('')}</div>` : ''}
         <button type="button" class="btn ${list.length ? '' : 'btn-primary'}" data-do="new-project">${I('plus', 16)}새 프로젝트</button></div></div>`;
     }
-    const connect = params.github && !hasRepos(p);
+    const connect = params.github && !canRead(p);
     const first = connect ? aiHTML(`<p class="chat-t">${esc(C.githubMsg(p.id).text)}</p><div><button type="button" class="btn" data-do="connect-here">${I('github', 16)}${App.repoFlow.connectLabel()}</button></div>`)
       : guideHTML(p, App.keywords.has(params.kw) ? params.kw : '', focusOf(null, cur));
     return `${headHTML({ projectId: p.id, title: '새 채팅', right: connect ? '' : panelBtn() })}<div class="chat-body" data-body><div class="chat-col" data-col>${first}</div></div>
@@ -319,7 +318,7 @@
     render(params) {
       const cur = current(params);
       if (cur.projectId && U().fold[cur.projectId]) { delete U().fold[cur.projectId]; saveFold(); } // 연 채팅의 프로젝트는 펼쳐 둔다
-      const p = S.getProject(cur.projectId); const has = cur.chat ? !!p : cur.isNew && p && !(params.github && !hasRepos(p)); // 오른쪽 카드가 있는 화면인가
+      const p = S.getProject(cur.projectId); const has = cur.chat ? !!p : cur.isNew && p && !(params.github && !canRead(p)); // 오른쪽 카드가 있는 화면인가
       const ws = Object.values(GRIP).map((g) => (savedW(g) ? `${g.prop}:${savedW(g)}px` : '')).filter(Boolean).join(';');
       return `<div class="chat-app ${params.room ? 'is-room' : ''} ${has ? 'has-card' : ''} ${has && U().panel && !isMobile() ? 'is-card-open' : ''}" ${ws ? `style="${ws}"` : ''}>${gripHTML('tree')}${has ? gripHTML('card') : ''}<aside class="chat-tree">${treeHTML(cur)}</aside><section class="chat-room">${cur.isNew ? newHTML(params, cur) : cur.chat ? roomHTML(cur.chat) : emptyHTML(cur)}</section>${has ? `<aside class="chat-card" data-panel aria-label="이 프로젝트의 경험 카드">${panelHTML(cur.chat, p, cur)}</aside>` : ''}</div>`;
     },
@@ -376,7 +375,7 @@
         u.drafts[draftKey] = ''; const t = $('[data-text]'); if (t) { t.value = ''; grow(t); }
         if (!cur.isNew) { if (!chatNow()) return; S.addMsg(cur.chatId, { who: 'me', text }); answer(cur.chatId); return; }
         if (!S.getProject(cur.projectId)) return;
-        if (C.wantsGithub(text) && hasRepos(S.getProject(cur.projectId))) { startGithubChat(cur.projectId, true); return; }
+        if (C.wantsGithub(text) && canRead(S.getProject(cur.projectId))) { startGithubChat(cur.projectId, true); return; }
         const fc = focusOf(null, cur); const c = S.createChat({ projectId: cur.projectId, title: App.ai.brief(text, 18), focus: fc ? fc.id : null });
         if (fc) { const o = C.opening(fc); S.addMsg(c.id, { who: 'ai', card: fc.id, stage: o.stage, text: o.stage ? `「${fc.title}」 카드를 이어서 채울게요. ${o.text}` : `「${fc.title}」 카드에 더 담고 싶은 일을 적어 주세요.` }); }
         S.addMsg(c.id, { who: 'me', text }); answer(c.id);
@@ -445,7 +444,7 @@
         },
         // GitHub
         'gh-run': (id) => runGithub(cur.chatId, id),
-        'gh-connect': (id) => { if (hasRepos(S.getProject(cur.projectId))) runGithub(cur.chatId, id); else connectThenFind(cur.projectId, () => runGithub(cur.chatId, id)); },
+        'gh-connect': (id) => { if (canRead(S.getProject(cur.projectId))) runGithub(cur.chatId, id); else connectThenFind(cur.projectId, () => runGithub(cur.chatId, id)); },
         'gh-all': (id) => { const m = msgOf(id); const left = leftDrafts(m.gh); setPicked(m, left.every((d) => m.gh.picked.includes(d.key)) ? [] : left.map((d) => d.key)); draw({ stay: true }); },
         'gh-more': (id) => { const m = msgOf(id); S.updateMsg(cur.chatId, id, { text: '남은 작업이에요. 카드로 만들 작업을 골라 주세요.', gh: Object.assign({}, m.gh, { status: 'ready', picked: [] }) }); draw({ stay: true }); },
         'gh-make': (id) => {
@@ -505,7 +504,7 @@
       fillDraft(!isMobile() && !document.querySelector('#modal-root > *'));
       if (cur.isNew && S.getProject(cur.projectId)) {
         if (params.text) submit(params.text);
-        else if (params.github && hasRepos(S.getProject(cur.projectId))) startGithubChat(cur.projectId, true);
+        else if (params.github && canRead(S.getProject(cur.projectId))) startGithubChat(cur.projectId, true);
       } else if (cur.chat) { // 답을 쓰다 새로 고침했거나 로그아웃했던 대화는 이어서 답한다
         const last = cur.chat.msgs[cur.chat.msgs.length - 1]; if (last && last.who === 'me' && !u.typing[cur.chatId]) answer(cur.chatId);
       }

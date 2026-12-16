@@ -69,7 +69,7 @@
     const repos = p.repos || [];
     if (!repos.length) return `<section class="panel pj-gh" aria-label="GitHub"><div class="pj-gh-off">${App.icon('github', 20)}<p>${S.github() ? '연결한 레포가 없어요' : 'GitHub 계정이 연결되어 있지 않아요'}</p><button type="button" class="btn" data-act="connect">${App.repoFlow.connectLabel()}</button></div></section>`;
     return `<section class="panel pj-gh" aria-label="GitHub"><ul class="pj-repos">${repos.map(repoRow).join('')}</ul>
-      <div class="pj-gh-acts"><a class="btn ${primary ? 'btn-primary' : ''}" href="#/vault/p/${encodeURIComponent(p.id)}/github">${App.icon('github', 16)}GitHub로 경험 카드 만들기</a><button type="button" class="btn btn-ghost" data-act="connect">${App.icon('plus', 16)}레포 추가</button></div></section>`;
+      <div class="pj-gh-acts">${!S.github() ? `<button type="button" class="btn" data-act="connect">${App.repoFlow.connectLabel()}</button>` : `<a class="btn ${primary ? 'btn-primary' : ''}" href="#/vault/p/${encodeURIComponent(p.id)}/github">${App.icon('github', 16)}GitHub로 경험 카드 만들기</a><button type="button" class="btn btn-ghost" data-act="connect">${App.icon('plus', 16)}레포 추가</button>`}</div></section>`;
   }
 
   /* ---------- 경험 카드 ---------- */
