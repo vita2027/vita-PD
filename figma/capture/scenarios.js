@@ -197,7 +197,6 @@
   s('G18', '프로젝트 (레포는 있고 GitHub 계정 연결 전)', '#/vault/p/p1', '레포를 연결한 뒤 계정 연결을 해제한 경우. 계정을 연결해야 카드를 만들고 레포를 추가할 수 있다.', { prep: (S) => S.setGithub(null) });
   s('G19', '알림: 레포를 연결했어요', '#/vault/p/p2', '', { run: (T) => steps(T, () => T.click('[data-act=connect]'), () => T.click('.rf-repo input[value*="budget-bot"]'), () => T.ok()) });
   s('G20', '알림: 연결을 해제했어요', '#/vault/p/p1', '경험 카드는 그대로 남는다.', { run: (T) => T.click('[data-act=unlink]') });
-  s('G21', '알림: 되돌렸어요', '#/vault/p/p1', '되돌리기가 있는 모든 알림이 이 알림으로 이어진다.', { run: (T) => steps(T, () => T.click('[data-act=unlink]'), () => T.click('.toast button')) });
   s('G22', '알림: 다시 진행해요', '#/vault/p/p3', '종료일이 지워진다.', { run: (T) => T.click('[data-act=reopen]') });
   s('G23', '보관함으로 옮기기 확인', '#/vault/p/p1', '이력서나 지원 기업에 쓰인 카드가 있을 때만 묻는다.', { run: (T) => T.click('.page-head [data-act=archive]') });
   s('G24', '알림: 보관함으로 옮겼어요', '#/vault/p/p8', '끊길 연결이 없으면 묻지 않고 옮긴다.', { run: (T) => T.click('.page-head [data-act=archive]') });
@@ -361,7 +360,6 @@
   s('M15', '카드를 바꾼 뒤', E, '글을 쓴 뒤 카드를 바꾸면 「다시 생성」이 주황으로 켜진다.', { run: (T) => steps(T, write, () => T.click('[data-ae=pick]'), () => T.click('[data-ae-card]:not(:checked)')) });
   s('M16', '다시 생성할까요?', E, '직접 고친 글이 있을 때만 묻는다.', { run: (T) => steps(T, write, () => T.type('#ae-text', '직접 고친 글입니다.'), () => T.click('[data-ae=write]')) });
   s('M17', '다시 생성한 뒤', E, '이전 글로 되돌릴 수 있다.', { run: (T) => steps(T, write, () => T.type('#ae-text', '직접 고친 글입니다.'), () => T.click('[data-ae=write]'), () => T.ok(), () => T.until('[data-ae=undo]')) });
-  s('M18', '알림: 이전 글로 되돌렸어요', E, '', { run: (T) => steps(T, write, () => T.type('#ae-text', '직접 고친 글입니다.'), () => T.click('[data-ae=write]'), () => T.ok(), () => T.until('[data-ae=undo]'), () => T.click('[data-ae=undo]')) });
   s('M19', '알림: 카드가 같아서 글도 같아요', E, '', { run: (T) => steps(T, write, () => T.click('[data-ae=write]'), () => T.until('.toast')) });
   s('M20', '알림: 글을 만들지 못했어요', E, '', { prep: (S, App) => { App.essay.writeEssay = () => ''; }, run: (T) => steps(T, q('aq2'), () => T.click('[data-ae=write]'), () => T.until('.toast')) });
   s('M21', '알림: 복사했어요 (빈 곳이 남음)', E, '', { run: (T) => steps(T, () => T.click('[data-ae-card]'), () => T.click('[data-ae=write]'), () => T.until('#ae-text'), () => T.click('[data-ae=copy]')) });
