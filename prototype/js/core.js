@@ -287,13 +287,6 @@ window.App = window.App || {};
       const p = this.getProject(projectId); if (!p) return null; const k = `${owner}/${name}`.toLowerCase();
       p.repos = (p.repos || []).filter((r) => `${r.owner}/${r.name}`.toLowerCase() !== k); emit(); return p;
     },
-    // GitHub 레포로 프로젝트 만들기: values 는 입력 폼의 값. 이미 이 레포를 연결한 프로젝트가 있으면 그 프로젝트를 돌려준다
-    createProjectFromRepo(repo, values) {
-      const cur = this.projectOfRepo(repo.owner, repo.name); if (cur) return cur;
-      const p = this.createProject(values);
-      this.linkRepo(p.id, { owner: repo.owner, name: repo.name, url: repo.url, branch: repo.branch || '' });
-      return this.getProject(p.id);
-    },
     // 레포 분석 결과(STAR 초안) → 경험 카드. drafts: [{ key, title, summary, star, keywords, period?, role?, evidence }]. key 가 같은 카드가 이미 있으면 건너뛴다
     addGithubCards(projectId, drafts) {
       // 같은 작업으로 만든 카드가 보관함에 있으면 다시 만들지 않는다

@@ -1,6 +1,6 @@
 /* GitHub 연결 흐름 (공용): App.repoFlow — 새 프로젝트 모달 · 레포 고르기 · 레포 분석 · STAR 초안 목록.
    경험 위키·프로젝트·AI 채팅·온보딩이 모두 이것만 쓴다.
-   ① mountPicker(el, { onPick })            연결한 GitHub 계정의 레포 고르기. multi 면 여러 개 (계정 연결은 js/screens/github.js 에서만)
+   ① mountPicker(el, { onPick })            연결한 GitHub 계정의 레포 고르기. 여러 개 고를 수 있다 (계정 연결은 js/screens/github.js 에서만)
    ② mountCreate(el, { onState })           새 프로젝트: GitHub에서 가져오기(레포 → 입력 폼) | 직접 만들기(입력 폼). 온보딩과 모달이 함께 쓴다
       openNewProject(done)                  ②를 모달로 → done(project)
    ③ connect(projectId, done)               이 프로젝트에 GitHub 레포를 여러 개 골라 연결 → done(project)
@@ -12,21 +12,21 @@
   const PAGE = 8;
 
   /* ---------------- ① 레포 고르기 ---------------- */
-  // opts: { onPick(고른 레포 목록), multi(여러 개 고르기), onLink(계정이 없을 때 연결하러 가기), projectId(이 프로젝트에 연결하는 중), picked(처음부터 골라 둘 레포 key) }
+  // opts: { onPick(고른 순서대로 레포 목록), onLink(계정이 없을 때 연결하러 가기), projectId(이 프로젝트에 연결하는 중), picked(처음부터 골라 둘 레포 목록) }
   function mountPicker(el, opts = {}) {
-    const st = { q: '', all: false, picked: new Set(opts.picked ? [opts.picked] : []) };
+    const st = { q: '', all: false, picked: new Set((opts.picked || []).map(keyOf)) };
     const repos = () => {
       const seen = new Set();
       return ((S.github() || {}).owners || []).flatMap((o) => o.repos)
         .filter((r) => !seen.has(keyOf(r)) && seen.add(keyOf(r))).sort((a, b) => String(b.pushedAt || '').localeCompare(String(a.pushedAt || '')));
     };
-    const pick = (k, on) => { if (!opts.multi) st.picked.clear(); if (on) st.picked.add(k); else st.picked.delete(k); opts.onPick(repos().filter((r) => st.picked.has(keyOf(r)))); };
+    const pick = (k, on) => { if (on) st.picked.add(k); else st.picked.delete(k); const all = repos(); opts.onPick([...st.picked].map((x) => all.find((r) => keyOf(r) === x))); };
     const focus = (sel) => { const n = el.querySelector(sel); if (n) n.focus(); };
 
     function rowHTML(r) {
       const put = S.archivedOfRepo(r.owner, r.name); const linked = S.projectOfRepo(r.owner, r.name) || put; const k = keyOf(r); const on = st.picked.has(k);
       const where = !linked ? '' : linked.id === opts.projectId ? '이 프로젝트에 연결됨' : `${linked === put ? '보관함의 ' : ''}「${linked.title}」에 연결됨`;
-      return `<label class="choice rf-repo ${on ? 'is-on' : ''}"><input type="${opts.multi ? 'checkbox' : 'radio'}" name="rf-repo" value="${esc(k)}" ${on ? 'checked' : ''} ${linked ? 'disabled' : ''} />
+      return `<label class="choice rf-repo ${on ? 'is-on' : ''}"><input type="checkbox" name="rf-repo" value="${esc(k)}" ${on ? 'checked' : ''} ${linked ? 'disabled' : ''} />
         <img src="assets/figma/github-fill.svg" width="20" height="20" alt="" /><span class="rf-repo-name">${esc(r.owner)}/${esc(r.name)}</span>${where ? `<span class="rf-repo-meta">${esc(where)}</span>` : ''}</label>`;
     }
     function listHTML() {
@@ -42,7 +42,7 @@
       if (!g) { el.innerHTML = `<div class="rf-gate">${App.icon('github', 28)}<p>연결하면 레포를 골라 프로젝트를 만들 수 있어요</p><button type="button" class="btn btn-primary" data-rf="link">GitHub 계정 연결하기</button></div>`; return; }
       el.innerHTML = `<div class="rf-bar"><span class="rf-who">${App.icon('github', 16)}<b>${esc(g.login)}</b>${g.source === 'sample' ? '<span class="tag">예시</span>' : ''}</span></div>
         <div class="input-icon rf-search">${App.icon('search', 16)}<input class="input" type="search" data-rf-q value="${esc(st.q)}" placeholder="레포 검색" aria-label="레포 검색" /></div>
-        <div class="rf-list" data-rf-list role="${opts.multi ? 'group' : 'radiogroup'}" aria-label="GitHub 레포">${listHTML()}</div>`;
+        <div class="rf-list" data-rf-list role="group" aria-label="GitHub 레포">${listHTML()}</div>`;
     }
     el.addEventListener('click', (ev) => {
       const b = ev.target.closest('[data-rf]'); if (!b) return; const a = b.getAttribute('data-rf');
@@ -55,6 +55,13 @@
   }
 
   /* ---------------- ② 새 프로젝트 ---------------- */
+  // 레포를 다 읽고 하나로 모은다: 개요는 처음 찾은 것, 기술 스택은 모두 합친 것. 읽지 못한 레포는 빼고, 하나도 읽지 못했으면 실패
+  async function describeAll(repos) {
+    const res = await Promise.allSettled(repos.map((r) => App.github.describeRepo(r))); const list = res.filter((x) => x.status === 'fulfilled').map((x) => x.value);
+    if (!list.length) throw res[0].reason;
+    return { summary: (list.find((x) => x.summary) || {}).summary || '', stack: [...new Set(list.flatMap((x) => x.stack || []))] };
+  }
+  const linkAll = (projectId, repos) => repos.forEach((r) => S.linkRepo(projectId, { owner: r.owner, name: r.name, url: r.url, branch: r.branch || 'main' }));
   // 레포를 읽은 결과로 비어 있는 개요·기술 스택만 채운다. 실패하면 빈 채로 둔다 (사용자가 수정에서 적는다)
   function fillBlank(projectId, promise) {
     const me = (App.auth.current() || {}).id;
@@ -68,13 +75,13 @@
 
   // opts: { category, onLink, onState({ label, ready }) }  → { next() }  next(): 다음 단계로 가거나 만들고, 만든 프로젝트를 돌려준다 (아직이면 null)
   function mountCreate(el, opts = {}) {
-    const st = { mode: 'github', step: 'pick', repo: null, filledFor: '' }; let form = null;
+    const st = { mode: 'github', step: 'pick', repos: [], filledFor: '' }; let form = null;
     let draft = Object.assign(App.projectForm.blank(), { category: opts.category || '' });
-    const reads = new Map(); // 레포마다 한 번만 읽는다
-    const readRepo = (r) => { const k = keyOf(r); if (!reads.has(k)) { const p = App.github.describeRepo(r).then((v) => { p.value = v; return v; }, (e) => { reads.delete(k); p.failed = true; throw e; }); p.catch(() => {}); reads.set(k, p); } return reads.get(k); };
+    const reads = new Map(); const keysOf = (repos) => repos.map(keyOf).join(' '); // 같은 레포를 고르면 한 번만 읽는다
+    const read = (repos) => { const k = keysOf(repos); if (!reads.has(k)) { const p = describeAll(repos).then((v) => { p.value = v; return v; }, (e) => { reads.delete(k); throw e; }); p.catch(() => {}); reads.set(k, p); } return reads.get(k); };
     el.innerHTML = `<div class="seg rf-seg" role="group" aria-label="만드는 방법"><button type="button" class="seg-btn" data-mode="github">${App.icon('github', 16)}GitHub에서 가져오기</button><button type="button" class="seg-btn" data-mode="manual">직접 만들기</button></div><div data-rf-pane></div>`;
     const picking = () => st.mode === 'github' && st.step === 'pick';
-    const state = () => { if (opts.onState) opts.onState({ label: picking() ? '다음' : '프로젝트 만들기', ready: !picking() || !!st.repo }); };
+    const state = () => { if (opts.onState) opts.onState({ label: picking() ? '다음' : '프로젝트 만들기', ready: !picking() || !!st.repos.length }); };
     const keep = () => { if (form) draft = form.draft(); form = null; };
     // 레포가 바뀌거나 직접 만들기로 가면 그 레포에서 온 값은 비운다. 사용자가 고친 값은 남긴다
     function dropFilled() {
@@ -85,15 +92,16 @@
     function draw(focus) {
       const pane = document.createElement('div'); pane.className = 'rf-pane'; pane.setAttribute('data-rf-pane', ''); el.querySelector('[data-rf-pane]').replaceWith(pane);
       el.querySelectorAll('[data-mode]').forEach((b) => { const on = b.dataset.mode === st.mode; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', String(on)); });
-      if (picking()) mountPicker(pane, { onLink: opts.onLink, picked: st.repo ? keyOf(st.repo) : '', onPick: ([r]) => { st.repo = r; state(); } });
+      if (picking()) mountPicker(pane, { onLink: opts.onLink, picked: st.repos, onPick: (list) => { st.repos = list; state(); } });
       else {
-        const r = st.mode === 'github' ? st.repo : null;
-        if (r) {
-          if (st.filledFor !== keyOf(r)) { dropFilled(); draft.title = st.filledName = `${r.owner}/${r.name}`.slice(0, 50); st.filledFor = keyOf(r); }
-          pane.innerHTML = `<div class="rf-chosen">${App.icon('github', 18)}<b>${esc(r.owner)}/${esc(r.name)}</b><button type="button" class="btn btn-ghost btn-sm" data-rf-back>레포 바꾸기</button></div><div data-rf-form-box></div>`;
+        const repos = st.mode === 'github' ? st.repos : null;
+        if (repos) {
+          const names = repos.map((r) => `${r.owner}/${r.name}`);
+          if (st.filledFor !== keysOf(repos)) { dropFilled(); if (!draft.title) draft.title = st.filledName = names[0].slice(0, 50); st.filledFor = keysOf(repos); } // 이름은 먼저 고른 레포로 채운다
+          pane.innerHTML = `<div class="rf-chosen">${App.icon('github', 18)}<b>${names.map(esc).join('<br>')}</b><button type="button" class="btn btn-ghost btn-sm" data-rf-back>레포 바꾸기</button></div><div data-rf-form-box></div>`;
           pane.querySelector('[data-rf-back]').onclick = () => { keep(); st.step = 'pick'; draw(true); };
         } else { dropFilled(); draft.stack = ''; }
-        form = App.projectForm.mount(r ? pane.querySelector('[data-rf-form-box]') : pane, { draft, ai: r && readRepo(r), onRetry: r && (() => readRepo(r)) });
+        form = App.projectForm.mount(repos ? pane.querySelector('[data-rf-form-box]') : pane, { draft, ai: repos && read(repos), onRetry: () => read(repos) });
       }
       state();
       if (!focus) return; const box = el.closest('.modal-body'); if (box) box.scrollTop = 0; else window.scrollTo(0, 0);
@@ -103,11 +111,11 @@
     draw();
     return {
       next() {
-        if (picking()) { if (st.repo) { st.step = 'form'; draw(true); } return null; }
+        if (picking()) { if (st.repos.length) { st.step = 'form'; draw(true); } return null; }
         const v = form && form.read(); if (!v) return null;
-        if (st.mode === 'manual') return S.createProject(v);
-        const p = S.createProjectFromRepo(st.repo, v); const ai = readRepo(st.repo); if (!ai.value) fillBlank(p.id, ai); // 다 읽기 전에 만들었으면 이어서 채운다
-        return p;
+        const p = S.createProject(v); if (st.mode === 'manual') return p;
+        linkAll(p.id, st.repos); const ai = read(st.repos); if (!ai.value) fillBlank(p.id, ai); // 다 읽기 전에 만들었으면 이어서 채운다
+        return S.getProject(p.id);
       },
     };
   }
@@ -130,19 +138,14 @@
   // GitHub 계정과 레포가 모두 연결돼 레포를 읽을 수 있는가. 아니면 그 자리에 connectLabel 버튼 하나만 보여 준다
   const canRead = (p) => !!(S.github() && p && (p.repos || []).length);
   const connectLabel = () => (S.github() ? '레포 연결하기' : 'GitHub 계정 연결하기');
-  // 여러 레포를 다 읽고 하나로 모은다: 개요는 처음 찾은 것, 기술 스택은 모두 합친 것. 읽지 못한 레포는 뺀다
-  async function describeAll(repos) {
-    const list = (await Promise.all(repos.map((r) => App.github.describeRepo(r).catch(() => null)))).filter(Boolean);
-    return { summary: (list.find((x) => x.summary) || {}).summary, stack: [...new Set(list.flatMap((x) => x.stack || []))] };
-  }
   function connect(projectId, done) {
     const p = S.getProject(projectId); if (!p) return; let picked = [];
     if (!S.github()) { App.githubLink.go(() => (canRead(p) ? done(p) : connect(projectId, done))); return; } // 계정을 연결하고 돌아오면, 레포가 없을 때만 레포를 고른다
     App.ui.modal({
       title: `「${p.title}」에 레포 연결`, confirmText: '연결하기', size: 'lg', body: '<div data-rf-pane class="rf-pane"></div>',
-      onOpen(root) { const ok = root.querySelector('[data-m=ok]'); ok.disabled = true; mountPicker(root.querySelector('[data-rf-pane]'), { projectId, multi: true, onPick: (list) => { picked = list; ok.disabled = !list.length; ok.textContent = list.length ? `${list.length}개 연결하기` : '연결하기'; } }); },
+      onOpen(root) { const ok = root.querySelector('[data-m=ok]'); ok.disabled = true; mountPicker(root.querySelector('[data-rf-pane]'), { projectId, onPick: (list) => { picked = list; ok.disabled = !list.length; ok.textContent = list.length ? `${list.length}개 연결하기` : '연결하기'; } }); },
       onConfirm() {
-        picked.forEach((r) => S.linkRepo(projectId, { owner: r.owner, name: r.name, url: r.url, branch: r.branch || 'main' }));
+        linkAll(projectId, picked);
         fillBlank(projectId, describeAll(picked));
         App.ui.toast(`레포 ${picked.length}개를 연결했어요`); setTimeout(() => done(S.getProject(projectId)), 0);
         return true;
