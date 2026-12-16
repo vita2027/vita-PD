@@ -153,7 +153,7 @@
   const open = (T) => T.click('[data-act=new]'); const manual = (T) => steps(T, open, () => T.click('[data-mode=manual]'));
   const pickCat = (c) => (T) => steps(T, manual, () => T.type('#pf-category', c));
   s('F01', 'GitHub에서 가져오기: 레포 고르기', '#/vault', '홈, 경험 위키, AI 채팅에서 모두 같은 창이 열린다. 이미 연결한 레포는 고를 수 없고 어디에 연결됐는지 보인다.', { run: open });
-  s('F02', '레포 고르기: 찾은 것이 없음', '#/vault', '이름, 설명, 언어, 소유자로 찾는다.', { run: (T) => steps(T, open, () => T.type('[data-rf-q]', 'kotlin')) });
+  s('F02', '레포 고르기: 찾은 것이 없음', '#/vault', '목록에 보이는 이름(소유자/이름)으로 찾는다.', { run: (T) => steps(T, open, () => T.type('[data-rf-q]', 'kotlin')) });
   s('F03', '레포 고르기: 보관함의 프로젝트에 연결됨', '#/vault', '보관한 프로젝트에 연결된 레포도 고를 수 없다.', { prep: (S) => S.archiveProject('p3'), run: open });
   s('F04', '레포 고르기: 계정 연결 전', '#/vault', '「GitHub 계정 연결하기」는 GitHub 연결 화면으로 가고, 연결하면 이 창으로 돌아온다.', { prep: (S) => S.setGithub(null), run: open });
   s('F05', '레포 고르기: 레포가 없는 계정', '#/vault', '', { prep: (S) => { const g = S.github(); g.owners.forEach((o) => { o.repos = []; }); }, run: open });

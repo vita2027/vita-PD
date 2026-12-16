@@ -17,7 +17,7 @@
     const st = { q: '', all: false, picked: opts.picked || '' };
     const repos = () => {
       const seen = new Set();
-      return ((S.github() || {}).owners || []).flatMap((o) => o.repos.map((r) => Object.assign({ ownerName: o.name || o.login }, r)))
+      return ((S.github() || {}).owners || []).flatMap((o) => o.repos)
         .filter((r) => !seen.has(keyOf(r)) && seen.add(keyOf(r))).sort((a, b) => String(b.pushedAt || '').localeCompare(String(a.pushedAt || '')));
     };
     const pick = (k) => { st.picked = k; if (opts.onPick) opts.onPick(repos().find((r) => keyOf(r) === k) || null); };
@@ -31,7 +31,7 @@
     }
     function listHTML() {
       const q = st.q.trim().toLowerCase();
-      const list = repos().filter((r) => !q || keyOf(r) === st.picked || [r.name, r.description, r.language, r.owner, r.ownerName].join(' ').toLowerCase().includes(q));
+      const list = repos().filter((r) => !q || keyOf(r) === st.picked || keyOf(r).includes(q));
       if (!list.length) return `<p class="rf-none">${q ? '찾는 레포가 없어요.' : '레포가 없어요. <a class="link" href="#/github">GitHub 연결</a>에서 다시 불러올 수 있어요.'}</p>`;
       const shown = st.all || q ? list : list.filter((r, i) => i < PAGE || keyOf(r) === st.picked);
       return shown.map(rowHTML).join('') + (list.length > shown.length ? `<button type="button" class="btn btn-ghost btn-sm rf-more" data-rf="all">${list.length - shown.length}개 더 보기</button>` : '');
