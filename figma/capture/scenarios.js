@@ -229,9 +229,6 @@
   s('H12', '오류: 네트워크', '#/home', '', bad(null));
   s('H13', '오류: 빈 레포', '#/home', '', bad(() => CAP.res(409)));
   s('H14', '오류: GitHub가 답하지 않음', '#/home', '', bad(() => CAP.res(500)));
-  s('H15', '연결한 레포가 없음', '#/vault/p/p2/github', '');
-  s('H16', 'GitHub 계정이 연결되어 있지 않음', '#/vault/p/p1/github', '레포는 연결했지만 계정 연결을 해제한 경우.', { prep: (S) => S.setGithub(null) });
-  s('H17', '없는 프로젝트', '#/vault/p/none/github', '');
 
   s('H18', '오류: 알 수 없는 오류', '#/vault/p/p1/github', '', { prep: (S, App) => { App.repoFlow.analyze = () => Promise.reject(new Error('x')); }, run: (T) => T.until('.banner-danger') });
 
