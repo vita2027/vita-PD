@@ -10,9 +10,10 @@
     // back: 돌아올 주소(기본은 지금 주소) · resume: 돌아온 뒤 이어서 할 일
     go(resume, back) { pending = { who: meId(), hash: back || location.hash, resume }; App.ui.closeModal(); App.navigate('#/github'); },
   };
-  const waiting = () => (pending && pending.who === meId() ? pending : S.state.user.onboarded ? null : { hash: '#/onboarding?step=project' });
-  function goBack(p, done) {
-    pending = null; if (done && p.resume) window.addEventListener('hashchange', () => setTimeout(p.resume, 0), { once: true });
+  const ONBOARDING = '#/onboarding?step=project';
+  const waiting = () => (pending && pending.who === meId() ? pending : S.state.user.onboarded ? null : { hash: ONBOARDING });
+  function goBack(p) {
+    pending = null; if (p.resume) window.addEventListener('hashchange', () => setTimeout(p.resume, 0), { once: true });
     App.navigate(p.hash);
   }
 
@@ -63,8 +64,8 @@
         ${S.state.user.onboarded ? `<button type="button" class="btn btn-primary gl-new" data-act="new">${I('plus', 16)}레포로 새 프로젝트 만들기</button>` : ''}</section>`;
   }
   function bodyHTML() {
-    const g = S.github(); const p = waiting();
-    return `<header class="page-head"><div><h1>GitHub 연결</h1></div>${p ? `<div class="page-head-actions"><button type="button" class="btn ${g ? 'btn-primary' : 'btn-ghost'}" data-act="back">${g ? '하던 일 이어서 하기' : '돌아가기'}</button></div>` : ''}</header>${g ? onHTML(g) : offHTML()}`;
+    const g = S.github();
+    return `<header class="page-head"><div><h1>GitHub 연결</h1></div>${S.state.user.onboarded ? '' : `<div class="page-head-actions"><a class="btn btn-ghost" href="${ONBOARDING}">돌아가기</a></div>`}</header>${g ? onHTML(g) : offHTML()}`;
   }
 
   App.screens.github = {
@@ -75,9 +76,8 @@
     mount(root) {
       const box = root.querySelector('.gl'); const draw = () => { if (box.isConnected) box.innerHTML = bodyHTML(); }; const me = meId();
       const acts = {
-        auth: () => authModal((a) => { const p = waiting(); App.ui.toast(`「${a.login}」 계정을 연결했어요`); if (p) goBack(p, true); else draw(); }),
+        auth: () => authModal((a) => { const p = waiting(); App.ui.toast(`「${a.login}」 계정을 연결했어요`); if (p) goBack(p); else draw(); }),
         more() { all = true; draw(); const next = box.querySelectorAll('.gl-repos li')[SHOW]; const f = next && (next.querySelector('a') || next); if (f) { if (f === next) f.tabIndex = -1; f.focus(); } },
-        back: () => goBack(waiting(), !!S.github()),
         async reload(b) {
           const g = S.github(); b.disabled = true; b.innerHTML = '<span class="spinner"></span>불러오는 중';
           try { const a = await App.github.fetchAccount(g.login); if (meId() !== me || !S.github() || S.github().login !== g.login) return; S.setGithub(a); App.ui.toast('레포를 다시 불러왔어요'); } catch (e) { App.ui.toast(e.message); }
