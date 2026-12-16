@@ -44,7 +44,7 @@
   }
 
   // 로그인 여부에 따라 보여 줄 주소를 정한다. 다른 곳으로 보내야 하면 그 주소를 돌려준다
-  function guard(name) {
+  function guard(name, params) {
     const me = App.auth.current();
     if (!me) { if (PUBLIC.has(name)) return ''; returnTo = location.hash && location.hash !== '#/home' ? { hash: location.hash, who: lastWho } : null; return '#/login'; }
     lastWho = me.id;
@@ -52,6 +52,7 @@
     if (PUBLIC.has(name)) return onboarded ? '#/home' : '#/onboarding';
     if (!onboarded && name !== 'onboarding' && name !== 'github') return '#/onboarding';
     if (onboarded && name === 'onboarding') return '#/home';
+    if (name === 'projectGithub' && !App.repoFlow.canRead(App.store.getProject(params.id))) return '#/vault/p/' + encodeURIComponent(params.id); // 연결은 프로젝트 화면에서 한다
     return '';
   }
 
@@ -72,7 +73,7 @@
     }
     const moved = App.dailyHash(location.hash); if (moved) { location.replace(moved); return; }
     const { name, params } = App.matchRoute(location.hash);
-    const go = guard(name); if (go) { location.replace(go); return; }
+    const go = guard(name, params); if (go) { location.replace(go); return; }
     const screen = App.screens[name];
     const root = document.getElementById('app');
     const body = screen.render(params);

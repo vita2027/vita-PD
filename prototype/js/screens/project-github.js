@@ -1,5 +1,6 @@
 /* GitHub로 경험 카드 만들기 — #/vault/p/:id/github
-   들어오면 이 프로젝트에 연결한 레포를 바로 분석하고(steps), 찾은 초안을 골라 경험 카드로 만든다 */
+   들어오면 이 프로젝트에 연결한 레포를 바로 분석하고(steps), 찾은 초안을 골라 경험 카드로 만든다.
+   GitHub 계정이나 레포가 연결돼 있지 않으면 프로젝트 화면으로 보낸다(js/app.js guard) */
 (function (App) {
   const esc = (s) => App.ui.esc(s); const S = App.store;
   const me = () => (App.auth.current() || {}).id || '';
@@ -72,8 +73,6 @@
 
   /* ---------- 화면 ---------- */
   function bodyHTML(p) {
-    if (!S.github()) return `<div class="empty"><div class="empty-title">GitHub 계정이 연결되어 있지 않아요</div><button type="button" class="btn btn-primary" data-act="link">GitHub 계정 연결하기</button></div>`;
-    if (!(p.repos || []).length) return `<div class="empty"><div class="empty-title">연결한 레포가 없어요</div><button type="button" class="btn btn-primary" data-act="connect">레포 연결하기</button></div>`;
     const run = runOf(p.id); return !run ? '' : run.res ? reviewHTML(p, run) : runHTML(run);
   }
   function headHTML(p) {
@@ -90,32 +89,28 @@
   function ensure(p) {
     runs.forEach((run, k) => { if (run.who !== me()) runs.delete(k); });
     const run = runOf(p.id);
-    if (S.github() && (p.repos || []).length && (!run || run.repos !== reposOf(p))) start(p);
+    if (!run || run.repos !== reposOf(p)) start(p);
   }
 
   App.screens.projectGithub = {
     title: 'GitHub로 경험 카드 만들기',
     crumb: () => [{ label: '경험 위키', href: '#/vault' }], // 프로젝트는 제목 아래 이름이 링크다
     render(params) {
-      const p = S.getProject(params.id);
-      if (!p) return App.ui.missingProject(params.id);
-      ensure(p); return pageHTML(p);
+      const p = S.getProject(params.id); ensure(p); return pageHTML(p);
     },
     mount(root, params) {
-      const id = params.id; if (!S.getProject(id)) return null;
+      const id = params.id;
       view = { key: keyOf(id), root, pid: id }; const mine = view;
       const back = () => App.navigate('#/vault/p/' + encodeURIComponent(id));
       const acts = {
-        again() { if (!S.github()) { paint(); return; } start(S.getProject(id)); paint(); const h = root.querySelector('h1'); h.tabIndex = -1; h.focus(); window.scrollTo(0, 0); },
-        link: () => App.githubLink.go(),
-        connect() { App.repoFlow.connect(id, () => App.rerender()); },
+        again() { start(S.getProject(id)); paint(); const h = root.querySelector('h1'); h.tabIndex = -1; h.focus(); window.scrollTo(0, 0); },
         save() {
           const run = runOf(id); if (!run || !run.res) return;
           const made = App.repoFlow.saveDrafts(id, split(run).drafts.filter((d) => run.picked.has(d.key))); if (!made.length) return;
           runs.delete(keyOf(id)); back(); App.ui.toast(`경험 카드 ${made.length}장을 만들었어요`);
         },
       };
-      root.onclick = (ev) => { const b = ev.target.closest('[data-act]'); if (b && S.getProject(id)) acts[b.dataset.act](); };
+      root.onclick = (ev) => { const b = ev.target.closest('[data-act]'); if (b) acts[b.dataset.act](); };
       root.onchange = (ev) => {
         const run = runOf(id); if (!run || !run.res) return; const t = ev.target; const { drafts } = split(run);
         const set = (k, on) => { if (on) run.picked.add(k); else run.picked.delete(k); };
