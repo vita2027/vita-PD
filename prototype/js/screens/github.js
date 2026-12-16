@@ -1,6 +1,6 @@
 /* GitHub 연결 — #/github. GitHub 계정을 인증하고 연결하는 유일한 곳. 연결하면 내 레포를 불러오고, 다른 화면에서는 그 목록에서 레포를 고르기만 한다.
    계정이 없을 때 레포가 필요한 화면은 App.githubLink.go(...) 로 여기에 보내고, 연결하면 하던 곳으로 돌아가 이어서 한다.
-   프로토타입은 서버가 없어 GitHub OAuth 를 쓸 수 없다: 인증 화면 대신 아이디를 받는 모의 창을 띄우고 공개 레포만 불러온다 */
+   실제 서비스는 GitHub App 으로 사용자가 고른 레포(비공개 포함)와 기여한 공개 레포를 읽는다. 프로토타입은 서버가 없어 GitHub 로 이동하는 대신 아이디를 받는 모의 창을 띄우고 공개 레포만 불러온다 */
 (function (App) {
   const esc = (s) => App.ui.esc(s); const S = App.store; const I = App.icon;
   const meId = () => (App.auth.current() || {}).id;

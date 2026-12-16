@@ -254,20 +254,23 @@ erDiagram
 - 소속 기관(회사·학교 이름) 전용 열은 두지 않는다. 카테고리별 추가 항목은 `projects.details`에 담는다.
 
 #### `github_connections` — 계정의 GitHub 레포 연결 (1:0..1)
-로그인과 무관하게 **GitHub OAuth로 권한만 받는다**. 인증은 GitHub 연결 화면(`#/github`) 한 곳에서만 하고, 다른 화면은 불러온 레포 목록에서 고르기만 한다. 프로토타입의 "주소만 넣어 공개 API로 불러오기"는 없어진다.
+로그인과 무관하게 **GitHub App으로 레포를 읽을 권한만 받는다**(사용자가 고른 레포와 기여한 공개 레포, 읽기만). 인증은 GitHub 연결 화면(`#/github`) 한 곳에서만 하고, 다른 화면은 불러온 레포 목록에서 고르기만 한다. 프로토타입의 "주소만 넣어 공개 API로 불러오기"는 없어진다.
 
 | 열 | 형 | 설명 |
 |---|---|---|
 | user_id | uuid **PK FK→users CASCADE** | |
 | github_id | bigint | GitHub 숫자 id (아이디는 바뀔 수 있어서). 일반 인덱스 — **다른 vita 계정이 같은 GitHub를 연결해도 막지 않는다** |
 | login | varchar | 현재 GitHub 아이디. 연결·갱신 때마다 고친다 |
-| access_token_enc / refresh_token_enc | bytea | 암호화한 OAuth 토큰 |
-| token_expires_at | timestamptz? | |
-| scopes | text[] | 받은 권한 (비공개 레포를 읽을 수 있는지 판단) |
-| directory | jsonb | 내 레포·소속 조직·기여한 레포 목록 캐시 `owners[{login,type,name,source?(contributed),projects[],repos[{owner,name,url,description,language,pushed_at,fork}]}]`, `warnings[]` |
+| access_token_enc / refresh_token_enc | bytea | 암호화한 GitHub App 사용자 토큰. 이 사용자와 vita 앱이 **둘 다** 볼 수 있는 레포만 읽는다 |
+| token_expires_at | timestamptz | access token 만료(8시간). 지나면 refresh token으로 새로 받고, 그것도 만료됐으면(6개월) 다시 인증하게 한다 |
+| directory | jsonb | 읽을 수 있는 레포 목록 캐시. 설치한 계정·조직에서 고른 레포와, 기여한 공개 레포(`contributed`) `owners[{login,type,name,installation_id?,source?(contributed),repos[{owner,name,url,description,language,pushed_at,fork}]}]`, `warnings[]` |
 | fetched_at | timestamptz | |
 
-- 연결을 끊으면 이 행(토큰·캐시)만 지운다. 프로젝트의 레포 열과 카드는 남는다.
+- **앱 권한**: Contents 읽기(코드·커밋), Pull requests 읽기, Metadata 읽기(필수). 권한은 앱을 등록할 때 정하므로 연결마다 저장하지 않는다.
+- **설치(installation)는 테이블로 두지 않는다.** 한 사람이 내 계정과 조직 여러 곳에 설치할 수 있고, GitHub가 원본이다. 목록을 불러올 때 사용자 토큰으로 함께 조회해 `directory`에 담는다.
+- **처음 인증**은 앱 설치 화면으로 보내고, 설치하면서 사용자 인증도 함께 받는다. 이미 설치했으면(연결을 끊었다가 다시 할 때) 사용자 인증만 받는다.
+- 사용자가 GitHub에서 레포를 빼거나 앱을 지우면 그 레포는 읽지 못한다. 프로젝트의 레포 연결은 남기고, 분석할 때 「레포를 읽지 못했어요」로 알린다.
+- 연결을 끊으면 그 토큰을 GitHub에서 폐기하고 이 행(토큰·캐시)만 지운다. 프로젝트의 레포 연결과 카드는 남는다. **GitHub의 앱 설치는 지우지 않는다** — 같은 GitHub를 연결한 다른 vita 계정이나 같은 조직의 다른 사람이 쓰고 있을 수 있다.
 
 > 레포 목록은 GitHub에서 언제든 다시 불러오는 **캐시**라 정규화하지 않는다. 실제 연결은 `project_repos`.
 
@@ -343,7 +346,7 @@ erDiagram
 | evidence_prs | id, card_id FK CASCADE, repo_github_id, number int, title, state enum(`merged`,`closed`,`open`), pr_date (병합 → 닫힘 → 연 날 순으로 있는 값), url, sort |
 | evidence_files | id, card_id FK CASCADE, repo_github_id, commit_sha varchar(40), path, line_start, line_end, highlight_lines int[], url, sort |
 
-- **코드 원문은 저장하지 않는다.** 카드를 열면 `commit_sha`·`path`·줄 범위로 GitHub에서 그때 코드를 불러온다(그래서 코드가 나중에 바뀌어도 그때 코드가 보인다). GitHub 연결이 끊겼거나 레포가 삭제·비공개로 바뀌어 불러올 수 없으면 「코드를 불러올 수 없어요」와 경로·링크만 보여 준다.
+- **코드 원문은 저장하지 않는다.** 카드를 열면 `commit_sha`·`path`·줄 범위로 GitHub에서 그때 코드를 불러온다(그래서 코드가 나중에 바뀌어도 그때 코드가 보인다). GitHub 연결이 끊겼거나 레포를 더 읽을 수 없으면(삭제, 고른 레포에서 뺌) 「코드를 불러올 수 없어요」와 경로·링크만 보여 준다.
 - 커밋·PR은 짧은 글이라 저장한다. 레포 연결을 끊어도 남는다.
 - 행으로 두는 이유: 어떤 커밋·PR이 이미 카드가 됐는지 대조(초안 합치기, 열린 질문 §9)하려면.
 
