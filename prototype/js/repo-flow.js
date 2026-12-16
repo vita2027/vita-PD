@@ -32,7 +32,7 @@
     function listHTML() {
       const q = st.q.trim().toLowerCase();
       const list = repos().filter((r) => !q || keyOf(r) === st.picked || keyOf(r).includes(q));
-      if (!list.length) return `<p class="rf-none">${q ? '찾는 레포가 없어요.' : '레포가 없어요. <a class="link" href="#/github">GitHub 연결</a>에서 다시 불러올 수 있어요.'}</p>`;
+      if (!list.length) return `<p class="rf-none">${q ? '찾는 레포가 없어요' : '가져올 수 있는 레포가 없어요'}</p>`;
       const shown = st.all || q ? list : list.filter((r, i) => i < PAGE || keyOf(r) === st.picked);
       return shown.map(rowHTML).join('') + (list.length > shown.length ? `<button type="button" class="btn btn-ghost btn-sm rf-more" data-rf="all">${list.length - shown.length}개 더 보기</button>` : '');
     }
