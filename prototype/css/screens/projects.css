@@ -32,7 +32,7 @@ a.pj-repo-name:hover { text-decoration: underline; text-underline-offset: 3px; }
 /* GitHub로 카드 만들기: 분석 → 고르기 */
 .pg-run { display: flex; flex-direction: column; align-items: flex-start; gap: 20px; }
 .pg-run .steps { font-variant-numeric: tabular-nums; }
-.pg-banners { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
+.pg-error { margin-bottom: 20px; }
 .pg-made { margin-top: 28px; }
 .pg-made > summary { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; color: var(--text-2); cursor: pointer; list-style: none; border-radius: var(--radius-sm); }
 .pg-made > summary::-webkit-details-marker { display: none; }

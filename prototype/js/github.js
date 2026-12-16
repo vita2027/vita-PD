@@ -1,6 +1,6 @@
 /* GitHub: App.github. 담당: 레포 분석
    ① fetchAccount(주소) — 사용자 주소 하나로 조직·GitHub 프로젝트·레포를 모두 가져온다 (공개 REST API, 비인증)
-   ② analyzeRepo({ owner, name, url }, { login }) — 코드(고른 파일 ≤30개, 규칙 기반 = 목업 "AI")와 커밋·PR 을 읽어
+   ② analyzeRepo({ owner, name, url }) — 레포 전체의 코드(고른 파일 ≤30개, 규칙 기반 = 목업 "AI")와 커밋·PR 을 읽어
       STAR 초안 카드로 정리한다. 커밋·PR·코드에서 알 수 있는 사실만 쓰고, 수치·결과는 지어내지 않는다. */
 (function (App) {
   const API = 'https://api.github.com';
@@ -95,13 +95,12 @@
 
   /* ---------------- 계정: 조직 · 프로젝트 · 레포 ---------------- */
   const ACCOUNT_STEPS = ['계정 확인하는 중', '조직 찾는 중', '레포와 프로젝트 불러오는 중', '기여한 레포 찾는 중'];
-  const PUBLIC_ONLY = '공개 레포만 가져올 수 있어요. 비공개 레포와 비공개 조직은 보이지 않아요.';
   const byPushed = (a, b) => (a.fork - b.fork) || String(b.pushedAt).localeCompare(String(a.pushedAt));
   const toRepo = (r) => ({ owner: r.owner.login, name: r.name, url: r.html_url, description: r.description || '', language: r.language || '', pushedAt: day(r.pushed_at), fork: !!r.fork });
   const toBoards = (list, kind, login) => (Array.isArray(list) ? list : []).filter((p) => p && p.title && !p.is_template && !p.deleted_at)
     .map((p) => ({ number: p.number, title: p.title, url: `https://github.com/${kind}/${login}/projects/${p.number}` }));
 
-  function sampleAccount() { return Object.assign(clone(window.SEED.github), { fetchedAt: today(), note: PUBLIC_ONLY, warnings: [] }); }
+  function sampleAccount() { return Object.assign(clone(window.SEED.github), { fetchedAt: today(), warnings: [] }); }
   const isSampleLogin = (login) => !!window.SEED.github && login.toLowerCase() === window.SEED.github.login.toLowerCase();
 
   // 커밋·PR 검색으로 "내가 기여한 다른 owner 의 레포" 찾기. 실패하면 빈 배열
@@ -131,7 +130,7 @@
       .map((x) => ({ login: x.o, type: x.type === 'User' ? 'user' : 'org', name: x.o, source: 'contributed', projects: [], repos: x.repos.map(({ n, type, ...r }) => r).sort(byPushed) }));
   }
 
-  // → { login, type, name, url, source:'github'|'sample', fetchedAt, note, warnings:[문장], owners:[{ login, type:'user'|'org', name, source?, projects, repos }] }
+  // → { login, type, name, url, source:'github'|'sample', fetchedAt, warnings:[문장], owners:[{ login, type:'user'|'org', name, source?, projects, repos }] }
   async function fetchAccount(input, opts = {}) {
     const report = reporter(opts, ACCOUNT_STEPS);
     const login = parseAccount(input);
@@ -174,7 +173,7 @@
       owners.push(...extra);
     }
     if (limited) warnings.push(limited.message + ' 일부 조직의 레포는 빠져 있어요.');
-    return { login: u.login, type: isOrg ? 'org' : 'user', name: u.name || u.login, url: u.html_url || `https://github.com/${u.login}`, source: 'github', fetchedAt: today(), note: PUBLIC_ONLY, warnings, owners };
+    return { login: u.login, type: isOrg ? 'org' : 'user', name: u.name || u.login, url: u.html_url || `https://github.com/${u.login}`, source: 'github', fetchedAt: today(), warnings, owners };
   }
 
   /* ---------------- 파일 고르기 ---------------- */
@@ -529,21 +528,13 @@
   };
   const goodCommit = (c) => !isBot(c.author) && (c.parents || []).length < 2 && !/^merge\b/i.test((c.commit && c.commit.message) || '');
   const toPr = (p) => ({ number: p.number, title: p.title.trim(), body: p.body || '', date: day(p.merged_at || p.closed_at || p.created_at), from: day(p.created_at), url: p.html_url, merged: !!p.merged_at, open: p.state === 'open' });
-  const sameLogin = (u, login) => !!u && !!login && u.login.toLowerCase() === login.toLowerCase();
 
-  /* 커밋·PR 읽기. login 의 것이 있으면 그것만, 하나도 없으면 레포 전체 → { commits, prs, byAuthor } */
-  async function readHistory(owner, name, branch, login) {
-    const base = `/repos/${owner}/${name}`; const sha = `&sha=${encodeURIComponent(branch)}`;
+  /* 레포 전체의 커밋·PR 읽기. 누가 했는지는 가리지 않는다 → { commits, prs } */
+  async function readHistory(owner, name, branch) {
+    const base = `/repos/${owner}/${name}`;
     const soft = (path) => getJson(path).catch((e) => { if (e.code === 'rate_limit') throw e; return []; });
-    const [mine, pulls] = await Promise.all([
-      login ? soft(`${base}/commits?author=${encodeURIComponent(login)}&per_page=100${sha}`) : [],
-      soft(`${base}/pulls?state=all&per_page=100`),
-    ]);
-    const human = pulls.filter((p) => !isBot(p.user) && (p.merged_at || p.state === 'open')); // 병합되지 않고 닫힌 PR 은 뺀다
-    const myPrs = human.filter((p) => sameLogin(p.user, login));
-    if (mine.length || myPrs.length) return { commits: mine.filter(goodCommit).map(toCommit), prs: myPrs.map(toPr), byAuthor: true };
-    const all = await soft(`${base}/commits?per_page=100${sha}`);
-    return { commits: all.filter(goodCommit).map(toCommit), prs: human.map(toPr), byAuthor: false };
+    const [commits, pulls] = await Promise.all([soft(`${base}/commits?per_page=100&sha=${encodeURIComponent(branch)}`), soft(`${base}/pulls?state=all&per_page=100`)]);
+    return { commits: commits.filter(goodCommit).map(toCommit), prs: pulls.filter((p) => !isBot(p.user) && (p.merged_at || p.state === 'open')).map(toPr) }; // 병합되지 않고 닫힌 PR 은 뺀다
   }
 
   // 작업 종류. 문서·스타일·버전 올리기처럼 경험 카드가 되기 어려운 것은 ''
@@ -624,10 +615,9 @@
   const quoted = (list) => list.map((x) => `「${cut(cleanTitle(x), 70)}」`).join(', ');
   function makeDraft(meta, id, { title, act, files, commits, prs, keywords, lead }) {
     const key = `gh:${meta.key}:${id}`; const sec = lead ? sections(lead.body) : {};
-    const own = meta.byAuthor; // 내가 쓴 PR·커밋일 때만 "맡음"
     const fileNames = [...new Set(files.map((f) => f.path.split('/').pop()))].slice(0, 3);
     const situation = sec.situation || `${meta.full}${meta.description ? `(${cut(meta.description, 80)})` : ''} 개발 중의 작업.`;
-    const task = sec.task || (lead ? `「${cut(cleanTitle(lead.title), 80)}」(PR #${lead.number}) ${own ? '작업을 맡음' : '작업'}.` : '');
+    const task = sec.task || (lead ? `「${cut(cleanTitle(lead.title), 80)}」(PR #${lead.number}) 작업.` : '');
     const parts = [];
     if (sec.action) parts.push(sec.action);
     if (act) parts.push(act + (fileNames.length ? ` (${fileNames.join(', ')})` : ''));
@@ -648,13 +638,12 @@
     const has = (x) => x.m.prs.length || x.m.commits.length;
     found.forEach((x) => { x.m = matchHistory(x.rule, x, history); });
     // 커밋·PR 제목으로 못 찾은 것은 근거 파일을 고친 커밋으로 확인한다 (호출 수를 아끼려고 앞의 4개만)
-    const author = history.byAuthor ? `&author=${encodeURIComponent(meta.login)}` : '';
     await pool(found.filter((x) => !has(x) && (x.rule.pri || 2) > 1).slice(0, 4), 4, async (x) => {
-      const list = await optional(`/repos/${meta.full}/commits?path=${encodeURIComponent(x.files[0].path)}&per_page=5&sha=${encodeURIComponent(meta.branch)}${author}`, []);
+      const list = await optional(`/repos/${meta.full}/commits?path=${encodeURIComponent(x.files[0].path)}&per_page=5&sha=${encodeURIComponent(meta.branch)}`, []);
       x.m.commits = list.filter(goodCommit).map(toCommit);
     });
-    // 근거 커밋·PR 이 없으면: 내 레포의 뚜렷한 코드만 남긴다 (팀 레포에서 다른 사람이 쓴 코드가 내 경험이 되지 않게)
-    const rows = found.filter((x) => has(x) || (meta.personal && (x.rule.pri || 2) > 1));
+    // 근거 커밋·PR 이 없으면 뚜렷한 코드만 남긴다
+    const rows = found.filter((x) => has(x) || (x.rule.pri || 2) > 1);
     const w = (x) => (x.m.prs.length ? 4 : 0) + Math.min(3, x.m.commits.length) + (x.conf === 'high' ? 2 : 0) + (x.rule.pri || 2);
     rows.sort((a, b) => w(b) - w(a));
     const perCat = {}; const used = new Set(); const ruleDrafts = [];
@@ -681,13 +670,13 @@
 
   /* ---------------- 레포 분석 ---------------- */
   const STEPS = ['레포 정보 불러오는 중', '커밋·PR 읽는 중', '파일 구조 살펴보는 중', '코드 읽는 중', '경험 카드로 정리하는 중'];
-  async function analyzeLive(parsed, login, report) {
+  async function analyzeLive(parsed, report) {
     report(0);
     const info = await getJson(`/repos/${parsed.owner}/${parsed.name}`);
     const owner = info.owner.login; const name = info.name; const branch = parsed.branch || info.default_branch || 'main';
 
     report(1);
-    const history = await readHistory(owner, name, branch, login);
+    const history = await readHistory(owner, name, branch);
     report(2);
     const treeRes = await getJson(`/repos/${owner}/${name}/git/trees/${encodeURIComponent(branch)}?recursive=1`);
     const tree = treeRes.tree || [];
@@ -705,20 +694,18 @@
 
     report(4);
     const ctx = makeCtx(files, deriveStack(files, info.language, tree), tree);
-    const meta = { owner, name, branch, full: `${owner}/${name}`, key: keyOf(owner, name), description: info.description || '', login, byAuthor: history.byAuthor, personal: !info.fork && (!login || sameLogin(info.owner, login)) };
+    const meta = { owner, name, branch, full: `${owner}/${name}`, key: keyOf(owner, name), description: info.description || '' };
     const drafts = await buildDrafts(runRules(files, meta, ctx), history, meta);
     return {
       repo: { owner, name, url: info.html_url, branch, analyzedAt: today(), commits: history.commits.length, prs: history.prs.length },
       drafts, source: 'github',
-      // login 의 커밋·PR 이 없어 레포 전체 기록으로 정리했으면 알려 준다
-      note: login && !history.byAuthor ? `${login} 계정의 커밋·PR을 찾지 못해 레포 전체 기록으로 정리했어요.` : '',
     };
   }
 
   // 예시 계정의 레포 (실제로 없는 레포): 네트워크 없이 준비된 초안을 돌려준다
   function sampleOf(owner, name) {
     const s = (window.SEED.repoSamples || {})[keyOf(owner, name)]; if (!s) return null;
-    return { repo: Object.assign(clone(s.repo), { analyzedAt: today() }), drafts: clone(s.drafts), source: 'sample', note: '' };
+    return { repo: Object.assign(clone(s.repo), { analyzedAt: today() }), drafts: clone(s.drafts), source: 'sample' };
   }
   async function playSample(res, report) {
     const n = 24;
@@ -728,7 +715,7 @@
     return res;
   }
 
-  // → { repo:{ owner, name, url, branch, analyzedAt, commits, prs }, drafts:[{ key, title, summary, star, keywords, period?, evidence }], source:'github'|'sample', note }
+  // → { repo:{ owner, name, url, branch, analyzedAt, commits, prs }, drafts:[{ key, title, summary, star, keywords, period?, evidence }], source:'github'|'sample' }
   async function analyzeRepo(repo, opts = {}) {
     const report = reporter(opts, STEPS);
     const parsed = repo && repo.owner && repo.name ? { owner: repo.owner, name: repo.name, branch: repo.branch } : parseUrl(repo && repo.url);
@@ -736,7 +723,7 @@
     const sample = sampleOf(parsed.owner, parsed.name);
     if (sample) return playSample(sample, report);
     try {
-      return await analyzeLive(parsed, opts.login || '', report);
+      return await analyzeLive(parsed, report);
     } catch (e) {
       if (!e.code) { console.warn('[github] analyze failed', e); throw ghError('http'); }
       throw e;

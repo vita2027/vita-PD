@@ -17,7 +17,7 @@
     runs.set(key, run);
     const alive = () => runs.get(key) === run && me() === run.who;
     let res = null;
-    try { res = await App.repoFlow.analyze(p.id, { isAlive: alive, onProgress: (x) => { run.prog = x; if (shown(key)) paintSteps(run); } }); } catch (e) { console.warn('[github] analyze', e); if (alive()) res = { drafts: [], made: [], errors: ['분석을 마치지 못했어요. 다시 시도해 주세요.'], notes: [], commits: 0, prs: 0, sample: false }; }
+    try { res = await App.repoFlow.analyze(p.id, { isAlive: alive, onProgress: (x) => { run.prog = x; if (shown(key)) paintSteps(run); } }); } catch (e) { console.warn('[github] analyze', e); if (alive()) res = { drafts: [], made: [], errors: ['분석을 마치지 못했어요. 다시 시도해 주세요.'], commits: 0, prs: 0, sample: false }; }
     if (!alive() || !res) { if (runs.get(key) === run) runs.delete(key); return; } // 그만두었거나 그사이 로그아웃했으면 버린다
     run.res = res; res.drafts.forEach((d) => { run.picked.add(d.key); });
     if (shown(key)) paint();
@@ -61,11 +61,10 @@
   }
   function reviewHTML(p, run) {
     const { drafts, made } = split(run); const r = run.res;
-    const banners = (r.errors.length ? `<div class="banner banner-danger" role="alert">${App.icon('warning')}<span>${r.errors.map(esc).join('<br>')}</span>${again}</div>` : '')
-      + [...new Set(r.notes)].map((t) => `<div class="banner">${App.icon('github')}<span>${esc(t)}</span></div>`).join('');
+    const banner = r.errors.length ? `<div class="banner banner-danger pg-error" role="alert">${App.icon('warning')}<span>${r.errors.map(esc).join('<br>')}</span>${again}</div>` : '';
     const empty = r.errors.length ? (made.length ? '' : `<div class="empty">${chatBtn(p.id, false)}</div>`)
       : `<div class="empty"><div class="empty-title">새로 만들 경험이 없어요</div>${chatBtn(p.id, true)}</div>`;
-    return `${banners ? `<div class="pg-banners">${banners}</div>` : ''}
+    return `${banner}
       ${drafts.length ? `<div data-pg-drafts>${App.repoFlow.draftsHTML(drafts, run.picked)}</div>` : empty}
       ${madeHTML(made, p.id)}
       ${drafts.length ? `<div class="pg-bar" data-pg-bar>${barHTML(drafts, run)}</div>` : ''}`;
