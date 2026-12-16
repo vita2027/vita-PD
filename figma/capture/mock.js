@@ -31,7 +31,7 @@
   const corner = (i) => ({ get() { return this._rad ? this._rad[i] : this.cornerRadius; }, set(v) { this._rad = (this._rad || [0, 0, 0, 0]).slice(); this._rad[i] = v; } });
   ['strokeTopWeight', 'strokeRightWeight', 'strokeBottomWeight', 'strokeLeftWeight'].forEach((k, i) => Object.defineProperty(Node.prototype, k, side(i)));
   ['topLeftRadius', 'topRightRadius', 'bottomRightRadius', 'bottomLeftRadius'].forEach((k, i) => Object.defineProperty(Node.prototype, k, corner(i)));
-  const root = new Node('DOCUMENT'); const old = new Node('PAGE'); old.name = 'Rewrite v1'; old.appendChild(new Node('FRAME')); const hand = new Node('PAGE'); hand.name = '손으로 그린 페이지'; hand.appendChild(new Node('FRAME')); root.appendChild(hand); root.appendChild(old); log.root = root;
+  const root = new Node('DOCUMENT'); const old = new Node('PAGE'); old.name = 'vita 화면'; old.appendChild(new Node('FRAME')); const hand = new Node('PAGE'); hand.name = '손으로 그린 페이지'; hand.appendChild(new Node('FRAME')); root.appendChild(hand); root.appendChild(old); log.root = root;
   const cols = []; const bytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
   window.figma = Object.freeze({
     root, createPage: () => bad('Starter 플랜은 페이지 3개까지'), createFrame: () => new Node('FRAME'), createRectangle: () => new Node('RECTANGLE'), createText: () => new Node('TEXT'), createSection: () => new Node('SECTION'),

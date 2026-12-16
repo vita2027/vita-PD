@@ -16,7 +16,7 @@ python3 figma/capture/capture.py --only 'D*,S05'     # 몇 개만. 사진은 fig
 
 **실행**: Figma 디자인 파일에서 Plugins → Scripter 를 열고 `figma/dist/vita-screens.js` 를 통째로 붙여 넣은 뒤 ▶.
 
-- **「vita 화면」 페이지**에 그려요. 실행할 때마다 그 페이지 안을 모두 지우고 새로 그려요. 예전 「Rewrite v1」 페이지가 있으면 비우고 이 페이지로 바꿔요.
+- **「vita 화면」 페이지**에 그려요. 실행할 때마다 그 페이지 안을 모두 지우고 새로 그려요.
 - 구역은 세로로 놓고, 「경험 타임라인」부터는 오른쪽 새 세로줄에 놓아요. 나누는 곳은 `capture/render.js` 의 `NEW_COLUMN` 에서 바꿔요.
 - 다른 페이지는 건드리지 않아요. 파일 전체를 비우려면 맨 위 `CLEAR_EVERY_PAGE` 를 `true` 로 바꿔요.
 - 페이지를 더 만들 수 없으면(Starter 플랜은 3개까지) 빈 페이지를 쓰고, 빈 페이지도 없으면 아무것도 지우지 않고 알려 줘요.

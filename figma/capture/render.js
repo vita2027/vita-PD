@@ -2,9 +2,8 @@
    Figma 디자인 파일에서 Plugins → Scripter 를 열고, 이 파일을 통째로 붙여 넣은 뒤 ▶ 를 누르세요.
    이 파일은 figma/capture/capture.py 가 만듭니다. 손으로 고치지 마세요. */
 
-// 전에 그린 것을 지우고 이 이름의 페이지에 새로 그린다. 예전 「Rewrite v1」 페이지도 이 페이지로 바뀐다.
+// 전에 그린 것을 지우고 이 이름의 페이지에 새로 그린다.
 const PAGE_NAME = 'vita 화면';
-const OLD_PAGES = ['Rewrite v1'];
 // true 로 바꾸면 파일의 다른 페이지까지 모두 비운다 (손으로 그린 것도 지워진다).
 const CLEAR_EVERY_PAGE = false;
 const NEW_COLUMN = ['경험 타임라인']; // 이 구역부터 오른쪽에 새 세로줄로 놓는다
@@ -61,7 +60,7 @@ async function main() {
 
   /* ---------- 2. 그릴 페이지를 정하고 비운다 ---------- */
   const findPage = (name) => figma.root.children.find((p) => p.name === name);
-  let page = findPage(PAGE_NAME) || OLD_PAGES.map(findPage).find(Boolean);
+  let page = findPage(PAGE_NAME);
   if (!page) {
     try { page = figma.createPage(); } catch (e) { // Starter 플랜은 페이지가 3개까지
       for (const p of figma.root.children) { if (p.loadAsync) await p.loadAsync(); if (!page && (CLEAR_EVERY_PAGE || !p.children.length)) page = p; }
@@ -72,7 +71,7 @@ async function main() {
   if (page.loadAsync) await page.loadAsync();
   if (figma.setCurrentPageAsync) await figma.setCurrentPageAsync(page); else figma.currentPage = page;
   page.name = PAGE_NAME;
-  const wipe = figma.root.children.filter((p) => p === page || CLEAR_EVERY_PAGE || OLD_PAGES.includes(p.name));
+  const wipe = figma.root.children.filter((p) => p === page || CLEAR_EVERY_PAGE);
   let gone = 0; for (const p of wipe) { if (p.loadAsync) await p.loadAsync(); for (const n of p.children.slice()) { n.remove(); gone++; } }
   say(`「${wipe.map((p) => p.name).join('」, 「')}」 페이지에서 ${gone}개를 지웠어요`);
   page.backgrounds = [{ type: 'SOLID', color: { r: .91, g: .91, b: .92 } }];
