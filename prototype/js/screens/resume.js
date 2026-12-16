@@ -197,7 +197,7 @@
       S.touch();
     });
   }
-  function undoToast(msg, fn) { const me = meId(); App.ui.toast(msg, { action: '되돌리기', onAction() { if (meId() !== me) return; fn(); if (redraw) redraw(); App.ui.toast('되돌렸어요'); } }); }
+  function undoToast(msg, fn) { const me = meId(); App.ui.toast(msg, { action: '되돌리기', onAction() { if (meId() !== me) return; fn(); if (redraw) redraw(); } }); }
 
   /* ---------------- 경험 위키에서 가져오기 ---------------- */
   function importModal(sec) {

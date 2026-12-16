@@ -24,7 +24,7 @@
     const p = S.getProject(id); if (!p) return; const who = me(); const before = { status: p.status, period: Object.assign({}, p.period) };
     S.setProjectDone(id, done); App.rerender();
     const late = done && (p.period || {}).start > S.localDay() ? '. 종료일은 시작일로 적었어요' : '';
-    App.ui.toast(done ? `「${p.title}」 프로젝트를 완료했어요${late}` : `「${p.title}」 프로젝트를 다시 진행해요${before.period.end ? '. 종료일은 지웠어요' : ''}`, { action: '되돌리기', onAction: () => { if (me() !== who || !S.getProject(id)) return; S.updateProject(id, before); App.rerender(); App.ui.toast('되돌렸어요'); } });
+    App.ui.toast(done ? `「${p.title}」 프로젝트를 완료했어요${late}` : `「${p.title}」 프로젝트를 다시 진행해요${before.period.end ? '. 종료일은 지웠어요' : ''}`, { action: '되돌리기', onAction: () => { if (me() !== who || !S.getProject(id)) return; S.updateProject(id, before); App.rerender(); } });
   };
 
   // 지우기·보관하기. 프로젝트 화면, 경험 위키의 폴더 메뉴, AI 채팅의 프로젝트 메뉴에서 쓴다. after: 끝난 뒤 (기본은 경험 위키로)
@@ -119,7 +119,7 @@
         unlink: (b) => {
           const r = Object.assign({}, S.getProject(id).repos[Number(b.dataset.i)]); const who = me();
           S.unlinkRepo(id, r.owner, r.name); App.rerender();
-          App.ui.toast(`「${r.name}」 레포 연결을 해제했어요`, { action: '되돌리기', onAction: () => { if (me() !== who || !S.getProject(id) || S.projectOfRepo(r.owner, r.name)) return; S.linkRepo(id, r); App.rerender(); App.ui.toast('되돌렸어요'); } });
+          App.ui.toast(`「${r.name}」 레포 연결을 해제했어요`, { action: '되돌리기', onAction: () => { if (me() !== who || !S.getProject(id) || S.projectOfRepo(r.owner, r.name)) return; S.linkRepo(id, r); App.rerender(); } });
         },
       };
       root.onclick = (ev) => {

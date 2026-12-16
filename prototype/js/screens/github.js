@@ -85,7 +85,7 @@
         },
         off() {
           const old = S.github(); S.setGithub(null); draw();
-          App.ui.toast('GitHub 연결을 해제했어요. 프로젝트와 경험 카드는 그대로 있어요', { action: '되돌리기', onAction: () => { if (meId() !== me || S.github()) return; S.setGithub(old); draw(); App.ui.toast('되돌렸어요'); } });
+          App.ui.toast('GitHub 연결을 해제했어요. 프로젝트와 경험 카드는 그대로 있어요', { action: '되돌리기', onAction: () => { if (meId() !== me || S.github()) return; S.setGithub(old); draw(); } });
         },
         new: () => App.repoFlow.openNewProject((p) => App.navigate('#/vault/p/' + encodeURIComponent(p.id))),
       };

@@ -202,7 +202,7 @@
       function undo() {
         flush(); const q = now(); if (!q || !q.prevAnswer) return;
         put(q.id, { answer: q.prevAnswer, gen: q.prevGen || null, prevAnswer: q.answer, prevGen: q.gen || null });
-        App.ui.toast('이전 글로 되돌렸어요'); drawDraft(); drawPicked(); drawNav(); ctx.refreshHead();
+        drawDraft(); drawPicked(); drawNav(); ctx.refreshHead();
       }
       async function copy() {
         flush(); const q = now(); const ta = $('#ae-text'); if (!q || !ta) return; let ok = true;
