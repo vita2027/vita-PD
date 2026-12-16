@@ -161,7 +161,7 @@
   s('F07', '레포로 만들기: AI가 읽는 중', '#/vault', '읽는 동안에도 적을 수 있다. 다 읽기 전에 만들면 만든 뒤에 이어서 채운다.', { prep: (S, App) => { App.github.describeRepo = hang; }, run: (T) => steps(T, open, () => T.click('.rf-repo input[value*="budget-bot"]'), () => T.ok()) });
   s('F08', '레포로 만들기: AI가 채움', '#/vault', '프로젝트 이름은 레포의 소유자/이름으로, 개요와 기술 스택은 레포를 읽은 결과로 채운다.', { run: (T) => steps(T, open, () => T.click('.rf-repo input[value*="lost-found"]'), () => T.ok(), () => T.until('[data-pf-ai]', '채웠어요')) });
   s('F09', '레포로 만들기: 개요를 찾지 못함', '#/vault', '', { prep: (S, App) => { App.github.describeRepo = async () => ({ summary: '', stack: [] }); }, run: (T) => steps(T, open, () => T.click('.rf-repo input[value*="dotfiles"]'), () => T.ok(), () => T.wait(100)) });
-  s('F10', '레포로 만들기: 읽지 못함', '#/vault', '오류가 나도 직접 적어서 만들 수 있다.', { prep: (S) => { const o = S.github().owners[0]; o.repos[0] = Object.assign({}, o.repos[0], { name: 'old-project', description: '예전 프로젝트' }); CAP.net = () => CAP.res(404); }, run: (T) => steps(T, open, () => T.click('.rf-repo input[value*="old-project"]'), () => T.ok(), () => T.until('[data-pf-retry]')) });
+  s('F10', '레포로 만들기: 읽지 못함', '#/vault', '목록을 불러온 뒤에 지워졌거나 비공개로 바뀐 레포. 오류가 나도 직접 적어서 만들 수 있다.', { prep: (S) => { const o = S.github().owners[0]; o.repos[0] = Object.assign({}, o.repos[0], { name: 'old-project', description: '예전 프로젝트' }); CAP.net = () => CAP.res(404); }, run: (T) => steps(T, open, () => T.click('.rf-repo input[value*="old-project"]'), () => T.ok(), () => T.until('[data-pf-retry]')) });
   s('F11', '직접 만들기', '#/vault', '필수: 카테고리, 프로젝트명, 활동 기간. 카테고리를 고르면 그에 맞는 칸이 아래에 생긴다.', { run: manual });
   [['직장', '회사명, 직무명'], ['인턴', '회사명, 직무명'], ['아르바이트', '근무처, 담당업무'], ['공모전 및 대회', '주최 기관, 개인/팀, 팀 인원, 수상명'], ['대외활동', '주최 기관, 개인/팀, 팀 인원'], ['동아리', '동아리명'], ['학업', '학교명, 전공'], ['스터디 및 교육', '교육 기관, 개인/팀, 팀 인원'], ['사이드 프로젝트', '개인/팀, 팀 인원, 결과물 링크'], ['봉사 활동', '봉사 기관, 봉사 시간'], ['해외 경험', '국가'], ['창업 및 프리랜서', '개인/팀, 팀 인원'], ['기타', '추가 항목 없음']]
     .forEach(([c, f], i) => s(`F${12 + i}`, `직접 만들기: ${c}`, '#/vault', `추가 항목: ${f}. 모두 선택.${/팀/.test(f) ? '\n팀을 고르면 팀 인원 칸이 나타난다.' : ''}`, { run: (T) => steps(T, pickCat(c), async () => { if (/팀 인원/.test(f)) await T.click('[data-team=team]'); }) }));
@@ -223,7 +223,7 @@
   s('H09', '알려 줄 것이 있음', '#/vault/p/p1/github', '내 계정의 커밋이 없어 레포 전체로 정리했거나, 보관함에 있는 카드로 만든 작업을 뺀 경우.', { prep: (S, App) => { const p = S.getProject('p1'); const made = S.list().find((e) => e.projectId === 'p1' && e.source === 'github'); S.archiveCard(made.id); App.github.analyzeRepo = async () => ({ repo: Object.assign({}, p.repos[0]), drafts: JSON.parse(JSON.stringify(window.SEED.repoDrafts.p1)), source: 'github', note: 'example 계정의 커밋·PR을 찾지 못해 레포 전체 기록으로 정리했어요.' }); }, run: (T) => T.until('.pg-banners') });
   const bad = (net) => ({ as: 'new', prep: (S, App) => { gh(S, App); real(mine(S, { title: '할 일 앱', category: '사이드 프로젝트' }), S); CAP.net = net; }, run: (T, S) => steps(T, () => toP('/github')(T, S), () => T.until('.banner-danger')) });
   s('H10', '오류: 호출 한도', '#/home', '다시 할 수 있는 시각을 알려 준다.', bad(LIMIT));
-  s('H11', '오류: 레포를 찾을 수 없음', '#/home', '지워졌거나 비공개인 레포.', bad(() => CAP.res(404)));
+  s('H11', '오류: 레포를 읽지 못함', '#/home', '목록을 불러온 뒤에 지워졌거나 비공개로 바뀐 레포.', bad(() => CAP.res(404)));
   s('H12', '오류: 네트워크', '#/home', '', bad(null));
   s('H13', '오류: 빈 레포', '#/home', '', bad(() => CAP.res(409)));
   s('H14', '오류: GitHub가 답하지 않음', '#/home', '', bad(() => CAP.res(500)));
