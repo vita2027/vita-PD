@@ -1,4 +1,4 @@
-/* 홈: 최근 경험 카드 · 꾸준히 기록하기(잔디와 오늘의 질문) · 내 역량(레이더) · 마감이 가까운 지원 기업 */
+/* 홈: 최근 경험 카드 · 꾸준히 기록하기(잔디와 오늘의 질문) · 내 역량(꽃) · 마감이 가까운 지원 기업 */
 (function (App) {
   const esc = (s) => App.ui.esc(s); const S = App.store; const I = App.icon;
 
@@ -65,27 +65,30 @@
   }
 
   /* ---------- 내 역량: 정해 둔 12개 역량마다 그 역량이 담긴 경험 카드 수 ----------
-     점수를 지어내지 않고 카드 수를 그대로 보여 준다. 축 이름을 누르면 그 역량의 카드 목록으로 */
-  const SK = { w: 600, h: 452, cx: 300, cy: 226, r: 150 };
+     점수를 지어내지 않고 카드 수를 그대로 보여 준다. 이름을 누르면 그 역량의 카드 목록으로 */
+  const SK = { w: 600, h: 452, cx: 300, cy: 226, r: 156, hub: 56 };
+  // 꽃잎: 가운데에서 시작해 끝이 둥글다. 카드 수는 가운데 원(hub) 바깥으로 나온 길이로 읽는다
+  function petal(angle, v) {
+    const k = .215; const tip = SK.hub + (SK.r - SK.hub) * v; const c = tip / (1 + k); const t = c * Math.sqrt(1 - k * k); const half = Math.asin(k);
+    const p = (a) => `${(SK.cx + Math.cos(a) * t).toFixed(1)} ${(SK.cy + Math.sin(a) * t).toFixed(1)}`; const r = (c * k).toFixed(1);
+    return `M${SK.cx} ${SK.cy}L${p(angle - half)}A${r} ${r} 0 1 1 ${p(angle + half)}Z`;
+  }
   function skillsBlock() {
     const cards = S.list(); if (!cards.length) return '';
     const ks = App.keywords.all(); const n = ks.length;
     const data = ks.map((k) => ({ k, count: cards.filter((e) => e.keywords.includes(k.name)).length }));
-    const top = Math.max(4, ...data.map((d) => d.count)); const rings = top <= 6 ? top : 4; // 눈금: 카드 수가 적으면 한 장마다, 많으면 4칸
-    const at = (i, v) => { const a = -Math.PI / 2 + (i * 2 * Math.PI) / n; return [SK.cx + Math.cos(a) * SK.r * v, SK.cy + Math.sin(a) * SK.r * v]; };
-    const poly = (v) => data.map((d, i) => at(i, typeof v === 'function' ? v(d) : v).map((x) => x.toFixed(1)).join(',')).join(' ');
-    const grid = Array.from({ length: rings }, (_, j) => `<polygon class="sk-ring ${j === rings - 1 ? 'is-out' : ''}" points="${poly((j + 1) / rings)}"/>`).join('')
-      + data.map((d, i) => { const [x, y] = at(i, 1); return `<line class="sk-spoke" x1="${SK.cx}" y1="${SK.cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"/>`; }).join('');
-    const shape = `<polygon class="sk-area" points="${poly((d) => d.count / top)}"/>`;
-    const dots = data.map((d, i) => { const [x, y] = at(i, d.count / top); return `<circle class="sk-dot" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5"/>`; }).join('');
-    // 축 이름과 카드 수: 그림 밖에, 축 방향에 맞춰 붙인다
+    const top = Math.max(4, ...data.map((d) => d.count)); const best = data.reduce((a, b) => (b.count > a.count ? b : a));
+    const angle = (i) => -Math.PI / 2 + (i * 2 * Math.PI) / n;
+    const at = (i, v) => [SK.cx + Math.cos(angle(i)) * SK.r * v, SK.cy + Math.sin(angle(i)) * SK.r * v];
+    const petals = data.map((d, i) => `<g class="sk-petal" data-sk="${i}"><path class="sk-bed" d="${petal(angle(i), 1)}"/>${d.count ? `<path class="sk-fill" d="${petal(angle(i), d.count / top)}"/>` : ''}</g>`).join('');
+    // 이름과 카드 수: 그림 밖에, 꽃잎 방향에 맞춰 붙인다
     const labels = data.map((d, i) => {
       const [x, y] = at(i, 1.1); const dx = x - SK.cx; const al = Math.abs(dx) < 8 ? (y < SK.cy ? 'top' : 'bottom') : dx > 0 ? 'start' : 'end'; // 라벨이 축 끝에 붙는 쪽
       return `<a class="sk-label is-${al}" href="#/vault?view=cards&kw=${encodeURIComponent(d.k.name)}" style="left:${(x / SK.w * 100).toFixed(2)}%;top:${(y / SK.h * 100).toFixed(2)}%" data-sk="${i}" aria-label="${esc(d.k.name)}: 경험 카드 ${d.count}장"><span class="sk-name">${esc(d.k.name)}</span><span class="sk-n ${d.count ? '' : 'is-zero'}">${d.count}장</span></a>`;
     }).join('');
     return `<section class="section"><h2 class="section-title">내 역량<a class="more" href="#/timeline">경험 타임라인</a></h2>
       <div class="card sk"><div class="sk-fig">
-        <svg viewBox="0 0 ${SK.w} ${SK.h}" role="img" aria-label="역량별 경험 카드 수">${grid}${shape}${dots}</svg>${labels}
+        <svg viewBox="0 0 ${SK.w} ${SK.h}" role="img" aria-label="역량별 경험 카드 수">${petals}<circle class="sk-hub" cx="${SK.cx}" cy="${SK.cy}" r="${SK.hub}"/></svg>${App.ui.character([best.k.name], 'sk-char')}${labels}
         <div class="sk-tip" role="tooltip" hidden></div></div>
         <table class="sr-only"><caption>역량별 경험 카드 수</caption><thead><tr><th scope="col">역량</th><th scope="col">카드 수</th></tr></thead><tbody>${data.map((d) => `<tr><th scope="row">${esc(d.k.name)}</th><td>${d.count}장</td></tr>`).join('')}</tbody></table></div></section>`;
   }
@@ -122,13 +125,13 @@
         rc.addEventListener('pointerover', (e) => show(e.target.closest('.rc-cell')));
         rc.addEventListener('pointerleave', () => show(null));
       }
-      // 역량 축에 올리면 그 역량의 설명과 카드 수, 그림의 점도 함께 짙어진다
+      // 이름이나 꽃잎에 올리면 그 역량의 설명이 뜨고 꽃잎이 짙어진다
       const fig = root.querySelector('.sk-fig');
       if (fig) {
         const tip = fig.querySelector('.sk-tip'); const ks = App.keywords.all();
         const on = (el) => {
-          fig.querySelectorAll('.sk-dot.is-on').forEach((d) => d.classList.remove('is-on')); if (!el) { tip.hidden = true; return; }
-          const i = Number(el.dataset.sk); fig.querySelectorAll('.sk-dot')[i].classList.add('is-on');
+          fig.querySelectorAll('.sk-petal.is-on').forEach((d) => d.classList.remove('is-on')); if (!el) { tip.hidden = true; return; }
+          const i = Number(el.dataset.sk); fig.querySelectorAll('.sk-petal')[i].classList.add('is-on');
           tip.innerHTML = `<b>${esc(ks[i].name)}</b><span>${esc(ks[i].desc)}</span>`; tip.hidden = false;
           const f = fig.getBoundingClientRect(); const r = el.getBoundingClientRect();
           tip.style.left = Math.max(0, Math.min(f.width - tip.offsetWidth, r.left - f.left + r.width / 2 - tip.offsetWidth / 2)) + 'px';

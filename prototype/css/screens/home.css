@@ -32,16 +32,16 @@
   .home-cards { gap: 16px; padding-left: var(--gutter); padding-right: var(--gutter); margin-left: calc(var(--gutter) * -1); margin-right: calc(var(--gutter) * -1); scroll-padding: var(--gutter); }
 }
 
-/* ---------- 내 역량: 레이더 (한 계열이라 주황 하나) ---------- */
+/* ---------- 내 역량: 꽃 (역량마다 꽃잎 하나. 한 계열이라 주황 하나) ---------- */
 .sk { display: flex; flex-direction: column; gap: 16px; padding: 24px; }
 .sk-fig { position: relative; width: 100%; max-width: 600px; margin: 0 auto; }
 .sk-fig svg { display: block; width: 100%; height: auto; overflow: visible; }
-.sk-ring { fill: none; stroke: var(--border-strong); stroke-width: 1; stroke-dasharray: 3 4; }
-.sk-ring.is-out { fill: var(--surface-2); stroke-dasharray: none; }
-.sk-spoke { stroke: var(--border); stroke-width: 1; }
-.sk-area { fill: var(--primary); fill-opacity: .2; stroke: var(--primary-strong); stroke-width: 2.5; stroke-linejoin: round; }
-.sk-dot { fill: var(--primary-strong); stroke: var(--surface); stroke-width: 2; transition: r .12s; }
-.sk-dot.is-on { r: 7; fill: var(--primary-ink); }
+.sk-bed { fill: var(--primary-soft); }
+.sk-fill { fill: var(--primary-light); transition: fill .12s; }
+.sk-petal.is-on > .sk-bed { fill: var(--primary-tint); }
+.sk-petal.is-on > .sk-fill { fill: var(--primary); }
+.sk-hub { fill: var(--card-sky); stroke: var(--surface); stroke-width: 6; }
+.sk-char { position: absolute; left: 50%; top: 50%; width: 15%; transform: translate(-50%, -50%); pointer-events: none; }
 .sk-label { position: absolute; display: flex; flex-direction: column; line-height: 1.35; padding: 2px 4px; border-radius: var(--radius-sm); color: var(--text); }
 .sk-label:is(.is-top, .is-bottom) { align-items: center; text-align: center; }
 .sk-label.is-top { transform: translate(-50%, -100%); }
