@@ -87,7 +87,7 @@
   s('D25', '알림: 만들 카드가 없어요', '#/chat/c_e1', '고른 작업이 그사이 다른 화면에서 카드로 만들어진 경우.', { run: (T, S) => steps(T, () => T.click('[data-do=find-here]'), () => T.until('[data-do=gh-make]'), () => { S.addGithubCards('p1', window.SEED.repoDrafts.p1); }, () => T.click('[data-do=gh-make]')) });
   s('D26', '새 채팅: 프로젝트 고르기', '#/chat/new', '홈의 「AI 채팅 시작」이나 왼쪽 위 「새 채팅」에서 온다. 카드는 늘 프로젝트 안에 있어서 프로젝트부터 고른다.');
   s('D27', '새 채팅: 안내', '#/chat/new?project=p1', '첫 말을 보내면 대화방이 만들어지고, 이름은 첫 말에서 따온다.');
-  s('D28', '새 채팅: 역량을 정하고 시작', `#/chat/new?project=p1&kw=${encodeURIComponent('리더십')}`, '경험 위키나 자소서에서 그 역량의 카드가 없을 때 「AI 채팅으로 만들기」로 온다.');
+  s('D28', '새 채팅: 역량을 정하고 시작', `#/chat/new?project=p1&kw=${encodeURIComponent('리더십')}`, '자소서나 면접 준비에서 그 역량의 카드가 없을 때 「AI 채팅으로 만들기」로 온다.');
   s('D29', '새 채팅: 카드를 펼쳐 두고 시작', '#/chat/new?card=e12', '경험 카드의 「AI 채팅으로 채우기」에서 온다. 비어 있는 칸을 먼저 묻는다.');
   s('D30', '새 채팅: 빈칸이 없는 카드', '#/chat/new?card=e1', '네 칸이 모두 찬 카드면 묻는 말 없이 제목만 보인다.');
   s('D31', '새 채팅: GitHub 레포가 없음', '#/chat/new?project=p2&github=1', '');
@@ -144,7 +144,7 @@
   s('E10', '경험 카드: 역량으로 거르기', `#/vault?view=cards&kw=${encodeURIComponent('협업능력')}`, '고른 역량이 카드에서 주황으로 보인다. 홈의 「내 역량」에서도 온다.');
   s('E11', '경험 카드: 제목으로 찾기', '#/vault?view=cards&q=API', '적는 대로 바로 걸러진다. 조건은 주소에 남아서 카드를 보고 돌아와도 그대로다.');
   s('E13', '경험 카드: 찾은 것이 없음', '#/vault?view=cards&q=%EB%A7%88%EC%BC%80%ED%8C%85', '');
-  s('E14', '경험 카드: 그 역량의 카드가 없음', `#/vault?view=cards&kw=${encodeURIComponent('창의력')}`, '「AI 채팅으로 만들기」는 그 역량을 정한 새 채팅을 연다.', { prep: (S) => S.state.experiences.forEach((e) => { e.keywords = e.keywords.filter((k) => k !== '창의력'); }) });
+  s('E14', '경험 카드: 그 역량의 카드가 없음', `#/vault?view=cards&kw=${encodeURIComponent('창의력')}`, '', { prep: (S) => S.state.experiences.forEach((e) => { e.keywords = e.keywords.filter((k) => k !== '창의력'); }) });
   s('E15', '경험 카드가 없음', '#/vault?view=cards', '', { as: 'new', prep: (S) => mine(S) });
   s('E16', '새 경험 카드', '#/vault?view=cards', '프로젝트와 만드는 방법을 고른다. 「AI 채팅으로」는 새 채팅, 「직접」은 제목을 적는 창으로 이어진다.', { run: (T) => T.click('[data-act=new-card]') });
 
