@@ -30,19 +30,14 @@
   function askToday(chat) {
     const day = S.localDay(); if (!chat || !chat.daily) return; const text = questionOf(chat.projectId, day);
     const q = chat.msgs.find((m) => m.daily === day); if (!q) { S.addMsg(chat.id, { who: 'ai', daily: day, text }); return; }
-    if ((q.card || q.text !== text) && !answeredToday(chat)) S.updateMsg(chat.id, q.id, { text, card: null, stage: null }); // 프로젝트를 완료하거나 다시 진행하면 질문도 바뀐다
+    if (q.text !== text && !answeredToday(chat)) S.updateMsg(chat.id, q.id, { text }); // 프로젝트를 완료하거나 다시 진행하면 질문도 바뀐다
   }
   // 오늘의 질문에 답했는가 (오늘 그 방에 말을 남겼는가)
   const answeredToday = (chat) => !!chat && chat.msgs.some((m) => m.who === 'me' && String(m.at || '').startsWith(S.localDay()));
 
   /* ---------- 그리기 ---------- */
-  const room = (pid) => { S.ensureDaily(); const c = S.dailyOf(pid); askToday(c); oneADay(c); return c; };
-  // 예전에는 하루에 여러 번 적을 수 있었다. 같은 날의 답은 하나로 합친다
-  function oneADay(c) {
-    let first = null; const extra = c.msgs.filter((m) => { if (m.daily) first = null; else if (m.who === 'me') { if (first) { first.text += '\n' + m.text; return true; } first = m; } return false; });
-    if (extra.length) { c.msgs = c.msgs.filter((m) => !extra.includes(m)); S.touch(); }
-  }
-  // 날마다 나눈 묶음 [{ day, q, answer }] (오래된 날부터). 예전에 저장된 AI 답은 보이지 않는다
+  const room = (pid) => { S.ensureDaily(); const c = S.dailyOf(pid); askToday(c); return c; };
+  // 날마다 나눈 묶음 [{ day, q, answer }] (오래된 날부터)
   function daysOf(c) {
     const out = []; c.msgs.forEach((m) => { if (m.daily) out.push({ day: m.daily, q: m, answer: null }); else if (out.length && m.who === 'me') out[out.length - 1].answer = m; }); return out;
   }

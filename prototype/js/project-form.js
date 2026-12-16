@@ -20,7 +20,7 @@
   const keysOf = (category) => BY_CATEGORY[category] || [];
   const TEAM = { solo: '개인', team: '팀' };
   const isDay = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); if (!m || +m[1] < 1900) return false; const d = new Date(+m[1], m[2] - 1, +m[3]); return d.getMonth() === m[2] - 1 && d.getDate() === +m[3]; };
-  // 달까지만 저장된 예전 기간: 시작은 1일, 종료는 그달 마지막 날로 채워 보여 준다 (저장할 때 날짜가 된다)
+  // GitHub 기록으로 채운 기간은 달까지만 있다: 시작은 1일, 종료는 그달 마지막 날로 채워 보여 준다 (저장할 때 날짜가 된다)
   const toDay = (s, last) => { const m = /^(\d{4})-(\d{2})$/.exec(s || ''); return m ? `${s}-${last ? new Date(+m[1], +m[2], 0).getDate() : '01'}` : s || ''; };
   const splitStack = (s) => [...new Set(String(s || '').split(/[,\n]/).map((x) => x.trim()).filter(Boolean))].slice(0, 20);
   const url = (s) => { try { const u = new URL(/^[a-z][a-z\d+.-]*:/i.test(s) ? s : 'https://' + s); return /^https?:$/.test(u.protocol) && u.hostname.includes('.') ? u.href : ''; } catch (e) { return ''; } };

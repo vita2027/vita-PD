@@ -77,6 +77,4 @@
     { id: 'm_kn_2', who: 'ai', text: 'GitHub에서 찾은 작업은 이 프로젝트의 경험 카드로 만들어져요.', at: at('20:20'), kind: 'link', link: 'github' },
     { id: 'm_kn_3', who: 'ai', text: '이 프로젝트에 연결한 GitHub 레포가 아직 없어요. 연결하면 바로 찾아볼게요.', at: at('20:21'), kind: 'github', gh: gh('connect') },
   ] });
-  // 이 방들은 예시 계정이 생긴 뒤에 더했다: 이미 저장된 예시 계정에도 한 번 넣는다 (core.js addLaterSeed)
-  SEED.later = (SEED.later || []).concat([{ chat: 'c_kinds' }, { chat: 'c_kinds_nogh' }]);
 })(window.SEED);

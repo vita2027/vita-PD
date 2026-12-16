@@ -1,6 +1,6 @@
 # vita — ERD (데이터 구조 설계 v0.2)
 
-> 기준: [requirements.md](requirements.md) v0.3, [chat-replies.md](chat-replies.md), 프로토타입 저장소 `prototype/js/core.js`(`rewrite-proto-v14`).
+> 기준: [requirements.md](requirements.md) v0.3, [chat-replies.md](chat-replies.md), 프로토타입 저장소 `prototype/js/core.js`(`rewrite-proto-v15`).
 > 프로토타입은 계정마다 JSON 문서 하나를 localStorage에 둔다. 이 문서는 그것을 **실제 서버용 관계형 DB(PostgreSQL 기준)** 로 옮긴 설계다. 서비스는 **웹과 앱(iOS·Android)** 을 함께 지원한다.
 
 > **도메인별 확정 현황** (하나씩 논의해 확정 중)
@@ -623,7 +623,7 @@ erDiagram
 
 ## 6. 프로토타입 → 테이블 대응
 
-| 프로토타입 (`rewrite-proto-v14`) | 테이블 |
+| 프로토타입 (`rewrite-proto-v15`) | 테이블 |
 |---|---|
 | `rewrite-accounts[]`, `state.user` | `users` (+ `auth_sessions`, `push_tokens`, `user_consents` 새로 생김) |
 | `projects[]` / `.repos[]` | `projects` · `project_repos`. `status`는 없앰(기간으로 계산), `role` → `details`, `stack` → `tech_stack`, 카테고리 새로 생김 |
@@ -641,4 +641,4 @@ erDiagram
 | `resume.{profile,entries,bullets,skills,versions}` (`bullet.edited`은 없앰) | `resumes`, `resume_entries`, `resume_bullets`, `resume_skills`, `resume_versions` |
 | `archive[]` | `projects.archived_at` (프로젝트만. 휴지통 `trash[]`는 없어졌다) |
 | `rewrite-tl-fold`, `rewrite-chat-fold` | 저장하지 않음 (기기마다 기억) |
-| `seeded`, 패널 너비, 입력 중 글 | 저장하지 않음 |
+| 패널 너비, 입력 중 글 | 저장하지 않음 |

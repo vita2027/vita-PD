@@ -1,23 +1,10 @@
 /* App core: store, router, ui helpers, mock AI. 모든 화면이 이 API만 사용한다. */
 window.App = window.App || {};
 (function (App) {
-  // v14: 대화방은 프로젝트의 것 (chat.cardId 없음, focus 로 오른쪽 카드를 펼친다)
-  // v13: 계정별 저장 · 카드의 이력서 한 줄(resumeLine) · 자소서 여러 카드(expIds)와 본문(answer) · 지원 기업의 역량 맵 제거
-  const dataKey = (accountId) => `rewrite-proto-v14:${accountId}`;
+  const dataKey = (accountId) => `rewrite-proto-v15:${accountId}`; // 저장하는 모양이 바뀌면 번호를 올려 새로 시작한다
   const clone = (o) => JSON.parse(JSON.stringify(o));
   // 프로젝트 카테고리 13개 고정 (docs/requirements.md 5.0). 새로 만들 수 없다. 카테고리별 입력 항목은 js/project-form.js
   App.categories = ['직장', '인턴', '아르바이트', '공모전 및 대회', '대외활동', '동아리', '학업', '스터디 및 교육', '사이드 프로젝트', '봉사 활동', '해외 경험', '창업 및 프리랜서', '기타'];
-  // 예전에 저장한 프로젝트를 지금 모양으로: 목록 밖 카테고리 → 예시는 시드 값, 나머지는 기타 · 맡은 역할(role) → 개요에 옮겨 적는다
-  function fixProject(p, demo) {
-    const seed = (demo && window.SEED.projects.find((x) => x.id === p.id)) || null;
-    if (p.category === '봉사활동') p.category = '봉사 활동';
-    if (!App.categories.includes(p.category)) p.category = (seed && seed.category) || '기타';
-    if (!p.details) { p.details = clone((seed && seed.details) || {}); p.stack = clone((seed && seed.stack) || []); if (p.role && !seed) p.summary = [p.summary, `맡은 역할: ${p.role}`].filter(Boolean).join('\n'); }
-    if (!p.stack) p.stack = [];
-    // 달까지만 있던 예시 기간은 시드의 날짜로 (사용자가 달을 바꿨으면 그대로)
-    if (seed && p.period) ['start', 'end'].forEach((k) => { if (/^\d{4}-\d{2}$/.test(p.period[k] || '') && String(seed.period[k]).startsWith(p.period[k])) p.period[k] = seed.period[k]; });
-    delete p.role;
-  }
 
   /* ---------------- Store ---------------- */
   const blank = (me) => ({ user: { name: (me && me.name) || '', email: (me && me.email) || '', targetJob: '', onboarded: false }, projects: [], experiences: [], chats: [], github: null, applications: [], resume: Object.assign(EMPTY_RESUME(), { profile: Object.assign(EMPTY_RESUME().profile, { name: (me && me.name) || '', email: (me && me.email) || '' }) }), archive: [], shelf: [] });
@@ -27,16 +14,8 @@ window.App = window.App || {};
     if (!me) return blank(null);
     let s = null;
     try { const raw = localStorage.getItem(dataKey(me.id)); if (raw) s = JSON.parse(raw); } catch (e) { /* ignore */ }
-    if (!s && me.demo) { const d = clone(window.SEED); s = { user: Object.assign(d.user, { email: me.email }), projects: d.projects, experiences: d.experiences, chats: d.chats, github: d.github || null, applications: d.applications, resume: d.resume || EMPTY_RESUME() }; }
-    if (!s) s = blank(me);
-    if (me.demo) addLaterSeed(s);
-    // 휴지통이 있던 때의 데이터: 버려 둔 프로젝트는 보관함으로 옮기고, 따로 버린 채팅·카드·지원 기업은 지운다
-    s.archive = (s.archive || []).concat((s.trash || []).filter((t) => t.type === 'project').map((t) => ({ project: t.data.projects[0], chats: t.data.chats || [], experiences: t.data.experiences || [], archivedAt: t.deletedAt }))); delete s.trash;
-    s.shelf = s.shelf || []; if (me.demo) addArchiveSeed(s);
-    s.projects.concat(s.archive.map((a) => a.project)).forEach((p) => fixProject(p, me.demo));
+    if (!s) s = me.demo ? seeded(me) : blank(me);
     s.projects.forEach((p) => { const end = (p.period || {}).end; if (p.status !== 'done' && end && end <= fmtDay(new Date())) p.status = 'done'; }); // 미리 적어 둔 종료일이 되면 완료
-    s.experiences.concat(s.archive.flatMap((a) => a.experiences)).forEach((e) => { delete e.period; }); // 기간은 프로젝트에만 있다
-    dropRefs(s);
     return s;
   }
   // 지우거나 보관한 프로젝트·카드를 가리키던 연결을 끊는다: 대화방이 펼쳐 둔 카드, 자소서·면접에 고른 카드, 이력서의 줄과 프로젝트 항목. 보관함에서 꺼내도 돌아오지 않는다
@@ -50,23 +29,10 @@ window.App = window.App || {};
     s.resume.entries = s.resume.entries.filter((e) => !e.projectId || projects.has(e.projectId));
     s.resume.entries.forEach((e) => { e.bullets = e.bullets.filter((b) => !(b.source && b.source.type === 'card') || cards.has(b.source.expId)); });
   }
-  // 예시 계정: 나중에 더한 예시 대화방(SEED.later)을 이미 저장된 데이터에도 한 번 넣는다. 지운 방은 다시 넣지 않는다 (seeded 에 남긴다)
-  function addLaterSeed(s) {
-    const later = window.SEED.later || []; s.seeded = s.seeded || [];
-    later.forEach((x) => {
-      if (s.seeded.includes(x.chat)) return; s.seeded.push(x.chat);
-      const c = window.SEED.chats.find((y) => y.id === x.chat);
-      if (!c || s.chats.some((y) => y.id === c.id) || !s.projects.some((p) => p.id === c.projectId)) return;
-      s.chats.push(clone(c));
-    });
-    // 예시 대화방에 남은 휴지통 이야기는 지금 문구로
-    s.chats.forEach((c) => { const from = window.SEED.chats.find((y) => y.id === c.id); if (from) c.msgs.forEach((m) => { const n = /휴지통/.test(m.text) && from.msgs.find((y) => y.id === m.id); if (n) m.text = n.text; }); });
-  }
-  // 보관함 예시도 한 번만 넣는다. 꺼내거나 지운 뒤에 다시 생기지 않는다
-  function addArchiveSeed(s) {
-    if (s.seeded.includes('archive')) return; s.seeded.push('archive');
-    s.archive.push(...clone(window.SEED.archive));
-    s.shelf.push(...clone(window.SEED.shelf).filter((x) => s.projects.concat(s.archive.map((a) => a.project)).some((p) => p.id === x.card.projectId)));
+  // 예시 계정의 처음 데이터
+  function seeded(me) {
+    const { user, projects, experiences, chats, github, applications, resume, archive, shelf } = clone(window.SEED);
+    return { user: Object.assign(user, { email: me.email }), projects, experiences, chats, github, applications, resume, archive, shelf };
   }
   function EMPTY_RESUME() { return { profile: { name: '', headline: '', email: '', phone: '', github: '', blog: '', intro: '' }, skills: [], entries: [], versions: [] }; }
   function persist() { const me = App.auth.current(); if (!me || me.id !== owner) return; try { localStorage.setItem(dataKey(me.id), JSON.stringify(state)); } catch (e) { /* ignore */ } }

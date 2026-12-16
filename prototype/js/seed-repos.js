@@ -631,7 +631,7 @@ module.exports = function verifySlack(req, res, next) {
   });
   // 레포 분석으로 만든 카드
   const card = (id, projectId, role, s, rule, at) => {
-    const d = clone(s.drafts.find((x) => x.key.endsWith(':' + rule)));
+    const { period, ...d } = clone(s.drafts.find((x) => x.key.endsWith(':' + rule))); // 기간은 프로젝트에만 있다
     return Object.assign(d, { id, projectId, role, retrospect: '', source: 'github', createdAt: at, updatedAt: at });
   };
   SEED.experiences.push(

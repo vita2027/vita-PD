@@ -37,7 +37,6 @@
     ] },
   };
   const rnd = (seed) => { let x = seed; return () => { x = (x * 1103515245 + 12345) % 2147483648; return x / 2147483648; }; };
-  SEED.later = SEED.later || [];
   for (const [pid, plan] of Object.entries(PLAN)) {
     if (!SEED.projects.some((p) => p.id === pid)) continue;
     const r = rnd(pid === 'p1' ? 11 : 29); const msgs = []; let n = 0; let k = 0;
@@ -51,6 +50,5 @@
     }
     const last = msgs[msgs.length - 1];
     SEED.chats.push({ id: `c_daily_${pid}`, projectId: pid, title: '오늘의 질문', daily: true, focus: null, createdAt: `${dayAgo(plan.span)} 09:00`, updatedAt: last.at, msgs });
-    SEED.later.push({ chat: `c_daily_${pid}` });
   }
 })(window.SEED);
