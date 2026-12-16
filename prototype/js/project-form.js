@@ -72,14 +72,14 @@
 
     /* 레포를 읽고 개요와 기술 스택을 채운다. 사용자가 이미 적은 칸은 건드리지 않는다 */
     function watch(promise) {
-      const box = $('[data-pf-ai]'); box.innerHTML = '<span class="spinner"></span><span>AI가 레포를 읽고 개요와 기술 스택을 채우는 중이에요</span>';
+      const box = $('[data-pf-ai]'); box.innerHTML = '<span class="spinner"></span><span>AI가 레포를 읽고 내용을 채우는 중이에요</span>';
       promise.then((r) => {
         if (!el.contains(box)) return; const stack = (r.stack || []).join(', ');
-        const filled = [['summary', '개요', r.summary], ['stack', '기술 스택', stack]].filter(([k, , v]) => {
+        const filled = [['summary', r.summary], ['stack', stack]].filter(([k, v]) => {
           if (v && !d[k].trim()) { d[k] = v; $('#pf-' + k).value = v; }
           return v && d[k] === v;
-        }).map(([, name]) => name).join('와 ');
-        if (filled) box.innerHTML = `${I('sparkle', 15)}<span>AI가 레포를 읽고 ${App.ui.josa(filled, '을', '를')} 채웠어요.</span>`;
+        }).length;
+        if (filled) box.innerHTML = `${I('sparkle', 15)}<span>AI가 레포를 읽고 내용을 채웠어요.</span>`;
         else box.innerHTML = r.summary || stack ? '' : '<span>레포에서 채울 내용을 찾지 못했어요.</span>';
       }, (e) => {
         if (!el.contains(box)) return;
