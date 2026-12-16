@@ -75,7 +75,7 @@
 
   // opts: { category, onLink, onState({ label, ready }) }  → { next() }  next(): 다음 단계로 가거나 만들고, 만든 프로젝트를 돌려준다 (아직이면 null)
   function mountCreate(el, opts = {}) {
-    const st = { mode: 'github', step: 'pick', repos: [], filledFor: '' }; let form = null;
+    const st = { mode: S.github() ? 'github' : 'manual', step: 'pick', repos: [], filledFor: '' }; let form = null;
     let draft = Object.assign(App.projectForm.blank(), { category: opts.category || '' });
     const reads = new Map(); const keysOf = (repos) => repos.map(keyOf).join(' '); // 같은 레포를 고르면 한 번만 읽는다
     const read = (repos) => { const k = keysOf(repos); if (!reads.has(k)) { const p = describeAll(repos).then((v) => { p.value = v; return v; }, (e) => { reads.delete(k); throw e; }); p.catch(() => {}); reads.set(k, p); } return reads.get(k); };
