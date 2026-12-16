@@ -191,7 +191,7 @@
     const gh = { status: 'ready', step: 0, drafts: out.drafts, picked: out.drafts.map((d) => d.key), madeIds: [], error: out.errors.concat(out.notes).join(' ') }; let text;
     if (out.drafts.length) text = `커밋 ${out.commits}개와 PR ${out.prs}개를 읽고 경험이 될 작업을 ${out.drafts.length}개 찾았어요. 카드로 만들 작업을 골라 주세요.`;
     else if (out.errors.length) { gh.status = 'error'; text = '레포를 다 읽지 못했어요.'; gh.error = out.errors.join(' '); }
-    else { gh.status = 'empty'; gh.madeIds = out.made.map((x) => x.card.id); text = gh.madeIds.length ? '새로 카드로 만들 작업은 없어요. 이 레포에서 만든 경험 카드예요.' : '카드로 만들 만한 작업을 찾지 못했어요.'; }
+    else { gh.status = 'empty'; gh.madeIds = out.made.map((x) => x.card.id); text = '새로 만들 경험이 없어요.'; }
     S.updateMsg(chatId, msgId, { text, gh }); refresh(chatId);
   }
   function addGithub(chatId) {

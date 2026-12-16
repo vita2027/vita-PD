@@ -48,7 +48,7 @@
     ai('20:05', '연결한 GitHub 레포를 읽고 있어요.', { kind: 'github', gh: gh('running') }), // 새로 고침으로 끊긴 분석 → 「멈췄어요」
     ai('20:06', '레포를 다 읽지 못했어요.', { kind: 'github', gh: gh('error', { error: 'GitHub 요청 한도를 넘었어요. 1시간 뒤에 다시 시도해 주세요.' }) }),
     ai('20:07', `커밋 87개와 PR 34개를 읽고 경험이 될 작업을 ${left.length}개 찾았어요. 카드로 만들 작업을 골라 주세요.`, { kind: 'github', gh: gh('ready', { drafts: clone(left), picked: left.slice(0, 1).map((d) => d.key) }) }),
-    ai('20:08', '새로 카드로 만들 작업은 없어요. 이 레포에서 만든 경험 카드예요.', { kind: 'github', gh: gh('empty', { madeIds: ['g1', 'g2'] }) }),
+    ai('20:08', '새로 만들 경험이 없어요.', { kind: 'github', gh: gh('empty', { madeIds: ['g1', 'g2'] }) }),
     ai('20:09', '경험 카드 1장을 만들었어요.', { kind: 'github', gh: gh('done', { madeIds: ['g1'], drafts: clone(left) }) }),
     // 4. 바꾸기 전에 묻기 (confirm) — 「카드 바꾸기 전에 묻기」를 켰을 때
     me('20:10', '다른 이야기인데, 모임 사진을 올리기 전에 브라우저에서 이미지를 압축했어요.', { command: true }),
