@@ -9,7 +9,6 @@
 .vt-search > input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; outline: none; font-size: var(--fs-sm); font-weight: 500; }
 .vt-search > input::placeholder { color: var(--text-mute); }
 .vt-search:focus-within { border-color: var(--primary-strong); box-shadow: 0 0 0 1px var(--primary-strong); }
-.vt-empty-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 
 @media (max-width: 1100px) {
   .vt-filter-cards { flex-direction: column-reverse; align-items: stretch; gap: 16px; }
