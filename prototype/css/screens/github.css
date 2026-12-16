@@ -1,9 +1,7 @@
 /* ===== GitHub 연결 (.gl-*) ===== */
 .gl-off { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 48px 24px; text-align: center; }
 .gl-off h2 { margin-top: 8px; font-size: var(--fs-lg); }
-.gl-off > p { max-width: 44ch; color: var(--text-2); }
-.gl-off > .btn { margin: 12px 0 4px; }
-.gl-off > .subtle { font-size: var(--fs-sm); }
+.gl-off > .btn { margin-top: 12px; }
 .gl-on { display: flex; flex-direction: column; gap: 20px; padding: 24px; }
 .gl-who { display: flex; align-items: center; gap: 16px; min-width: 0; }
 .gl-who > svg { flex: none; }

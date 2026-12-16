@@ -49,19 +49,18 @@
   function reposHTML(g) {
     const list = reposOf(g); const shown = all ? list : list.slice(0, SHOW);
     const row = (r) => { const name = `${esc(r.owner)}/${esc(r.name)}`; return `<li><img src="assets/figma/github-fill.svg" width="20" height="20" alt="" />${g.source === 'sample' ? `<span>${name}</span>` : `<a href="https://github.com/${encodeURIComponent(r.owner)}/${encodeURIComponent(r.name)}" target="_blank" rel="noopener">${name}</a>`}</li>`; };
-    return `<div class="card gl-repos">${list.length ? `<ul>${shown.map(row).join('')}</ul>` : '<p class="subtle">공개 레포가 없어요</p>'}${list.length > shown.length ? `<button type="button" class="btn btn-ghost btn-sm" data-act="more">${list.length - shown.length}개 더 보기</button>` : ''}</div>`;
+    return `<div class="card gl-repos">${list.length ? `<ul>${shown.map(row).join('')}</ul>` : '<p class="subtle">가져올 수 있는 레포가 없어요</p>'}${list.length > shown.length ? `<button type="button" class="btn btn-ghost btn-sm" data-act="more">${list.length - shown.length}개 더 보기</button>` : ''}</div>`;
   }
   function offHTML() {
     return `<section class="card gl-off">${I('github', 40)}<h2>GitHub 계정을 연결해 주세요</h2>
-      <button type="button" class="btn btn-primary btn-lg" data-act="auth">${I('github', 18)}GitHub로 인증하기</button>
-      <p class="subtle">레포를 읽기만 해요. 로그인에는 쓰지 않아요.</p></section>`;
+      <button type="button" class="btn btn-primary btn-lg" data-act="auth">${I('github', 18)}GitHub로 인증하기</button></section>`;
   }
   function onHTML(g) {
     return `${(g.warnings || []).map((w) => `<p class="banner banner-warn gl-warn">${I('warning')}<span>${esc(w)}</span></p>`).join('')}
       <section class="card gl-on"><div class="gl-who">${I('github', 28)}<div><b>${esc(g.login)}</b>${g.source === 'sample' ? '<span class="tag">예시</span>' : ''}<p class="subtle">레포 ${reposOf(g).length}개를 불러왔어요${g.fetchedAt ? ` (${esc(App.ui.date(g.fetchedAt))})` : ''}</p></div></div>
         <div class="gl-acts"><button type="button" class="btn btn-sm" data-act="add">${I('plus', 15)}GitHub에서 레포 추가하기</button><button type="button" class="btn btn-sm btn-ghost" data-act="auth">다른 계정으로 인증</button><button type="button" class="btn btn-sm btn-ghost btn-danger" data-act="off">연결 해제</button></div></section>
       <section class="section"><h2 class="section-title">불러온 레포</h2>${reposHTML(g)}
-        ${S.state.user.onboarded ? `<button type="button" class="btn btn-primary gl-new" data-act="new">${I('plus', 16)}레포로 새 프로젝트 만들기</button>` : ''}</section>`;
+        ${S.state.user.onboarded && reposOf(g).length ? `<button type="button" class="btn btn-primary gl-new" data-act="new">${I('plus', 16)}레포로 새 프로젝트 만들기</button>` : ''}</section>`;
   }
   function bodyHTML() {
     const g = S.github();
