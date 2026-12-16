@@ -85,7 +85,6 @@
         const pg = ev.target.closest('[data-page]'); if (pg) { st.page = +pg.dataset.page; refresh(true); window.scrollTo(0, 0); const c = q('.pager [aria-current]'); if (c) c.focus({ preventScroll: true }); return; }
         const b = ev.target.closest('[data-act]'); if (!b) return; const id = b.dataset.id;
         const acts = {
-          done: () => App.ui.setProjectDone(id, true), reopen: () => App.ui.setProjectDone(id, false),
           edit: () => App.ui.openProjectModal(S.getProject(id), () => { App.rerender(); App.ui.toast('프로젝트를 저장했어요'); }),
           archive: () => App.ui.archiveProject(S.getProject(id), App.rerender), remove: () => App.ui.removeProject(S.getProject(id), App.rerender),
           new: () => App.repoFlow.openNewProject((p) => App.navigate('#/vault/p/' + encodeURIComponent(p.id)), { category: st.cat }),

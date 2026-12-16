@@ -564,7 +564,7 @@ window.App = window.App || {};
     character(keywords, cls = '') { return `<img class="${cls}" src="assets/figma/character-${this.cardTone(keywords) ? 'purple' : 'blue'}.png" alt="" />`; },
     // 경험 카드의 빛깔은 캐릭터를 따른다. 카드를 그리는 요소의 class 에 붙인다
     cardTone(keywords) { return (keywords || [])[0] === '분석적 사고' ? ' is-violet' : ''; },
-    // 프로젝트 폴더 (Figma PROJECT00). 레포는 프로젝트에 연결하므로 GitHub 로고는 여기에만 (경험 카드에는 두지 않는다). 놓는 곳은 .folder-grid. 메뉴 버튼은 data-act="edit|done|reopen|archive|remove" data-id
+    // 프로젝트 폴더 (Figma PROJECT00). 레포는 프로젝트에 연결하므로 GitHub 로고는 여기에만 (경험 카드에는 두지 않는다). 놓는 곳은 .folder-grid. 메뉴 버튼은 data-act="edit|archive|remove" data-id
     projectFolder(p) {
       const href = `#/vault/p/${encodeURIComponent(p.id)}`; const repos = p.repos || []; const id = esc(p.id);
       const act = (a, icon, label, cls = '') => `<button type="button" class="${cls}" data-act="${a}" data-id="${id}">${App.icon(icon, 16)}${label}</button>`;
@@ -573,7 +573,7 @@ window.App = window.App || {};
         <div class="folder-body"><a class="folder-name" href="${href}" title="${esc(p.title)}">${esc(p.title)}</a><span class="folder-period">${esc(this.period(p.period))}</span></div>
         ${repos.length ? `<span class="folder-repo"><img src="assets/figma/github-fill.svg" width="16" height="16" alt="GitHub 레포" /><span class="truncate">${esc(repos[0].owner)}/${esc(repos[0].name)}</span>${repos.length > 1 ? `<span>외 ${repos.length - 1}개</span>` : ''}</span>` : ''}
         <div class="menu"><button type="button" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(p.title)} 메뉴"><img src="assets/figma/more-vertical.svg" width="16" height="16" alt="" /></button>
-          <div class="menu-list">${act('edit', 'edit', '수정')}${p.status === 'done' ? act('reopen', 'restore', '다시 진행하기') : act('done', 'check', '프로젝트 완료')}${act('archive', 'archive', '보관함으로 옮기기')}<hr>${act('remove', 'trash', '삭제하기', 'is-danger')}</div></div></article>`;
+          <div class="menu-list">${act('edit', 'edit', '수정')}${act('archive', 'archive', '보관함으로 옮기기')}<hr>${act('remove', 'trash', '삭제하기', 'is-danger')}</div></div></article>`;
     },
     // 고르는 칩 한 줄. items: [{ v, label }] → button[data-pill]. 넘치면 양쪽 화살표로 넘긴다 (pillRowMount 를 함께 부른다)
     pillRow(items, cur, label) {

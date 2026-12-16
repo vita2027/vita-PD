@@ -19,7 +19,7 @@
     });
   };
 
-  // 완료 ↔ 진행중. 프로젝트 화면과 경험 위키 목록에서 쓴다
+  // 완료 ↔ 진행중. 프로젝트 화면의 버튼
   App.ui.setProjectDone = function (id, done) {
     const p = S.getProject(id); if (!p) return; const who = me(); const before = { status: p.status, period: Object.assign({}, p.period) };
     S.setProjectDone(id, done); App.rerender();
