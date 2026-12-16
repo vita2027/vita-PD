@@ -178,13 +178,11 @@
   }
   function renderDetail(params) {
     const a = App.store.getApp(params.id);
-    if (!a) return `<div class="page">${App.ui.missing('지원 기업', { href: '#/apply', label: '지원 기업 보기' })}</div>`;
     const tab = normTab(params.tab);
     return `<div class="page ap-page" data-tab="${tab}"><div id="ap-head">${headHtml(a, tab)}</div><div id="ap-body">${App.applyTabs[tab].render(a)}</div></div>`;
   }
   function mountDetail(root, params) {
     const id = params.id; const tab = normTab(params.tab); const T = App.applyTabs[tab];
-    if (!App.store.getApp(id)) return null;
     const head = root.querySelector('#ap-head'); let body = root.querySelector('#ap-body'); let off = null; let adding = false;
     const ctx = {
       refreshHead() { const a = App.store.getApp(id); if (!a || !head.isConnected) return; const u = head.querySelector('[name=url]'); const typed = u && u.value; const had = u && document.activeElement === u; head.innerHTML = headHtml(a, tab, adding); const n = head.querySelector('[name=url]'); if (n && u) { n.value = typed; if (had) n.focus(); } },

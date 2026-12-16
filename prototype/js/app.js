@@ -43,6 +43,17 @@
     </aside>`;
   }
 
+  // 주소가 가리키는 것이 없으면(지워졌거나 보관했거나 잘못된 주소) 알리고 보낼 목록 [있는가, 목록, 알림]
+  const has = (get) => (p) => !!App.store[get](p.id);
+  const GONE = {
+    card: [has('get'), '#/vault?view=cards', '지워졌거나 보관한 경험 카드예요'],
+    projects: [has('getProject'), '#/vault', '지워졌거나 보관한 프로젝트예요'],
+    projectGithub: [has('getProject'), '#/vault', '지워졌거나 보관한 프로젝트예요'],
+    chat: [(p) => !p.room || p.room === 'new' || !!App.store.getChat(p.room), '#/chat', '지워졌거나 보관한 대화방이에요'],
+    apply: [(p) => !p.id || !!App.store.getApp(p.id), '#/apply', '지워진 지원 기업이에요'],
+    notfound: [() => false, '#/home', '없는 화면이에요'],
+  };
+
   // 로그인 여부에 따라 보여 줄 주소를 정한다. 다른 곳으로 보내야 하면 그 주소를 돌려준다
   function guard(name, params) {
     const me = App.auth.current();
@@ -52,11 +63,10 @@
     if (PUBLIC.has(name)) return onboarded ? '#/home' : '#/onboarding';
     if (!onboarded && name !== 'onboarding' && name !== 'github') return '#/onboarding';
     if (onboarded && name === 'onboarding') return '#/home';
+    const gone = GONE[name]; if (gone && !gone[0](params)) { App.ui.toast(gone[2]); return gone[1]; }
     if (name === 'projectGithub' && !App.repoFlow.canRead(App.store.getProject(params.id))) return '#/vault/p/' + encodeURIComponent(params.id); // 연결은 프로젝트 화면에서 한다
     return '';
   }
-
-  App.screens.notfound = { title: '없는 화면', render: () => `<div class="page">${App.ui.missing('화면')}</div>` };
 
   // move: 다른 화면으로 옮겨 왔는가. 새로 들어가면 맨 위부터, 뒤로·앞으로 가면 보던 자리부터 보인다
   const spots = {}; let spot = ''; let seq = Date.now();

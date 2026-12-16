@@ -51,7 +51,7 @@
 
   function treeHTML(cur) {
     const u = U(); const list = S.projects();
-    const tag = !cur.isNew && !cur.chat && !cur.missing ? 'h1' : 'p'; // 대화방을 열면 그 방의 제목이 h1
+    const tag = !cur.isNew && !cur.chat ? 'h1' : 'p'; // 대화방을 열면 그 방의 제목이 h1
     return `<${tag} class="chat-tree-title">AI 채팅</${tag}><div class="chat-tree-head">${list.length ? `<button type="button" class="btn btn-primary" data-do="new-chat">${I('plus', 16)}새 채팅</button><button type="button" class="btn" data-do="new-project">새 프로젝트</button>` : `<button type="button" class="btn btn-primary" data-do="new-project">${I('plus', 16)}새 프로젝트</button>`}</div>
       <nav class="chat-tree-list" aria-label="프로젝트별 채팅" data-tree>${list.map((p) => {
         const chats = S.chatsOf(p.id); const closed = !!u.fold[p.id]; const isNew = cur.isNew && cur.projectId === p.id;
@@ -300,8 +300,7 @@
     if (card) return `<section class="chat-guide"><h2>「${esc(card.title)}」 카드에 담을 이야기를 적어 주세요</h2>${C.opening(card).text ? `<p>${esc(C.opening(card).text)}</p>` : ''}</section>`;
     return `<section class="chat-guide has-char">${App.ui.character([kw], 'chat-guide-char')}<h2>${kw ? `「${esc(kw)}」 역량이 드러난 일을 적어 주세요` : '있었던 일을 적어 주세요'}</h2>${kw ? `<p>${esc(App.keywords.get(kw).desc)}</p>` : ''}</section>`;
   }
-  function emptyHTML(cur) {
-    if (cur.missing) return `${isMobile() ? headHTML({ title: 'AI 채팅' }) : ''}<div class="chat-empty">${App.ui.missing('대화방', { archived: S.archive().some((a) => a.chats.some((c) => c.id === cur.missing)), href: '#/chat', label: 'AI 채팅으로' })}</div>`;
+  function emptyHTML() {
     return S.projects().length ? '<div class="empty chat-empty"><div class="empty-title">아직 대화방이 없어요</div><button type="button" class="btn btn-primary" data-do="new-chat">새 채팅</button></div>'
       : '<div class="empty chat-empty"><div class="empty-title">첫 프로젝트를 만들어 주세요</div></div>';
   }
@@ -310,7 +309,7 @@
     const room = params.room || '';
     if (room === 'new') { const card = S.get(params.card); return { isNew: true, focus: card ? card.id : null, projectId: (card && card.projectId) || params.project || '', chatId: '' }; }
     const chat = room ? S.getChat(room) : (isMobile() ? null : S.chats()[0] || null);
-    return { chat, chatId: chat ? chat.id : '', projectId: chat ? chat.projectId : '', missing: room && !chat ? room : '' };
+    return { chat, chatId: chat ? chat.id : '', projectId: chat ? chat.projectId : '' };
   }
 
   App.screens.chat = {
@@ -320,7 +319,7 @@
       if (cur.projectId && U().fold[cur.projectId]) { delete U().fold[cur.projectId]; saveFold(); } // 연 채팅의 프로젝트는 펼쳐 둔다
       const p = S.getProject(cur.projectId); const has = cur.chat ? !!p : cur.isNew && p && !(params.github && !canRead(p)); // 오른쪽 카드가 있는 화면인가
       const ws = Object.values(GRIP).map((g) => (savedW(g) ? `${g.prop}:${savedW(g)}px` : '')).filter(Boolean).join(';');
-      return `<div class="chat-app ${params.room ? 'is-room' : ''} ${has ? 'has-card' : ''} ${has && U().panel && !isMobile() ? 'is-card-open' : ''}" ${ws ? `style="${ws}"` : ''}>${gripHTML('tree')}${has ? gripHTML('card') : ''}<aside class="chat-tree">${treeHTML(cur)}</aside><section class="chat-room">${cur.isNew ? newHTML(params, cur) : cur.chat ? roomHTML(cur.chat) : emptyHTML(cur)}</section>${has ? `<aside class="chat-card" data-panel aria-label="이 프로젝트의 경험 카드">${panelHTML(cur.chat, p, cur)}</aside>` : ''}</div>`;
+      return `<div class="chat-app ${params.room ? 'is-room' : ''} ${has ? 'has-card' : ''} ${has && U().panel && !isMobile() ? 'is-card-open' : ''}" ${ws ? `style="${ws}"` : ''}>${gripHTML('tree')}${has ? gripHTML('card') : ''}<aside class="chat-tree">${treeHTML(cur)}</aside><section class="chat-room">${cur.isNew ? newHTML(params, cur) : cur.chat ? roomHTML(cur.chat) : emptyHTML()}</section>${has ? `<aside class="chat-card" data-panel aria-label="이 프로젝트의 경험 카드">${panelHTML(cur.chat, p, cur)}</aside>` : ''}</div>`;
     },
     mount(root, params) {
       const u = U(); const cur = current(params); const draftKey = cur.chatId || (cur.isNew ? 'new:' + cur.projectId : '');

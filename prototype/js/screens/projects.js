@@ -97,13 +97,12 @@
         : `<div class="empty pj-empty"><div class="empty-title">아직 경험 카드가 없어요</div>${makeBtns(p, primary)}</div>`}</section>`;
   }
   const ghFirstOf = (p) => (p.repos || []).length > 0 && !S.cardsOf(p.id).length; // 주 버튼은 하나만
-  App.ui.missingProject = (id) => `<div class="page">${App.ui.missing('프로젝트', { archived: !!S.getArchived(id), href: '#/vault', label: '경험 위키 보기' })}</div>`;
 
   App.screens.projects = {
-    title: (params) => { const p = S.getProject(params.id); return p ? p.title : '프로젝트'; },
+    title: (params) => S.getProject(params.id).title,
     crumb: () => [{ label: '경험 위키', href: '#/vault' }],
     render(params) {
-      const p = S.getProject(params.id); if (!p) return App.ui.missingProject(params.id);
+      const p = S.getProject(params.id);
       const ghFirst = ghFirstOf(p); return `<div class="page">${headHTML(p)}${githubHTML(p, ghFirst)}${App.daily.html(p)}${cardsHTML(p, S.cardsOf(p.id), !ghFirst)}</div>`;
     },
     mount(root, params) {

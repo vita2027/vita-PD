@@ -660,10 +660,6 @@ window.App = window.App || {};
     kwPicked(root) { return [...root.querySelectorAll('[data-kwpick-k][aria-pressed="true"]')].map((b) => b.dataset.kwpickK); },
     // 받침에 맞는 조사를 붙인다: josa('결과', '을', '를') → 결과를
     josa(w, a, b) { const c = String(w).charCodeAt(String(w).length - 1) - 0xac00; return w + (c >= 0 && c <= 11171 && c % 28 === 0 ? b : a); },
-    // 없는 것을 열었을 때의 화면. kind: '경험 카드' 처럼 부르는 이름, href·label: 갈 곳
-    missing(kind, { archived = false, note = '', href = '#/home', label = '홈으로' } = {}) {
-      return `<div class="empty"><h1 class="empty-title">${archived ? `보관함에 있는 ${this.josa(kind, '이에요', '예요')}` : `지워졌거나 없는 ${this.josa(kind, '이에요', '예요')}`}</h1>${note ? `<p>${esc(note)}</p>` : ''}${archived ? '<a class="btn btn-primary" href="#/archive">보관함 보기</a>' : `<a class="btn" href="${href}">${esc(label)}</a>`}</div>`;
-    },
     // 입력칸 아래의 오류 글. msg 가 비면 지운다
     fieldError(input, msg) {
       const e = document.getElementById(input.id + '-e'); e.hidden = !msg; e.innerHTML = msg ? `${App.icon('warning', 15)}<span>${esc(msg)}</span>` : ''; if (msg) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid'); if (msg) input.focus();

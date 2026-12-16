@@ -72,24 +72,18 @@
     return `<section class="section"><details class="cd-ev"><summary>${App.icon('chevron-right', 18)}<h2>근거</h2><span class="meta">${ev.counts}</span></summary><div class="cd-ev-body">${ev.body}</div></details></section>`;
   }
 
-  function missingHTML(id) {
-    const c = S.archivedCard(id);
-    return `<div class="page">${App.ui.missing('경험 카드', { archived: !!c, note: c && !S.shelf().some((x) => x.card === c) ? `「${S.getArchived(c.projectId).project.title}」 프로젝트와 함께 들어 있어요.` : '', href: '#/vault?view=cards', label: '경험 카드 보기' })}</div>`;
-  }
-
   App.screens.card = {
-    title: (params) => { const e = S.get(params.id); return e ? e.title : '경험 카드'; },
+    title: (params) => S.get(params.id).title,
     crumb(params) { // 경험 위키 / 프로젝트
-      const e = S.get(params.id); const p = e && S.getProject(e.projectId);
-      return [{ label: '경험 위키', href: '#/vault' }].concat(p ? [{ label: S.projectName(p), href: '#/vault/p/' + encodeURIComponent(p.id) }] : []);
+      const p = S.getProject(S.get(params.id).projectId);
+      return [{ label: '경험 위키', href: '#/vault' }, { label: S.projectName(p), href: '#/vault/p/' + encodeURIComponent(p.id) }];
     },
     render(params) {
-      const e = S.get(params.id); if (!e) return missingHTML(params.id);
+      const e = S.get(params.id);
       return `<div class="page page-narrow">${headHTML(e)}${lineHTML(e)}${starHTML(e)}${retroHTML(e)}${usedHTML(e)}${evidenceHTML(e)}</div>`;
     },
     mount(root, params) {
       const e = S.get(params.id); const q = (s) => root.querySelector(s);
-      if (!e) return null;
       const line = q('#cd-line'), retro = q('#cd-retro'), count = q('[data-count]'); const stars = [...root.querySelectorAll('[data-star]')];
       const grow = (t) => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
       const fit = () => { grow(line); stars.forEach(grow); count.textContent = one(line.value).length; };
