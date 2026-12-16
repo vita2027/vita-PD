@@ -74,9 +74,14 @@
     function watch(promise) {
       const box = $('[data-pf-ai]'); box.innerHTML = '<span class="spinner"></span><span>AI가 레포를 읽고 개요와 기술 스택을 채우는 중이에요</span>';
       promise.then((r) => {
-        if (!el.contains(box)) return; let n = 0;
-        [['summary', r.summary], ['stack', (r.stack || []).join(', ')]].forEach(([k, v]) => { if (v && !d[k].trim()) { d[k] = v; $('#pf-' + k).value = v; n++; } });
-        box.innerHTML = n || d.summary || d.stack ? `${I('sparkle', 15)}<span>AI가 레포를 읽고 채웠어요.</span>` : '<span>레포에서 개요를 찾지 못했어요. 직접 적어 주세요.</span>';
+        if (!el.contains(box)) return; const filled = []; const missing = [];
+        [['summary', '개요', r.summary], ['stack', '기술 스택', (r.stack || []).join(', ')]].forEach(([k, name, v]) => {
+          if (v && !d[k].trim()) { d[k] = v; $('#pf-' + k).value = v; }
+          if (v && d[k] === v) filled.push(name); else if (!d[k].trim()) missing.push(name);
+        });
+        const names = (list, a, b) => App.ui.josa(list.join('와 '), a, b);
+        box.innerHTML = (filled.length ? `${I('sparkle', 15)}<span>AI가 레포를 읽고 ${names(filled, '을', '를')} 채웠어요.</span>` : '')
+          + (missing.length ? `<p class="pf-ai-next">레포에서 ${names(missing, '을', '를')} 찾지 못했어요. 직접 적어도 돼요.</p>` : '');
       }, (e) => {
         if (!el.contains(box)) return;
         box.innerHTML = `${I('warning', 15)}<span>${esc(e.message || '레포를 읽지 못했어요.')}</span><p class="pf-ai-next">직접 적어도 돼요.${opts.onRetry ? ' <button type="button" class="btn btn-sm" data-pf-retry>다시 시도</button>' : ''}</p>`;
