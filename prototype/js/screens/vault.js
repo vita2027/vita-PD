@@ -56,7 +56,7 @@
     if (st.view === 'projects') return `<div class="vt-filter">${App.ui.pillRow([{ v: '', label: '전체' }].concat(App.categories.map((c) => ({ v: c, label: c }))), st.cat, '프로젝트 카테고리')}</div>`;
     const p = S.getProject(st.project);
     return `<div class="vt-filter vt-filter-cards">${App.ui.pillRow([{ v: '', label: '전체' }].concat(App.keywords.names().map((k) => ({ v: k, label: k }))), st.kw, '역량')}
-      <label class="vt-search"><img src="assets/figma/search.svg" width="20" height="20" alt="" /><input type="search" id="vt-q" value="${esc(st.q)}" placeholder="제목을 검색하세요" aria-label="경험 카드 제목 검색" /></label></div>
+      <label class="vt-search"><img src="assets/figma/search.svg" width="18" height="18" alt="" /><input type="search" id="vt-q" value="${esc(st.q)}" placeholder="제목을 검색하세요" aria-label="경험 카드 제목 검색" /></label></div>
       ${p ? `<p class="vt-in"><span class="chip"><span>${esc(p.title)}</span><button type="button" class="chip-x" data-act="unproject" aria-label="${esc(p.title)} 조건 지우기">${App.icon('close', 14)}</button></span></p>` : ''}`;
   }
 
@@ -67,7 +67,7 @@
       const tab = (on, href, label, n) => `<a class="tab${on ? ' is-on' : ''}" href="${href}"${on ? ' aria-current="page"' : ''}>${label}<span class="tab-count">${n}</span></a>`;
       return `<div class="page vt-page"><h1 class="page-title">경험 위키</h1>
         ${any ? `<div class="vt-bar"><nav class="tabs" aria-label="보기">${tab(!cards, '#/vault', '프로젝트', any)}${tab(cards, '#/vault?view=cards', '경험 카드', S.list().length)}</nav>
-          <button type="button" class="btn btn-primary vt-new" data-act="${cards ? 'new-card' : 'new'}"><img src="assets/figma/plus.svg" width="24" height="24" alt="" />${cards ? '새 경험 카드' : '새 프로젝트'}</button></div>
+          <button type="button" class="btn btn-primary vt-new" data-act="${cards ? 'new-card' : 'new'}">${App.icon('plus', 16)}${cards ? '새 경험 카드' : '새 프로젝트'}</button></div>
         ${filterHTML(st)}<p class="sr-only" id="vt-count" role="status"></p><div id="vt-list">${listHTML(st)}</div>` : noProjects()}
       </div>`;
     },

@@ -1,7 +1,6 @@
 /* ===== 지원 기업: 보드 · 기업 머리 · 공고 탭 (.ap-*) ===== */
 .ap-list > .page-head { align-items: center; margin-bottom: 36px; }
-.ap-new { gap: 4px; min-height: 34px; padding: 3px 16px 3px 12px; font-size: var(--fs-tab); line-height: 26px; }
-.empty .ap-new { min-height: var(--control); font-size: var(--fs-md); }
+.ap-list .page-head-actions { margin: -6px 0; } /* 제목 높이를 다른 화면과 맞춘다 */
 .ap-board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; align-items: stretch; }
 .ap-col { display: flex; flex-direction: column; min-width: 0; min-height: 400px; }
 .ap-col-head { display: flex; align-items: center; gap: 8px; padding: 0 2px 18px; font-size: var(--fs-lg); font-weight: 500; line-height: 26px; color: var(--text); }
@@ -81,7 +80,6 @@
 }
 @media (max-width: 900px) {
   .ap-list > .page-head { margin-bottom: 28px; }
-  .ap-new { min-height: 44px; }
   .ap-card-top .icon-btn { width: 44px; height: 44px; margin: -6px 0; }
   .ap-card-foot { min-height: 44px; }
 }
@@ -90,9 +88,6 @@
   .ap-col { min-height: 0; }
   .ap-col-body { gap: 16px; }
   .ap-card-body { min-height: 112px; }
-  .ap-new { width: 100%; }
-  .ap-list .page-head-actions { width: 100%; }
-  .empty .ap-new { width: auto; }
   .ap-col.is-empty { display: none; }
   .ap-col-head { padding: 0 0 14px; }
   .ap-head > *, .ap-head .page-head-actions { width: 100%; }

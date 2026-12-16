@@ -2,12 +2,11 @@
 .vt-page > .page-title { line-height: 26px; }
 .vt-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; margin-top: 44px; }
 .vt-bar .tabs { margin: 0; }
-.vt-new { gap: 4px; min-height: 34px; padding: 3px 12px; font-size: var(--fs-tab); line-height: 26px; }
 .vt-filter { margin: 38px 0 32px; }
 .vt-filter-cards { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .vt-filter-cards > .pill-row { flex: 0 1 748px; }
-.vt-search { flex: 0 1 412px; min-width: 220px; display: flex; align-items: center; gap: 24px; height: 40px; padding: 0 16px; border: 1px solid var(--field-border); border-radius: var(--radius-pill); cursor: text; }
-.vt-search > input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; outline: none; font-size: var(--fs-pill); font-weight: 500; }
+.vt-search { flex: 0 1 412px; min-width: 220px; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border: 1px solid var(--field-border); border-radius: var(--radius-pill); cursor: text; }
+.vt-search > input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; outline: none; font-size: var(--fs-sm); font-weight: 500; }
 .vt-search > input::placeholder { color: var(--text-mute); }
 .vt-search:focus-within { border-color: var(--primary-strong); box-shadow: 0 0 0 1px var(--primary-strong); }
 .vt-in { margin: -16px 0 20px; }
@@ -19,9 +18,9 @@
 }
 @media (max-width: 900px) {
   .vt-bar { margin-top: 20px; }
-  .vt-new { min-height: 44px; }
   .vt-filter { margin: 20px 0 24px; }
-  .vt-search { height: 44px; gap: 12px; }
+  .vt-search { height: 44px; }
+  .vt-search > input { font-size: 16px; }
 }
 @media (max-width: 600px) {
   .vt-bar { flex-wrap: wrap; }

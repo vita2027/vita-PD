@@ -94,8 +94,6 @@
   --fs-md: 15px;
   --fs-lg: 18px;
   --fs-xl: 24px;
-  --fs-tab: 18px;   /* 큰 화면에서 20 */
-  --fs-pill: 16px;  /* 큰 화면에서 18 */
 
   --control: 40px;
   --control-sm: 32px;
@@ -438,11 +436,10 @@ a.list-row:focus-visible, button.list-row:focus-visible, .list-row:focus-visible
 }
 .seg-btn:hover, .pill:hover { background: var(--surface-2); }
 :is(.seg-btn, .pill).is-on { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
-.pill { font-size: var(--fs-pill); }
 /* 옆으로 넘기는 칩 줄 (App.ui.pillRow) */
 .job-pick > .seg { margin: 4px 0 12px; } /* 목표 직무 (App.ui.jobPicker) */
-.pill-row { display: flex; align-items: center; gap: 13px; min-width: 0; }
-.pill-track { display: flex; gap: 13px; min-width: 0; overflow-x: auto; scrollbar-width: none; scroll-behavior: smooth; padding: 3px; margin: -3px; }
+.pill-row { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.pill-track { display: flex; gap: 8px; min-width: 0; overflow-x: auto; scrollbar-width: none; scroll-behavior: smooth; padding: 3px; margin: -3px; }
 .pill-arrows { flex: none; display: flex; gap: 6px; }
 .pill-arrows[hidden] { display: none; }
 .pill-arrow { flex: none; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 1px solid var(--field-border); border-radius: 50%; background: var(--surface); }
@@ -453,10 +450,10 @@ a.list-row:focus-visible, button.list-row:focus-visible, .list-row:focus-visible
 
 /* 글자 탭: 밑줄 없이 글자와 개수 상자의 진하기로 */
 .tabs { display: flex; gap: 24px; margin-bottom: 24px; overflow-x: auto; scrollbar-width: none; }
-.tab { display: inline-flex; align-items: center; gap: 12px; flex: none; min-height: 34px; padding: 0 1px; border: 0; background: none; font-size: var(--fs-tab); font-weight: 500; line-height: 26px; color: var(--text-mute); cursor: pointer; }
+.tab { display: inline-flex; align-items: center; gap: 8px; flex: none; min-height: 34px; padding: 0 1px; border: 0; background: none; font-size: var(--fs-md); font-weight: 500; line-height: 26px; color: var(--text-mute); cursor: pointer; }
 .tab:hover { color: var(--text-2); }
 .tab.is-on { color: var(--text); }
-.tab-count { padding: 0 8px; border-radius: var(--radius-xs); background: var(--grey-500); color: var(--white); font-size: 16px; line-height: 26px; font-variant-numeric: tabular-nums; }
+.tab-count { padding: 0 6px; border-radius: var(--radius-xs); background: var(--grey-500); color: var(--white); font-size: var(--fs-xs); line-height: 20px; font-variant-numeric: tabular-nums; }
 .tab.is-on .tab-count { background: var(--ink); }
 .tab:focus-visible { outline-offset: -2px; }
 
@@ -555,7 +552,7 @@ a.list-row:focus-visible, button.list-row:focus-visible, .list-row:focus-visible
   .is-plain .page { padding-top: 48px; }
 }
 @media (min-width: 1600px) {
-  :root { --sidebar-w: 300px; --fs-tab: 20px; --fs-pill: 18px; }
+  :root { --sidebar-w: 300px; }
   .is-plain .page { padding-top: 64px; }
   .sidebar { padding: 24px 24px 20px; }
 }
@@ -627,5 +624,4 @@ a.list-row:focus-visible, button.list-row:focus-visible, .list-row:focus-visible
   .topbar-actions .btn { padding-left: 8px; padding-right: 8px; }
   .tabs { gap: 14px; }
   .tab { gap: 6px; }
-  .tab-count { padding: 0 5px; font-size: var(--fs-sm); line-height: 22px; }
 }

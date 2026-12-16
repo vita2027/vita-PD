@@ -55,7 +55,7 @@
       <div class="ap-card-foot">${dday(a)}${url ? `<a class="icon-btn" href="${esc(url)}" target="_blank" rel="noopener" draggable="false" title="채용공고" aria-label="${name} 채용공고 새 창에서 열기">${I('external', 16)}</a>` : ''}</div></div></article>`;
   }
   function renderBoard() {
-    const apps = App.store.apps(); const add = `<button type="button" class="btn btn-primary ap-new" data-act="add"><img src="assets/figma/plus.svg" width="24" height="24" alt="" />지원 기업 추가</button>`;
+    const apps = App.store.apps(); const add = `<button type="button" class="btn btn-primary" data-act="add">${App.icon('plus', 16)}지원 기업 추가</button>`;
     if (!apps.length) return `<div class="page"><header class="page-head"><h1>지원 기업</h1></header>
       <div class="empty"><div class="empty-title">아직 지원 기업이 없어요</div>${add}</div></div>`;
     return `<div class="page ap-list"><header class="page-head"><h1>지원 기업</h1><div class="page-head-actions">${add}</div></header>
