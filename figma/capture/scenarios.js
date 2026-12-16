@@ -130,6 +130,7 @@
   s('D66', '바꾸기 전에 묻기: 기다리는 중에 이어서 말함', R, '앞의 물음을 닫고, 두 말을 합쳐 한 번만 다시 묻는다.', { prep: (S) => S.setCardPerm('ask'), run: (T) => steps(T, () => say(T, '다른 이야기인데, 발표 자료를 나눠 맡기자고 제안했어요.'), () => say(T, '그래서 팀원마다 장표를 세 장씩 맡았어요.')) });
   s('D67', '이야기가 아닌 말', R, '부탁, 질문, 짧은 대답은 카드에 담지 않고 어떻게 말하면 되는지 알려 준다.', { run: (T) => say(T, '뭐라고 써야 해요?') });
   s('D68', '말로 고치기: 이력서 한 줄 쓰기', R, '카드에 담긴 이야기로 이력서 한 줄을 쓴다.', { run: (T) => say(T, '이력서 한 줄 써 줘') });
+  s('D69', 'GitHub에서 찾기: GitHub 계정 연결 전', '#/chat/new?project=p1', '레포가 있어도 계정이 없으면 계정부터 연결한다. 연결하면 돌아와서 바로 찾는다.', { prep: (S) => S.setGithub(null), run: (T) => say(T, '깃허브에서 찾아줘') });
 
   /* ============================================================ */
   group('경험 위키');
@@ -191,9 +192,9 @@
   s('G13', '알림: 저장했어요', '#/vault/p/p1', '', { run: (T) => steps(T, () => T.click('.page-head [data-act=edit]'), () => T.ok()) });
   s('G14', '경험 카드 직접 만들기', '#/vault/p/p1', '제목만 적으면 빈 카드가 생기고 카드 화면에서 나머지를 쓴다.', { run: (T) => T.click('[data-act=manual]') });
   s('G15', '경험 카드 직접 만들기: 제목이 빔', '#/vault/p/p1', '', { run: (T) => steps(T, () => T.click('[data-act=manual]'), () => T.ok()) });
-  s('G16', '이 프로젝트에 레포 연결', '#/vault/p/p2', '연결하면 비어 있는 개요와 기술 스택을 AI가 채운다.', { run: (T) => T.click('[data-act=connect]') });
+  s('G16', '이 프로젝트에 레포 연결', '#/vault/p/p2', '한 번에 여러 개를 고를 수 있다. 연결하면 비어 있는 개요와 기술 스택을 AI가 채운다.', { run: (T) => T.click('[data-act=connect]') });
   s('G17', '레포 추가: 이미 연결한 레포', '#/vault/p/p1', '이 프로젝트에 연결된 것과 다른 프로젝트에 연결된 것을 나눠 알려 준다.', { run: (T) => T.click('[data-act=connect]') });
-  s('G18', 'GitHub 계정을 먼저 연결해 주세요', '#/vault/p/p1', '계정 연결을 해제한 뒤 레포를 추가하려 할 때. 연결하고 나면 하던 일로 돌아온다.', { prep: (S) => S.setGithub(null), run: (T) => T.click('[data-act=connect]') });
+  s('G18', '프로젝트 (레포는 있고 GitHub 계정 연결 전)', '#/vault/p/p1', '레포를 연결한 뒤 계정 연결을 해제한 경우. 계정을 연결해야 카드를 만들고 레포를 추가할 수 있다.', { prep: (S) => S.setGithub(null) });
   s('G19', '알림: 레포를 연결했어요', '#/vault/p/p2', '', { run: (T) => steps(T, () => T.click('[data-act=connect]'), () => T.click('.rf-repo input[value*="budget-bot"]'), () => T.ok()) });
   s('G20', '알림: 연결을 해제했어요', '#/vault/p/p1', '경험 카드는 그대로 남는다.', { run: (T) => T.click('[data-act=unlink]') });
   s('G21', '알림: 되돌렸어요', '#/vault/p/p1', '되돌리기가 있는 모든 알림이 이 알림으로 이어진다.', { run: (T) => steps(T, () => T.click('[data-act=unlink]'), () => T.click('.toast button')) });
@@ -209,6 +210,7 @@
   s('G31', '알림: 답을 삭제했어요', '#/vault/p/p1', '', { run: (T, S) => { const c = S.dailyOf('p1'); S.addMsg(c.id, { who: 'me', text: '배포 순서를 문서로 정리했다.' }); App.rerender(); return T.click('[data-dq=del]'); } });
   s('G32', '알림: 프로젝트를 완료했어요', '#/vault/p/p1', '종료일이 오늘로 적힌다. 되돌리기가 있는 알림은 6초 동안 보인다.', { run: (T) => T.click('[data-act=done]') });
   s('G33', '프로젝트 (GitHub 계정 연결 전)', '#/vault/p/p2', '「GitHub 계정 연결하기」는 GitHub 연결 화면으로 간다. 연결하면 돌아와서 레포를 고른다.', { prep: (S) => S.setGithub(null) });
+  s('G34', '이 프로젝트에 레포 연결: 두 개를 고름', '#/vault/p/p2', '고른 개수가 버튼에 보인다.', { run: (T) => steps(T, () => T.click('[data-act=connect]'), () => T.click('.rf-repo input[value*="budget-bot"]'), () => T.click('.rf-repo input[value*="lost-found"]')) });
 
   /* ============================================================ */
   group('GitHub로 카드 만들기');
