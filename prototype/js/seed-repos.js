@@ -591,23 +591,22 @@ module.exports = function verifySlack(req, res, next) {
 
   /* ---------------- 예시 계정 ---------------- */
   const r = (owner, name, description, language, pushedAt, fork = false) => ({ owner, name, url: `https://github.com/${owner}/${name}`, description, language, pushedAt, fork });
-  const board = (org, number, title) => ({ number, title, url: `https://github.com/orgs/${org}/projects/${number}` });
   SEED.github = {
     login: 'example', type: 'user', name: '김준호', url: 'https://github.com/example', source: 'sample', fetchedAt: '2026-11-18',
     owners: [
-      { login: 'example', type: 'user', name: '김준호', projects: [], repos: [
+      { login: 'example', type: 'user', name: '김준호', repos: [
         r('example', 'budget-bot', '슬랙 메시지로 공동 생활비를 기록하는 봇', 'JavaScript', '2026-11-09'),
         r('example', 'algorithm-notes', '알고리즘 스터디 풀이 모음', 'Java', '2025-12-18'),
         r('example', 'dotfiles', '개발 환경 설정', 'Shell', '2026-08-30'),
       ] },
-      { login: 'moyeobom-team', type: 'org', name: '모여봄 팀', projects: [board('moyeobom-team', 1, '모여봄 스프린트 보드')], repos: [
+      { login: 'moyeobom-team', type: 'org', name: '모여봄 팀', repos: [
         r('moyeobom-team', 'moyeobom-backend', '동네 기반 소모임 매칭 서비스 「모여봄」 백엔드', 'Java', '2026-11-17'),
         r('moyeobom-team', 'moyeobom-frontend', '「모여봄」 웹 프론트엔드', 'TypeScript', '2026-11-18'),
       ] },
-      { login: 'cse-capstone', type: 'org', name: '컴퓨터공학과 캡스톤', projects: [board('cse-capstone', 4, '빈강의실 일정')], repos: [
+      { login: 'cse-capstone', type: 'org', name: '컴퓨터공학과 캡스톤', repos: [
         r('cse-capstone', 'empty-classroom', '캡스톤 디자인: 빈 강의실 찾기와 예약 웹앱', 'Java', '2025-06-13'),
       ] },
-      { login: 'campus-hack', type: 'org', name: '교내 해커톤', projects: [board('campus-hack', 2, '분실물 찾기 할 일')], repos: [
+      { login: 'campus-hack', type: 'org', name: '교내 해커톤', repos: [
         r('campus-hack', 'lost-found-server', '24시간 해커톤: 분실물 찾기 서비스', 'Java', '2025-05-18'),
       ] },
     ],

@@ -93,12 +93,10 @@
   }
   const reporter = (opts, steps) => (step, text, done, total) => { if (opts.onProgress) try { opts.onProgress({ step, text: text || steps[step], done, total, steps }); } catch (e) { /* ignore */ } };
 
-  /* ---------------- 계정: 조직 · 프로젝트 · 레포 ---------------- */
-  const ACCOUNT_STEPS = ['계정 확인하는 중', '조직 찾는 중', '레포와 프로젝트 불러오는 중', '기여한 레포 찾는 중'];
+  /* ---------------- 계정: 조직 · 레포 ---------------- */
+  const ACCOUNT_STEPS = ['계정 확인하는 중', '조직 찾는 중', '레포 불러오는 중', '기여한 레포 찾는 중'];
   const byPushed = (a, b) => (a.fork - b.fork) || String(b.pushedAt).localeCompare(String(a.pushedAt));
   const toRepo = (r) => ({ owner: r.owner.login, name: r.name, url: r.html_url, description: r.description || '', language: r.language || '', pushedAt: day(r.pushed_at), fork: !!r.fork });
-  const toBoards = (list, kind, login) => (Array.isArray(list) ? list : []).filter((p) => p && p.title && !p.is_template && !p.deleted_at)
-    .map((p) => ({ number: p.number, title: p.title, url: `https://github.com/${kind}/${login}/projects/${p.number}` }));
 
   function sampleAccount() { return Object.assign(clone(window.SEED.github), { fetchedAt: today(), warnings: [] }); }
   const isSampleLogin = (login) => !!window.SEED.github && login.toLowerCase() === window.SEED.github.login.toLowerCase();
@@ -127,10 +125,10 @@
     Object.values(map).filter((r) => !r.fork).sort((a, b) => b.n - a.n).forEach((r) => { (owners[r.owner] = owners[r.owner] || []).push(r); });
     return Object.entries(owners).map(([o, repos]) => ({ o, repos: repos.slice(0, MAX_CONTRIB_REPOS), n: repos.reduce((s, r) => s + r.n, 0), type: (repos.find((r) => r.type) || {}).type }))
       .sort((a, b) => b.n - a.n).slice(0, MAX_CONTRIB_OWNERS)
-      .map((x) => ({ login: x.o, type: x.type === 'User' ? 'user' : 'org', name: x.o, source: 'contributed', projects: [], repos: x.repos.map(({ n, type, ...r }) => r).sort(byPushed) }));
+      .map((x) => ({ login: x.o, type: x.type === 'User' ? 'user' : 'org', name: x.o, source: 'contributed', repos: x.repos.map(({ n, type, ...r }) => r).sort(byPushed) }));
   }
 
-  // → { login, type, name, url, source:'github'|'sample', fetchedAt, warnings:[문장], owners:[{ login, type:'user'|'org', name, source?, projects, repos }] }
+  // → { login, type, name, url, source:'github'|'sample', fetchedAt, warnings:[문장], owners:[{ login, type:'user'|'org', name, source?, repos }] }
   async function fetchAccount(input, opts = {}) {
     const report = reporter(opts, ACCOUNT_STEPS);
     const login = parseAccount(input);
@@ -144,33 +142,27 @@
     const isOrg = u.type === 'Organization'; const kind = isOrg ? 'orgs' : 'users';
     const warnings = [];
     report(1);
-    const [orgs, mine, boards] = await Promise.all([
+    const [orgs, mine] = await Promise.all([
       isOrg ? [] : optional(`/users/${u.login}/orgs?per_page=100`, []),
       getJson(`/${kind}/${u.login}/repos?per_page=100&sort=pushed`, 'account_not_found'),
-      optional(`/${kind}/${u.login}/projectsV2?per_page=30`, []),
     ]);
     if ((u.public_repos || 0) > 100) warnings.push(`${u.login}: 최근에 푸시한 레포 100개만 가져왔어요.`);
-    const owners = [{ login: u.login, type: isOrg ? 'org' : 'user', name: u.name || u.login, projects: toBoards(boards, kind, u.login), repos: mine.map(toRepo).sort(byPushed) }];
+    const owners = [{ login: u.login, type: isOrg ? 'org' : 'user', name: u.name || u.login, repos: mine.map(toRepo).sort(byPushed) }];
 
     const list = orgs.slice(0, MAX_ORGS); let done = 0;
     if (orgs.length > MAX_ORGS) warnings.push(`조직은 ${MAX_ORGS}개까지만 가져왔어요.`);
     report(2, '', 0, list.length);
     let limited = null;
     const fetched = await pool(list, 4, async (o) => {
-      const [repos, projects] = await Promise.all([
-        getJson(`/orgs/${o.login}/repos?per_page=100&sort=pushed`).catch((e) => { if (e.code === 'rate_limit') limited = e; else warnings.push(`${o.login}: 레포를 가져오지 못했어요.`); return []; }),
-        optional(`/orgs/${o.login}/projectsV2?per_page=30`, []),
-      ]);
+      const repos = await getJson(`/orgs/${o.login}/repos?per_page=100&sort=pushed`).catch((e) => { if (e.code === 'rate_limit') limited = e; else warnings.push(`${o.login}: 레포를 가져오지 못했어요.`); return []; });
       done++; report(2, `${ACCOUNT_STEPS[2]} (${done}/${list.length})`, done, list.length);
-      return { login: o.login, type: 'org', name: o.name || o.login, projects: toBoards(projects, 'orgs', o.login), repos: repos.map(toRepo).sort(byPushed) };
+      return { login: o.login, type: 'org', name: o.name || o.login, repos: repos.map(toRepo).sort(byPushed) };
     });
     owners.push(...fetched);
 
     if (!isOrg && !limited) {
       report(3);
-      const extra = await contributedOwners(u.login, new Set(owners.map((o) => o.login.toLowerCase())));
-      await pool(extra.filter((o) => o.type === 'org').slice(0, 4), 4, async (o) => { o.projects = toBoards(await optional(`/orgs/${o.login}/projectsV2?per_page=30`, []), 'orgs', o.login); });
-      owners.push(...extra);
+      owners.push(...await contributedOwners(u.login, new Set(owners.map((o) => o.login.toLowerCase()))));
     }
     if (limited) warnings.push(limited.message + ' 일부 조직의 레포는 빠져 있어요.');
     return { login: u.login, type: isOrg ? 'org' : 'user', name: u.name || u.login, url: u.html_url || `https://github.com/${u.login}`, source: 'github', fetchedAt: today(), warnings, owners };
