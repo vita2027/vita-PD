@@ -6,8 +6,9 @@
   function profileHTML(d) {
     return `${App.ui.character([], 'ob-char')}<h1 tabindex="-1">어떤 일을 준비하고 있나요?</h1>
       <div class="field"><label class="label" for="ob-job">목표 직무 <span class="subtle">(선택)</span></label>
-        <input class="input" id="ob-job" data-ob="targetJob" list="ob-jobs" maxlength="30" placeholder="예: 백엔드 개발자" value="${esc(d.targetJob)}" />
-        <datalist id="ob-jobs">${JOBS.map((j) => `<option value="${esc(j)}"></option>`).join('')}</datalist></div>`;
+        <div class="seg ob-jobs" role="group" aria-label="직무 고르기">${JOBS.map((j) => `<button type="button" class="seg-btn" data-job="${esc(j)}">${esc(j)}</button>`).join('')}</div>
+        <input class="input" id="ob-job" data-ob="targetJob" maxlength="30" placeholder="목록에 없으면 직접 적어 주세요" value="${esc(d.targetJob)}" aria-describedby="ob-job-h" />
+        <p class="field-hint" id="ob-job-h">아직 정하지 않았다면 건너뛰어도 돼요. 설정에서 언제든 적을 수 있어요.</p></div>`;
   }
   const projectHTML = () => '<h1 tabindex="-1">첫 프로젝트를 만들어요</h1><div data-create></div>';
 
@@ -19,14 +20,21 @@
       const d = { step: params.step === 'project' ? 1 : 0, targetJob: u.targetJob || '' }; let create = null;
       const okBtn = () => box.querySelector('[data-act=next]');
 
+      // 목표 직무는 선택: 비어 있으면 「건너뛰기」, 있으면 「다음」. 적은 글과 같은 직무 버튼이 켜진다
+      function syncJob() {
+        const job = d.targetJob.trim(); const b = okBtn(); b.classList.toggle('btn-primary', !!job); b.textContent = job ? '다음' : '건너뛰기';
+        box.querySelectorAll('[data-job]').forEach((x) => { const on = x.dataset.job === job; x.classList.toggle('is-on', on); x.setAttribute('aria-pressed', String(on)); });
+      }
+
       function paint(focus) {
         const last = d.step === 1; create = null; history.replaceState(history.state, '', last ? '#/onboarding?step=project' : '#/onboarding');
         box.innerHTML = `<header class="ob-head"><span class="brand"><img class="brand-logo" src="assets/vita-logo.svg" alt="vita" /></span><button type="button" class="btn btn-ghost btn-sm" data-logout>로그아웃</button></header>
           <main class="ob-body"><div class="progress" role="progressbar" aria-label="시작하기 진행" aria-valuemin="0" aria-valuemax="2" aria-valuenow="${d.step + 1}"><span style="width:${(d.step + 1) * 50}%"></span></div>
             ${last ? projectHTML() : profileHTML(d)}
             <div class="ob-foot">${last ? '<button type="button" class="btn btn-ghost" data-act="prev">이전</button><button type="button" class="btn btn-ghost" data-act="later">나중에 하기</button>' : ''}
-              <button type="button" class="btn btn-primary" data-act="next">${last ? '프로젝트 만들기' : '다음'}</button></div></main>`;
+              <button type="button" class="btn btn-primary" data-act="next">${last ? '프로젝트 만들기' : ''}</button></div></main>`;
         if (last) create = App.repoFlow.mountCreate(box.querySelector('[data-create]'), { onLink: () => App.githubLink.go(null, '#/onboarding?step=project'), onState: (x) => { const b = okBtn(); b.disabled = !x.ready; b.textContent = x.label; } });
+        else syncJob();
         const f = focus && box.querySelector(focus); if (f) f.focus();
       }
       const saveUser = (more) => S.updateUser(Object.assign({ targetJob: d.targetJob.trim() }, more));
@@ -41,6 +49,8 @@
       }
 
       box.addEventListener('click', (ev) => {
+        const j = ev.target.closest('[data-job]');
+        if (j) { d.targetJob = j.dataset.job === d.targetJob.trim() ? '' : j.dataset.job; box.querySelector('#ob-job').value = d.targetJob; syncJob(); return; }
         const b = ev.target.closest('[data-act]'); if (!b) return;
         if (b.dataset.act === 'next') next();
         else if (b.dataset.act === 'prev') { d.step = 0; paint('h1'); window.scrollTo(0, 0); }
@@ -48,10 +58,10 @@
       });
       box.addEventListener('input', (ev) => {
         const k = ev.target.getAttribute('data-ob'); if (!k) return;
-        d[k] = ev.target.value;
+        d[k] = ev.target.value; syncJob();
       });
       box.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !ev.isComposing && ev.target.matches('[data-ob], .pf input:not([type=checkbox])')) { ev.preventDefault(); next(); } });
-      paint(d.step ? 'h1' : '#ob-job');
+      paint('h1');
       return null;
     },
   };
