@@ -33,12 +33,12 @@
   group('시작하기');
   s('B01', '1단계: 목표 직무', '#/onboarding', '가입한 뒤 한 번만 보인다. 끝내기 전에는 다른 주소로 가도 여기로 돌아온다.\n목표 직무를 고르거나 적으면 「다음」이 켜진다. 「나중에 하기」는 비워 둔 채 2단계로 간다.', { as: 'fresh' });
   s('B02', '1단계: 직무를 적음', '#/onboarding', '목록에 없는 직무도 적을 수 있다 (30자까지). 적은 값은 설정에서 바꾼다.', { as: 'fresh', focus: true, run: (T) => T.type('#ob-job', '게임 서버 개발자') });
-  s('B03', '2단계: GitHub에서 가져오기 (계정 연결 전)', '#/onboarding?step=project', '「GitHub 계정 연결하기」는 GitHub 연결 화면으로 간다. 연결하면 이 단계로 돌아온다.\n레포를 고르기 전에는 「다음」이 꺼져 있다. 「나중에 하기」는 프로젝트 없이 홈으로 간다.', { as: 'fresh' });
+  s('B03', '2단계: GitHub에서 가져오기 (계정 연결 전)', '#/onboarding?step=project', '「GitHub 계정 연결하기」는 GitHub 연결 화면으로 간다. 연결하면 이 단계로 돌아온다.\n레포를 고르기 전에는 「다음」이 꺼져 있다. 「나중에 하기」는 프로젝트 없이 홈으로 간다.', { as: 'fresh', run: (T) => T.click('[data-mode=github]') });
   s('B04', '2단계: 레포 고르기', '#/onboarding?step=project', '연결한 계정의 내 레포와 소속 조직의 레포가 최근에 푸시한 순서로 보인다.', { as: 'fresh', prep: gh });
   s('B05', '2단계: 레포를 고름', '#/onboarding?step=project', '여러 개를 고를 수 있다. 하나라도 고르면 「다음」이 켜진다.', { as: 'fresh', prep: gh, run: (T) => T.click('.rf-repo input[value*="lost-found"]') });
   s('B06', '2단계: 레포로 프로젝트 정보 채우기', '#/onboarding?step=project', 'AI가 레포를 읽고 개요와 기술 스택을 채운다. 사용자가 이미 적은 칸은 건드리지 않는다.\n「프로젝트 만들기」를 누르면 그 레포를 분석하는 화면으로 간다.', { as: 'fresh', prep: gh, run: (T) => steps(T, () => T.click('.rf-repo input[value*="lost-found"]'), () => T.click('[data-act=next]'), () => T.until('[data-pf-ai]', '채웠어요')) });
-  s('B07', '2단계: 직접 만들기', '#/onboarding?step=project', '만들면 그 프로젝트의 새 채팅으로 간다.', { as: 'fresh', run: (T) => T.click('[data-mode=manual]') });
-  s('B08', '2단계: 빠뜨린 칸이 있음', '#/onboarding?step=project', '필수 칸(카테고리, 프로젝트명, 활동 기간)이 비면 모두 한꺼번에 알려 주고 첫 칸으로 커서를 옮긴다.', { as: 'fresh', run: (T) => steps(T, () => T.click('[data-mode=manual]'), () => T.click('[data-act=next]')) });
+  s('B07', '2단계: 직접 만들기', '#/onboarding?step=project', 'GitHub 계정이 없으면 「직접 만들기」가 선택된 채로 열린다. 만들면 그 프로젝트의 새 채팅으로 간다.', { as: 'fresh' });
+  s('B08', '2단계: 빠뜨린 칸이 있음', '#/onboarding?step=project', '필수 칸(카테고리, 프로젝트명, 활동 기간)이 비면 모두 한꺼번에 알려 주고 첫 칸으로 커서를 옮긴다.', { as: 'fresh', run: (T) => T.click('[data-act=next]') });
   s('B09', '1단계: 직무를 고름', '#/onboarding', '하나만 고를 수 있다. 고른 직무가 아래 칸에도 들어가고, 다시 누르면 지워진다.', { as: 'fresh', run: (T) => T.click('[data-job]', '프론트엔드 개발자') });
 
   /* ============================================================ */
@@ -151,10 +151,10 @@
   group('새 프로젝트');
   const open = (T) => T.click('[data-act=new]'); const manual = (T) => steps(T, open, () => T.click('[data-mode=manual]'));
   const pickCat = (c) => (T) => steps(T, manual, () => T.type('#pf-category', c));
-  s('F01', 'GitHub에서 가져오기: 레포 고르기', '#/vault', '홈, 경험 위키, AI 채팅에서 모두 같은 창이 열린다. 이미 연결한 레포는 고를 수 없고 어디에 연결됐는지 보인다.', { run: open });
+  s('F01', 'GitHub에서 가져오기: 레포 고르기', '#/vault', '홈, 경험 위키, AI 채팅에서 모두 같은 창이 열린다. GitHub 계정이 연결돼 있으면 「GitHub에서 가져오기」가 선택된 채로 열린다. 이미 연결한 레포는 고를 수 없고 어디에 연결됐는지 보인다.', { run: open });
   s('F02', '레포 고르기: 찾은 것이 없음', '#/vault', '목록에 보이는 이름(소유자/이름)으로 찾는다.', { run: (T) => steps(T, open, () => T.type('[data-rf-q]', 'kotlin')) });
   s('F03', '레포 고르기: 보관함의 프로젝트에 연결됨', '#/vault', '보관한 프로젝트에 연결된 레포도 고를 수 없다.', { prep: (S) => S.archiveProject('p3'), run: open });
-  s('F04', '레포 고르기: 계정 연결 전', '#/vault', '「GitHub 계정 연결하기」는 GitHub 연결 화면으로 가고, 연결하면 이 창으로 돌아온다.', { prep: (S) => S.setGithub(null), run: open });
+  s('F04', '레포 고르기: 계정 연결 전', '#/vault', '「GitHub 계정 연결하기」는 GitHub 연결 화면으로 가고, 연결하면 이 창으로 돌아온다.', { prep: (S) => S.setGithub(null), run: (T) => steps(T, open, () => T.click('[data-mode=github]')) });
   s('F05', '레포 고르기: 레포가 없는 계정', '#/vault', '', { prep: (S) => { const g = S.github(); g.owners.forEach((o) => { o.repos = []; }); }, run: open });
   s('F06', '레포 고르기: 8개가 넘음', '#/vault', '8개까지 먼저 보이고 나머지는 더 보기로 펼친다.', { prep: (S) => { const o = S.github().owners[0]; ['react-todo', 'cs-notes', 'spring-practice', 'portfolio'].forEach((n, i) => o.repos.push(Object.assign({}, o.repos[0], { name: n, description: ['할 일 앱', '전공 정리', '스프링 연습', '포트폴리오'][i], url: `https://github.com/example/${n}`, pushedAt: `2025-0${i + 2}-11` }))); }, run: open });
   s('F07', '레포로 만들기: AI가 읽는 중', '#/vault', '읽는 동안에도 적을 수 있다. 다 읽기 전에 만들면 만든 뒤에 이어서 채운다.', { prep: (S, App) => { App.github.describeRepo = hang; }, run: (T) => steps(T, open, () => T.click('.rf-repo input[value*="budget-bot"]'), () => T.ok()) });
@@ -173,6 +173,7 @@
   s('F31', '레포로 만들기: 개요만 찾음', '#/vault', '코드가 아직 없는 레포. 찾은 칸만 채운다.', { prep: (S) => { const o = S.github().owners[0]; o.repos[0] = Object.assign({}, o.repos[0], { name: 'new-project', description: '새 프로젝트' }); CAP.net = (u) => CAP.res(200, /git\/trees/.test(u) ? { tree: [] } : { name: 'new-project', owner: { login: o.repos[0].owner }, description: '새 프로젝트', default_branch: 'main' }); }, run: (T) => steps(T, open, () => T.click('.rf-repo input[value*="new-project"]'), () => T.ok(), () => T.until('[data-pf-ai]', '채웠어요')) });
   s('F32', '레포로 만들기: 아무것도 찾지 못함', '#/vault', '설명도 코드도 없는 레포.', { prep: (S) => { const o = S.github().owners[0]; o.repos[0] = Object.assign({}, o.repos[0], { name: 'new-project', description: '' }); CAP.net = (u) => CAP.res(200, /git\/trees/.test(u) ? { tree: [] } : { name: 'new-project', owner: { login: o.repos[0].owner }, description: '', default_branch: 'main' }); }, run: (T) => steps(T, open, () => T.click('.rf-repo input[value*="new-project"]'), () => T.ok(), () => T.until('[data-pf-ai]', '찾지 못했어요')) });
   s('F33', '레포로 만들기: 레포 두 개', '#/vault', '이름은 먼저 고른 레포로, 개요는 처음 찾은 것으로, 기술 스택은 모두 합쳐서 채운다.', { run: (T) => steps(T, open, () => T.click('.rf-repo input[value*="lost-found"]'), () => T.click('.rf-repo input[value*="budget-bot"]'), () => T.ok(), () => T.until('[data-pf-ai]', '채웠어요')) });
+  s('F34', '새 프로젝트: GitHub 계정 연결 전', '#/vault', 'GitHub 계정이 없으면 「직접 만들기」가 선택된 채로 열린다.', { prep: (S) => S.setGithub(null), run: open });
 
   /* ============================================================ */
   group('프로젝트');
@@ -420,7 +421,7 @@
   s('P14', '알림: 계정을 연결했어요', '#/github', '', Object.assign({ run: (T) => steps(T, auth, () => T.click('[data-sample]'), () => T.until('.toast')) }, off));
   s('P17', '알림: 연결을 해제했어요', '#/github', '', { run: (T) => T.click('[data-act=off]') });
 
-  s('P18', '연결하면 하던 일로 돌아감', '#/vault', '새 프로젝트 창에서 연결하러 왔으면, 연결하자마자 그 창이 다시 열린다.', { prep: off.prep, run: (T) => steps(T, () => T.click('[data-act=new]'), () => T.click('[data-rf=link]'), () => T.wait(150), auth, () => T.click('[data-sample]'), () => T.until('.toast')) });
+  s('P18', '연결하면 하던 일로 돌아감', '#/vault', '새 프로젝트 창에서 연결하러 왔으면, 연결하자마자 그 창이 다시 열린다.', { prep: off.prep, run: (T) => steps(T, () => T.click('[data-act=new]'), () => T.click('[data-mode=github]'), () => T.click('[data-rf=link]'), () => T.wait(150), auth, () => T.click('[data-sample]'), () => T.until('.toast')) });
   const many = (S) => { const g = S.github(); const o = g.owners[0]; g.source = 'github'; for (let i = 1; i <= 12; i++) o.repos.push(Object.assign({}, o.repos[0], { name: `study-${String(i).padStart(2, '0')}`, pushedAt: '2025-01-01' })); };
   s('P19', '연결됨: 레포가 많음', '#/github', '10개까지 먼저 보이고, 「더 보기」를 누르면 모두 보인다.', { prep: many });
   s('P20', '연결됨: 레포 모두 보기', '#/github', '', { prep: many, run: (T) => T.click('[data-act=more]') });
@@ -454,7 +455,7 @@
   const m = (id, title, hash, note = '', o = {}) => s(id, title, hash, note, Object.assign({}, M, o));
   m('S01', '로그인', '#/login', '소개는 보이지 않고 로고와 캐릭터만 남는다.', { as: 'none' });
   m('S03', '시작하기 1단계', '#/onboarding', '', { as: 'fresh' });
-  m('S04', '시작하기 2단계', '#/onboarding?step=project', '', { as: 'fresh', run: (T) => T.click('[data-mode=manual]') });
+  m('S04', '시작하기 2단계', '#/onboarding?step=project', '', { as: 'fresh' });
   m('S05', '홈', '#/home', '아래 메뉴 5개: 홈, AI 채팅, 위키, 이력서, 지원. 타임라인과 보관함은 위쪽 계정 메뉴에 있다.');
   m('S06', '홈: 빈 계정', '#/home', '', { as: 'new' });
   m('S07', '계정 메뉴', '#/home', '', { clip: true, run: (T) => T.click('.topbar .account') });
