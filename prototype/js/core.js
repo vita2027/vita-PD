@@ -772,10 +772,9 @@ window.App = window.App || {};
     ['#/apply/:id/:tab', 'apply'], ['#/apply/:id', 'apply'], ['#/apply', 'apply'],
     ['#/settings', 'settings'], ['#/github', 'github'], ['#/resume', 'resume'], ['#/archive', 'archive'],
   ];
-  // 옛 주소 → 새 주소
-  App.legacyHash = (hash) => {
-    const c = App.store.getChat((/^#\/chat\/([^/?]+)/.exec(hash) || [])[1]); if (c && c.daily) return `#/vault/p/${encodeURIComponent(c.projectId)}?daily=1`; // 오늘의 질문 방은 프로젝트 화면으로
-    return /^#\/ask(?=\/|\?|$)/.test(hash) ? hash.replace(/^#\/ask/, '#/chat') : /^#\/github\/./.test(hash) ? '#/vault' : /^#\/apply\/[^/]+\/competency/.test(hash) ? hash.replace(/\/competency.*/, '') : /^#\/trash/.test(hash) ? '#/archive' : null;
+  // 오늘의 질문 방의 주소로 들어오면 그 프로젝트 화면으로 보낸다
+  App.dailyHash = (hash) => {
+    const c = App.store.getChat((/^#\/chat\/([^/?]+)/.exec(hash) || [])[1]); return c && c.daily ? `#/vault/p/${encodeURIComponent(c.projectId)}?daily=1` : null;
   };
   // 채팅 시작: AI 채팅의 새 채팅을 연다. { projectId, cardId(오른쪽에서 이 카드를 펼쳐 두고 시작), keyword(이 역량 경험 찾기), text, github }
   App.startChat = ({ projectId = '', cardId = '', keyword = '', text = '', github = false } = {}) => {
