@@ -56,7 +56,6 @@
 
   s('C11', '홈: 기록이 없는 날', '#/home', '', { after: (T) => T.hover([...document.querySelectorAll('.rc-cell[data-day]:not(.is-l1):not(.is-l2):not(.is-l3):not(.is-l4)')].sort((a, b) => b.getBoundingClientRect().top - a.getBoundingClientRect().top)[0]) });
   s('C12', '홈: 잔디 맨 윗줄에 올렸을 때', '#/home', '위에 자리가 없으면 설명이 칸 아래에 보인다.', { after: (T) => T.hover([...document.querySelectorAll('.rc-cell[data-day].is-l2')].sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0]) });
-  s('C13', '없는 주소', '#/nowhere', '');
 
   /* ============================================================ */
   group('AI 채팅');
@@ -95,7 +94,6 @@
   s('D33', '프로젝트가 없음', '#/chat', '', { as: 'new' });
   s('D34', '새 채팅: 프로젝트가 없음', '#/chat/new', '', { as: 'new' });
   s('D35', '프로젝트는 있고 대화방이 없음', '#/chat', '', { as: 'new', prep: (S) => mine(S) });
-  s('D36', '없어진 대화방', '#/chat/c_none', '지우거나 보관한 대화방의 주소로 들어온 경우.');
   s('D37', '대화방 메뉴', '#/chat/c_e1', '대화방 머리와 왼쪽 목록의 줄마다 같은 메뉴가 있다.', { run: (T) => T.click('.chat-head [aria-haspopup]') });
   s('D38', '프로젝트 메뉴 (레포 연결됨)', '#/chat/c_e1', '왼쪽 목록의 프로젝트 줄에 올리면 「새 채팅」과 메뉴가 나타난다.', { run: menuIn('.chat-proj-row') });
   s('D39', '프로젝트 메뉴 (레포 없음)', '#/chat/c_kinds_nogh', '', { run: (T) => T.click('.chat-proj-row [aria-label*="슬랙봇"][aria-haspopup]') });
@@ -203,8 +201,6 @@
   s('G24', '알림: 보관함으로 옮겼어요', '#/vault/p/p8', '끊길 연결이 없으면 묻지 않고 옮긴다.', { run: (T) => T.click('.page-head [data-act=archive]') });
   s('G25', '프로젝트 삭제 확인', '#/vault/p/p6', '함께 지워질 경험 카드, 보관한 카드, 대화방 수를 알려 준다.', { run: (T) => T.click('.page-head [data-act=remove]') });
   s('G26', '알림: 프로젝트를 삭제했어요', '#/vault/p/p6', '', { run: (T) => steps(T, () => T.click('.page-head [data-act=remove]'), () => T.ok(), () => T.wait(150)) });
-  s('G27', '보관함에 있는 프로젝트', '#/vault/p/pa1', '보관한 프로젝트의 주소로 들어온 경우.');
-  s('G29', '없는 프로젝트', '#/vault/p/none', '');
 
   s('G30', '프로젝트 삭제 확인 (카드가 없음)', '#/home', '', { as: 'new', prep: (S) => mine(S), run: (T, S) => steps(T, () => toP()(T, S), () => T.click('.page-head [data-act=remove]')) });
   s('G31', '알림: 답을 삭제했어요', '#/vault/p/p1', '', { run: (T, S) => { const c = S.dailyOf('p1'); S.addMsg(c.id, { who: 'me', text: '배포 순서를 문서로 정리했다.' }); App.rerender(); return T.click('[data-dq=del]'); } });
@@ -253,9 +249,7 @@
   s('I18', '카드 삭제 확인 (쓰인 곳이 있음)', '#/card/e1', '', { run: (T) => T.click('.cd-acts [data-act=remove]') });
   s('I19', '카드 삭제 확인 (쓰인 곳이 없음)', '#/card/e17', '', { run: (T) => T.click('.cd-acts [data-act=remove]') });
   s('I20', '알림: 카드를 삭제했어요', '#/card/e17', '', { run: (T) => steps(T, () => T.click('.cd-acts [data-act=remove]'), () => T.ok(), () => T.wait(150)) });
-  s('I21', '보관함에 있는 카드', '#/card/es1', '');
-  s('I22', '보관한 프로젝트 안의 카드', '#/card/ea1', '');
-  s('I23', '지워졌거나 없는 카드', '#/card/none', '');
+  s('I23', '알림: 지워졌거나 보관한 카드', '#/home', '지워졌거나 보관한 카드의 주소로 들어오면 경험 위키로 보내고 알린다.\n프로젝트와 대화방, 지원 기업은 각자의 목록으로, 없는 주소는 홈으로 보낸다.', { run: (T) => steps(T, () => T.go('#/card/none'), () => T.wait(150)) });
   s('I24', '알림: 이력서 한 줄을 비움', '#/card/e1', '마스터 이력서에 쓰던 카드일 때만 알린다.', { run: (T) => steps(T, () => T.type('#cd-line', ''), () => T.click('.cd-line [data-wr-save]')) });
 
   /* ============================================================ */
@@ -332,7 +326,6 @@
   s('L21', '공고 내용이 없음', '#/apply/a1', '', { prep: (S) => { S.getApp('a1').jdText = ''; } });
   s('L22', '지원 기업 수정', '#/apply/a1', '', { run: (T) => T.click('[data-act=edit]') });
   s('L23', '기업 메뉴', '#/apply/a1', '', { run: menuIn('.ap-head') });
-  s('L24', '없는 지원 기업', '#/apply/none', '');
   s('L25', '알림: 공고 내용을 지웠어요', '#/apply/a1', '비운 채 저장하면 지워진다. 되돌릴 수 있다.', { run: (T) => steps(T, () => T.click('[data-ov=jd-edit]'), () => T.type('#ap-jd', ''), () => T.click('[data-ov=jd-save]')) });
 
   /* ============================================================ */
