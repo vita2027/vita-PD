@@ -240,8 +240,7 @@
   s('I04', '일부가 빈 카드', '#/card/e12', '');
   s('I05', '글을 고치는 중', '#/card/e1', '고치면 그 칸에 「취소」와 「저장」이 켜진다. 저장하지 않고 떠나도 쓴 글은 남는다.', { focus: true, run: (T) => { const t = T.$('#cd-result'); t.focus(); return T.type('#cd-result', `${t.value} 저녁 시간에도 0.5초를 넘지 않음.`); } });
   s('I06', '저장한 뒤', '#/card/e1', '', { run: (T) => steps(T, () => T.type('#cd-retro', '다음에는 처음부터 쿼리 로그를 켜 두고 시작해야겠다.'), () => T.$('#cd-retro').dispatchEvent(new CustomEvent('wr-save', { bubbles: true }))) });
-  s('I07', '이력서 한 줄을 고친 카드', '#/card/e1', '직접 고치면 「AI 문장으로 되돌리기」가 생긴다. 마스터 이력서의 같은 문장도 함께 바뀐다.', { prep: (S) => S.setResumeLine('e1', '쿼리 로그로 N+1을 찾아 모임 검색 응답을 1.8초에서 0.3초로 단축') });
-  s('I08', '알림: AI 문장으로 되돌렸어요', '#/card/e1', '', { prep: (S) => S.setResumeLine('e1', '쿼리 로그로 N+1을 찾아 모임 검색 응답을 1.8초에서 0.3초로 단축'), run: (T) => T.click('[data-act=reset]') });
+  s('I07', '이력서 한 줄을 고친 카드', '#/card/e1', '마스터 이력서의 같은 문장도 함께 바뀐다. 직접 고친 뒤에는 AI가 덮어쓰지 않는다.', { prep: (S) => S.setResumeLine('e1', '쿼리 로그로 N+1을 찾아 모임 검색 응답을 1.8초에서 0.3초로 단축') });
   s('I09', '카드 메뉴', '#/card/e1', '', { run: menuIn('.cd-acts') });
   s('I10', '제목 바꾸기', '#/card/e1', '60자까지.', { run: (T) => T.click('[data-act=title]') });
   s('I11', '제목 바꾸기: 비움', '#/card/e1', '', { run: (T) => steps(T, () => T.click('[data-act=title]'), () => T.type('#rn-v', ''), () => T.ok()) });
