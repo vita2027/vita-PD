@@ -159,7 +159,7 @@ erDiagram
 | id | uuid **PK** | |
 | user_id | uuid FK→users CASCADE | |
 | category_id | smallint **NOT NULL** FK→project_categories | 만들 때 직접 고른다(자동 기본값 없음). 바꿔 저장하면 새 카테고리에 없는 `details` 키는 지운다 |
-| title | varchar(50) | 프로젝트 이름. 레포로 만들면 레포 이름이 미리 들어가고 고칠 수 있다 |
+| title | varchar(50) | 프로젝트 이름. 레포로 만들면 레포의 `소유자/이름`이 50자까지 미리 들어가고 고칠 수 있다 |
 | summary | varchar(200) default '' | 프로젝트 개요(선택). 레포를 읽은 AI가 **비어 있을 때만** 채운다. 이후 사용자가 고친다 |
 | details | jsonb **NOT NULL** default '{}' | 카테고리별 추가 항목(모두 선택). 키는 아래 표 |
 | tech_stack | text[] **NOT NULL** default '{}' | 기술 스택. 레포를 읽은 AI가 **비어 있을 때만** 채운다. 이후 사용자가 고친다 |
@@ -215,7 +215,7 @@ erDiagram
 **GitHub 레포 — 프로젝트에 여러 개**
 - 연결을 끊으면 `project_repos` 행만 지우고, 카드와 근거는 남는다.
 - 레포 고르는 화면에서 이미 다른 프로젝트에 연결된 레포는 **흐리게 보이고 고를 수 없다** — 「모여봄」에 연결됨 / 보관함의 「모여봄」에 연결됨. 「GitHub에서 가져오기」도 같은 목록을 쓴다. DB의 UNIQUE는 안전장치.
-- 「GitHub에서 가져오기」: 레포 고르기 → 다음 → 입력 폼. 프로젝트 이름 = 레포 이름(고칠 수 있다), `summary`·`tech_stack`은 AI가 레포를 읽어 채운다(사용자가 고친다). 카테고리·활동 기간·`details`는 직접 입력한다. 분석이 끝나기 전에 만들면 비어 있는 `summary`·`tech_stack`만 뒤이어 채운다. 나중에 레포를 연결할 때도 비어 있는 것만 채운다.
+- 「GitHub에서 가져오기」: 레포 고르기 → 다음 → 입력 폼. 프로젝트 이름 = 레포의 `소유자/이름`(고칠 수 있다), `summary`·`tech_stack`은 AI가 레포를 읽어 채운다(사용자가 고친다). 카테고리·활동 기간·`details`는 직접 입력한다. 분석이 끝나기 전에 만들면 비어 있는 `summary`·`tech_stack`만 뒤이어 채운다. 나중에 레포를 연결할 때도 비어 있는 것만 채운다.
 - 커밋 수·PR 수는 분석 결과라 분석 작업(`github_runs`)에 둔다.
 
 **목록 순서 (계산)**

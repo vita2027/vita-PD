@@ -89,7 +89,7 @@
       else {
         const r = st.mode === 'github' ? st.repo : null;
         if (r) {
-          if (st.filledFor !== keyOf(r)) { dropFilled(); draft.title = r.name; st.filledFor = keyOf(r); st.filledName = r.name; }
+          if (st.filledFor !== keyOf(r)) { dropFilled(); draft.title = st.filledName = `${r.owner}/${r.name}`.slice(0, 50); st.filledFor = keyOf(r); }
           pane.innerHTML = `<div class="rf-chosen">${App.icon('github', 18)}<b>${esc(r.owner)}/${esc(r.name)}</b><button type="button" class="btn btn-ghost btn-sm" data-rf-back>레포 바꾸기</button></div><div data-rf-form-box></div>`;
           pane.querySelector('[data-rf-back]').onclick = () => { keep(); st.step = 'pick'; draw(true); };
         } else { dropFilled(); draft.stack = ''; }

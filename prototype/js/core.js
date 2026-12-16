@@ -287,10 +287,10 @@ window.App = window.App || {};
       const p = this.getProject(projectId); if (!p) return null; const k = `${owner}/${name}`.toLowerCase();
       p.repos = (p.repos || []).filter((r) => `${r.owner}/${r.name}`.toLowerCase() !== k); emit(); return p;
     },
-    // GitHub 레포로 프로젝트 만들기: values 는 입력 폼의 값(이름의 기본값은 레포 이름). 이미 이 레포를 연결한 프로젝트가 있으면 그 프로젝트를 돌려준다
+    // GitHub 레포로 프로젝트 만들기: values 는 입력 폼의 값. 이미 이 레포를 연결한 프로젝트가 있으면 그 프로젝트를 돌려준다
     createProjectFromRepo(repo, values) {
       const cur = this.projectOfRepo(repo.owner, repo.name); if (cur) return cur;
-      const p = this.createProject(Object.assign({ title: repo.name }, values));
+      const p = this.createProject(values);
       this.linkRepo(p.id, { owner: repo.owner, name: repo.name, url: repo.url, branch: repo.branch || '' });
       return this.getProject(p.id);
     },
