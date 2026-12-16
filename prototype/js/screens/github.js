@@ -19,7 +19,7 @@
 
   /* ---------- 인증 (모의) ---------- */
   function authModal(done) {
-    const me = meId(); const old = S.github();
+    const me = meId();
     App.ui.modal({
       title: 'GitHub 인증', confirmText: '인증하고 연결하기',
       body: `<div class="banner gl-mock">${I('github')}<span>프로토타입이라 GitHub 로그인 화면 대신 보여 드려요. 실제 서비스에서는 GitHub로 이동해서 로그인하고 허용해요.</span></div>
@@ -35,7 +35,7 @@
           const a = await App.github.fetchAccount(v, { onProgress: (p) => show(p.text || '') });
           if (!i.isConnected || meId() !== me) return false; // 닫았거나 다른 계정으로 바뀌었다
           if (a.type === 'org') throw new Error('조직으로는 인증할 수 없어요. 내 GitHub 아이디를 적어 주세요.');
-          S.setGithub(a); setTimeout(() => done(a, old), 0); return true;
+          S.setGithub(a); setTimeout(() => done(a), 0); return true;
         } catch (e) { if (i.isConnected) { i.disabled = sample.disabled = false; show(''); fail(m, e.message); i.focus(); } return false; }
       },
     });
@@ -58,7 +58,7 @@
   function onHTML(g) {
     return `${(g.warnings || []).map((w) => `<p class="banner banner-warn gl-warn">${I('warning')}<span>${esc(w)}</span></p>`).join('')}
       <section class="card gl-on"><div class="gl-who">${I('github', 28)}<div><b>${esc(g.login)}</b>${g.source === 'sample' ? '<span class="tag">예시</span>' : ''}<p class="subtle">레포 ${reposOf(g).length}개를 불러왔어요${g.fetchedAt ? ` (${esc(App.ui.date(g.fetchedAt))})` : ''}</p></div></div>
-        <div class="gl-acts"><button type="button" class="btn btn-sm" data-act="add">${I('plus', 15)}GitHub에서 레포 추가하기</button><button type="button" class="btn btn-sm btn-ghost" data-act="auth">다른 계정으로 인증</button><button type="button" class="btn btn-sm btn-ghost btn-danger" data-act="off">연결 해제</button></div></section>
+        <div class="gl-acts"><button type="button" class="btn btn-sm" data-act="add">${I('plus', 15)}GitHub에서 레포 추가하기</button><button type="button" class="btn btn-sm btn-ghost btn-danger" data-act="off">연결 해제</button></div></section>
       <section class="section"><h2 class="section-title">불러온 레포</h2>${reposHTML(g)}
         ${S.state.user.onboarded && reposOf(g).length ? `<button type="button" class="btn btn-primary gl-new" data-act="new">${I('plus', 16)}레포로 새 프로젝트 만들기</button>` : ''}</section>`;
   }
