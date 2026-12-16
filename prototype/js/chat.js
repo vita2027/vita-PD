@@ -188,13 +188,13 @@
       if (next.length > MAX_KW) return say(`역량은 ${MAX_KW}개까지 고를 수 있어요. 뺄 역량을 먼저 알려 주세요.`);
       return next.join() === had.join() ? same() : done('바꿨어요', { keywords: next });
     }
-    const set = (v) => done('바꿨어요', f === 'resumeLine' ? { patch: (e) => { if (!e.resumeLineEdited) e.aiLine = e.resumeLine; e.resumeLine = v; e.resumeLineEdited = true; } }
+    const set = (v) => done('바꿨어요', f === 'resumeLine' ? { patch: (e) => { e.resumeLine = v; e.resumeLineEdited = true; } }
       : { changes: [{ field: f, after: v }], patch: star ? settle({ [f]: v }) : (e) => { e.titled = true; } });
     const now = star ? card.star[f] : card[f];
     if (del && /^[가-힣]+(\s?[가-힣]+)?$/.test(rest) && new RegExp(`^(?:다|모두|전부)?\\s?${DEL.source}`).test(rest)) {
       if (f === 'title') return say('제목은 비울 수 없어요. 바꿀 제목을 알려 주세요.');
       if (!now) return say('이미 비어 있어요.');
-      if (f === 'resumeLine') return done('비웠어요', { patch: (e) => { if (!e.resumeLineEdited) e.aiLine = e.resumeLine; e.resumeLine = ''; e.resumeLineEdited = true; } });
+      if (f === 'resumeLine') return done('비웠어요', { patch: (e) => { e.resumeLine = ''; e.resumeLineEdited = true; } });
       return Object.assign(done('비웠어요', { changes: [{ field: f, after: '' }], patch: settle({}) }), { stage: f });
     }
     const to = rest.match(new RegExp(`^["'「“‘]?(.+?)["'」”’]?\\s?(?:(?:으로|로|이?라고)\\s?(?:바꿔|고쳐|변경해|수정해|해)|이?라고\\s?(?:써|적어))${ASK}$`));

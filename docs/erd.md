@@ -291,7 +291,7 @@ erDiagram
 | resume_line_edited | boolean default false | 사용자가 이력서 한 줄을 직접 고쳤다 |
 | created_at / updated_at | timestamptz | 목록은 `updated_at` 최근순 |
 
-- **카드에 없는 것**: 기간·날짜(카드 자체의 시기는 없다. 프로젝트 화면의 카드에는 기간을 보이지 않고, 카드가 섞여 보이는 곳과 카드 화면은 속한 프로젝트의 기간을 보여 준다), 역할, 한 줄 요약, AI 잠금 표시(`titled`·`auto`·`resumeLineEdited`·`aiLine`).
+- **카드에 없는 것**: 기간·날짜(카드 자체의 시기는 없다. 프로젝트 화면의 카드에는 기간을 보이지 않고, 카드가 섞여 보이는 곳과 카드 화면은 속한 프로젝트의 기간을 보여 준다), 역할, 한 줄 요약, AI 잠금 표시(`titled`·`auto`·`resumeLineEdited`).
 - 목록 미리보기는 이력서 한 줄, 비어 있으면 상황(S)의 앞부분.
 - 카드가 보이는 모든 곳에 프로젝트 이름이 붙는다 → 목록 조회는 항상 `projects` 조인. 보관한 카드와 보관한 프로젝트의 카드는 보이지 않는다(§2.2).
 - **목록 순서 — 최근에 바뀐 카드부터**(`updated_at desc`). 프로젝트 화면·경험 위키·홈이 같다. AI 채팅의 오른쪽 패널은 최근에 만든 순서(`created_at desc`)다. 타임라인만 반대로 만든 순서다(오래된 카드가 가운데 가로줄에 가깝고, 최근 카드가 바깥쪽).
@@ -631,7 +631,7 @@ erDiagram
 | `.keywords[]` | `card_competencies` |
 | `.key`, `.evidence.keys[]` | `card_source_keys` |
 | `.evidence.{commits,prs,files}` | `evidence_commits` · `evidence_prs` · `evidence_files` |
-| `.rev` / `.titled`, `.auto`, `.aiLine`, `.period`, `.role`, `.summary`, `.evidence.files[].code` | `version` / 모두 없앰 |
+| `.rev` / `.titled`, `.auto`, `.period`, `.role`, `.summary`, `.evidence.files[].code` | `version` / 모두 없앰 |
 | `chats[]` (`daily`, `title`) | `chat_rooms`. `last` → `last_change`, `updatedAt` → `last_message_at`. `focus`(기기에만)·`named`는 없앰 |
 | `chats[].msgs[]` (`done`/`command`/`hold`) | `chat_messages` (`feed_state`) |
 | `msg.pending` | `card_change_proposals` |

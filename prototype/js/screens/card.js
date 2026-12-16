@@ -22,7 +22,7 @@
     return `<section class="section cd-line" data-wr>
       <div class="cd-line-top"><label for="cd-line">이력서 한 줄</label><span class="subtle cd-count"><span data-count>${one(e.resumeLine).length}</span>자</span></div>
       <textarea class="textarea" id="cd-line" data-one rows="1" maxlength="200" placeholder="이 경험을 이력서에 적을 한 문장">${esc(e.resumeLine || '')}</textarea>
-      ${App.ui.wrFoot(`<button type="button" class="btn btn-ghost btn-sm" data-act="reset" ${e.resumeLineEdited && e.source !== 'manual' ? '' : 'hidden'}>${App.icon('restore', 15)}AI 문장으로 되돌리기</button>`)}
+      ${App.ui.wrFoot()}
     </section>`;
   }
 
@@ -90,14 +90,14 @@
     mount(root, params) {
       const e = S.get(params.id); const q = (s) => root.querySelector(s);
       if (!e) return null;
-      const line = q('#cd-line'), retro = q('#cd-retro'), reset = q('[data-act=reset]'), count = q('[data-count]'); const stars = [...root.querySelectorAll('[data-star]')];
+      const line = q('#cd-line'), retro = q('#cd-retro'), count = q('[data-count]'); const stars = [...root.querySelectorAll('[data-star]')];
       const grow = (t) => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
       const fit = () => { grow(line); stars.forEach(grow); count.textContent = one(line.value).length; };
       const setLine = (v) => { line.value = line.defaultValue = v; App.ui.wrSync(line); fit(); };
       const cleared = (before) => App.ui.toast('한 줄을 비워서 마스터 이력서에서도 빠졌어요', { action: '되돌리기', onAction: () => { if (!S.get(e.id)) return; S.setResumeLine(e.id, before); if (line.isConnected) setLine(before); } });
       const save = (t) => {
         if (t.value === t.defaultValue || !S.get(e.id)) return;
-        if (t === line) { line.value = one(line.value); if (line.value !== line.defaultValue) { const before = line.defaultValue; const used = S.inResume(e.id); S.setResumeLine(e.id, line.value); reset.hidden = e.source === 'manual'; if (!line.value && used) cleared(before); } fit(); }
+        if (t === line) { line.value = one(line.value); if (line.value !== line.defaultValue) { const before = line.defaultValue; const used = S.inResume(e.id); S.setResumeLine(e.id, line.value); if (!line.value && used) cleared(before); } fit(); }
         else if (t.dataset.star) { t.value = t.value.trim(); S.edit(e.id, { star: { [t.dataset.star]: t.value } }); grow(t); }
         else S.setRetrospect(e.id, t.value);
         App.ui.wrSaved(t);
@@ -106,12 +106,6 @@
       root.addEventListener('wr-save', (ev) => save(ev.target));
       stars.forEach((t) => t.addEventListener('input', () => grow(t)));
       line.addEventListener('input', () => { if (/\n/.test(line.value)) line.value = line.value.replace(/\s*\n\s*/g, ' '); fit(); });
-      reset.onclick = () => {
-        const cur = S.get(e.id); if (!cur) return; const before = cur.resumeLine;
-        S.setResumeLine(cur.id, cur.aiLine || App.ai.resumeLine(cur)); cur.resumeLineEdited = false; S.touch();
-        setLine(cur.resumeLine); reset.hidden = true; line.focus();
-        App.ui.toast('AI 문장으로 되돌렸어요', { action: '되돌리기', onAction: () => { if (S.get(cur.id) !== cur) return; S.setResumeLine(cur.id, before); if (line.isConnected) { setLine(before); reset.hidden = false; } } });
-      };
       q('[data-act=title]').onclick = () => { flush(); titleModal(S.get(e.id)); };
       q('[data-act=keywords]').onclick = () => { flush(); keywordModal(S.get(e.id)); };
       q('[data-act=archive]').onclick = () => {

@@ -101,7 +101,6 @@ window.App = window.App || {};
     // 이력서 한 줄: 사용자가 고치면 그대로 남는다. 마스터 이력서에 담긴(직접 고치지 않은) 줄도 같이 바뀐다
     setResumeLine(id, text) {
       const e = this.get(id); if (!e) return null;
-      if (!e.resumeLineEdited) e.aiLine = e.resumeLine; // 되돌릴 AI 문장
       e.resumeLine = String(text || '').trim().replace(/\s+/g, ' '); e.resumeLineEdited = true; e.rev = uid('r'); this._syncLine(e); emit(); return e;
     },
     _syncLine(e) { if (e.resumeLine) state.resume.entries.forEach((en) => en.bullets.forEach((b) => { if (b.source && b.source.type === 'card' && b.source.expId === e.id && !b.edited) b.text = e.resumeLine; })); },
