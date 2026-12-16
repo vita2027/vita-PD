@@ -31,14 +31,15 @@
 
   /* ============================================================ */
   group('시작하기');
-  s('B01', '1단계: 목표 직무', '#/onboarding', '가입한 뒤 한 번만 보인다. 끝내기 전에는 다른 주소로 가도 여기로 돌아온다.\n적지 않고 넘어가도 된다. 칸을 누르면 직무 7개를 추천한다.', { as: 'fresh' });
-  s('B02', '1단계: 직무를 적음', '#/onboarding', '추천에 없는 직무도 적을 수 있다 (30자까지). 적은 값은 설정에서 바꾼다.', { as: 'fresh', focus: true, run: (T) => T.type('#ob-job', '프론트엔드 개발자') });
+  s('B01', '1단계: 목표 직무', '#/onboarding', '가입한 뒤 한 번만 보인다. 끝내기 전에는 다른 주소로 가도 여기로 돌아온다.\n목표 직무는 선택이다. 비어 있으면 「건너뛰기」, 고르거나 적으면 「다음」이 보인다.', { as: 'fresh' });
+  s('B02', '1단계: 직무를 적음', '#/onboarding', '목록에 없는 직무도 적을 수 있다 (30자까지). 적은 값은 설정에서 바꾼다.', { as: 'fresh', focus: true, run: (T) => T.type('#ob-job', '게임 서버 개발자') });
   s('B03', '2단계: GitHub에서 가져오기 (계정 연결 전)', '#/onboarding?step=project', '「GitHub 계정 연결하기」는 GitHub 연결 화면으로 간다. 연결하면 이 단계로 돌아온다.\n레포를 고르기 전에는 「다음」이 꺼져 있다. 「나중에 하기」는 프로젝트 없이 홈으로 간다.', { as: 'fresh' });
   s('B04', '2단계: 레포 고르기', '#/onboarding?step=project', '연결한 계정의 내 레포와 소속 조직의 레포가 최근에 푸시한 순서로 보인다.', { as: 'fresh', prep: gh });
   s('B05', '2단계: 레포를 고름', '#/onboarding?step=project', '하나만 고를 수 있다. 고르면 「다음」이 켜진다.', { as: 'fresh', prep: gh, run: (T) => T.click('.rf-repo input[value*="lost-found"]') });
   s('B06', '2단계: 레포로 프로젝트 정보 채우기', '#/onboarding?step=project', 'AI가 레포를 읽고 개요와 기술 스택을 채운다. 사용자가 이미 적은 칸은 건드리지 않는다.\n「프로젝트 만들기」를 누르면 그 레포를 분석하는 화면으로 간다.', { as: 'fresh', prep: gh, run: (T) => steps(T, () => T.click('.rf-repo input[value*="lost-found"]'), () => T.click('[data-act=next]'), () => T.until('[data-pf-ai]', '채웠어요')) });
   s('B07', '2단계: 직접 만들기', '#/onboarding?step=project', '만들면 그 프로젝트의 새 채팅으로 간다.', { as: 'fresh', run: (T) => T.click('[data-mode=manual]') });
   s('B08', '2단계: 빠뜨린 칸이 있음', '#/onboarding?step=project', '필수 칸(카테고리, 프로젝트명, 활동 기간)이 비면 모두 한꺼번에 알려 주고 첫 칸으로 커서를 옮긴다.', { as: 'fresh', run: (T) => steps(T, () => T.click('[data-mode=manual]'), () => T.click('[data-act=next]')) });
+  s('B09', '1단계: 직무를 고름', '#/onboarding', '하나만 고를 수 있다. 고른 직무가 아래 칸에도 들어가고, 다시 누르면 지워진다.', { as: 'fresh', run: (T) => T.click('[data-job]', '프론트엔드 개발자') });
 
   /* ============================================================ */
   group('홈');
