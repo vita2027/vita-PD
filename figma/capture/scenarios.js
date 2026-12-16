@@ -62,7 +62,7 @@
   group('AI 채팅');
   s('D01', '대화방', '#/chat/c_e1', '왼쪽: 프로젝트마다 대화방 목록. 가운데: 대화. 오른쪽: 이 프로젝트의 경험 카드.\n말하면 AI가 알맞은 카드를 골라 채우고 빈칸을 묻는다. 양쪽 경계를 끌면 너비가 바뀌고, 두 번 누르면 처음 너비로 돌아간다.', CHAT);
   s('D02', 'AI 답변 종류 모아 보기', '#/chat/c_kinds', 'AI 답에 붙는 모든 모양이 한 방에 있다. 위에서부터 바뀐 카드 표시, GitHub로 이어 주기, 레포 분석(멈춤, 실패, 고르기, 새로 만들 것 없음, 만든 뒤), 바꾸기 전에 묻기(거절, 허용, 반영 실패, 기다리는 중).', CHAT);
-  s('D03', 'AI 답변 종류: GitHub 연결 전', '#/chat/c_kinds_nogh', '레포가 없는 프로젝트에서는 찾기 대신 「GitHub 연결」이 보인다.');
+  s('D03', 'AI 답변 종류: 레포 연결 전', '#/chat/c_kinds_nogh', '레포가 없는 프로젝트에서는 찾기 대신 「레포 연결하기」가 보인다. GitHub 계정도 없으면 「GitHub 계정 연결하기」로 바뀐다.');
   s('D04', '답을 쓰는 중', '#/chat/c_e10', '보낸 뒤 AI가 답을 쓰는 동안. 오른쪽 위에는 「담는 중」. 그동안은 더 보낼 수 없다. 화면을 떠나도 답은 대화에 남는다.', { prep: (S, App) => { App.ai.think = hang; }, run: (T) => say(T, '로그아웃하면 토큰을 바로 지우게 했어요.', 200) });
   s('D05', '답이 카드에 담긴 직후', '#/chat/c_e10', '바뀐 카드가 펼쳐지고 덧붙은 글과 새 역량이 주황으로 강조된다.\n오른쪽 위 「되돌리기」는 마지막으로 담은 일 하나만 되돌린다.', { run: (T) => say(T, '로그인 토큰을 Redis에 저장하고 로그아웃하면 바로 지우게 해서 탈취 위험을 0건으로 줄였어요.') });
   s('D06', '되돌린 뒤', '#/chat/c_e10', '카드가 담기 전 모습으로 돌아가고 대화에 되돌렸다는 말이 남는다.', { run: (T) => steps(T, () => say(T, '로그인 토큰을 Redis에 저장하고 로그아웃하면 바로 지우게 해서 탈취 위험을 0건으로 줄였어요.'), () => T.click('[data-do=revert]')) });
@@ -178,7 +178,7 @@
   group('프로젝트');
   s('G01', '프로젝트 (진행 중, 레포 연결됨)', '#/vault/p/p1', '위에서부터 프로젝트 정보, GitHub, 오늘의 질문, 경험 카드.');
   s('G02', '프로젝트 (완료)', '#/vault/p/p3', '완료하면 「다시 진행하기」가 보이고, 오늘의 질문은 지난 일을 떠올리는 질문으로 바뀐다.');
-  s('G03', '프로젝트 (레포 없음)', '#/vault/p/p2', '');
+  s('G03', '프로젝트 (레포 없음)', '#/vault/p/p2', 'GitHub 계정은 연결했고 이 프로젝트에 레포가 없을 때.');
   s('G04', '프로젝트 (막 만듦)', '#/home', '카드도 레포도 없는 모습.', { as: 'new', prep: (S) => mine(S), run: toP() });
   s('G05', '프로젝트 (레포는 있고 카드가 없음)', '#/home', '이때만 주황 단추가 「GitHub로 경험 카드 만들기」로 바뀐다. 한 화면에 주황 단추는 하나다.', { as: 'new', prep: (S, App) => { gh(S, App); real(mine(S, { title: '할 일 앱', category: '사이드 프로젝트' }), S); }, run: toP() });
   s('G06', '프로젝트 메뉴', '#/vault/p/p1', '', { run: menuIn('.page-head') });
@@ -191,9 +191,9 @@
   s('G13', '알림: 저장했어요', '#/vault/p/p1', '', { run: (T) => steps(T, () => T.click('.page-head [data-act=edit]'), () => T.ok()) });
   s('G14', '경험 카드 직접 만들기', '#/vault/p/p1', '제목만 적으면 빈 카드가 생기고 카드 화면에서 나머지를 쓴다.', { run: (T) => T.click('[data-act=manual]') });
   s('G15', '경험 카드 직접 만들기: 제목이 빔', '#/vault/p/p1', '', { run: (T) => steps(T, () => T.click('[data-act=manual]'), () => T.ok()) });
-  s('G16', '이 프로젝트에 GitHub 연결', '#/vault/p/p2', '연결하면 비어 있는 개요와 기술 스택을 AI가 채운다.', { run: (T) => T.click('[data-act=connect]') });
+  s('G16', '이 프로젝트에 레포 연결', '#/vault/p/p2', '연결하면 비어 있는 개요와 기술 스택을 AI가 채운다.', { run: (T) => T.click('[data-act=connect]') });
   s('G17', '레포 추가: 이미 연결한 레포', '#/vault/p/p1', '이 프로젝트에 연결된 것과 다른 프로젝트에 연결된 것을 나눠 알려 준다.', { run: (T) => T.click('[data-act=connect]') });
-  s('G18', 'GitHub 계정을 먼저 연결해 주세요', '#/vault/p/p2', '계정이 없는데 레포를 연결하려 할 때. 연결하고 나면 하던 일로 돌아온다.', { prep: (S) => S.setGithub(null), run: (T) => T.click('[data-act=connect]') });
+  s('G18', 'GitHub 계정을 먼저 연결해 주세요', '#/vault/p/p1', '계정 연결을 해제한 뒤 레포를 추가하려 할 때. 연결하고 나면 하던 일로 돌아온다.', { prep: (S) => S.setGithub(null), run: (T) => T.click('[data-act=connect]') });
   s('G19', '알림: 레포를 연결했어요', '#/vault/p/p2', '', { run: (T) => steps(T, () => T.click('[data-act=connect]'), () => T.click('.rf-repo input[value*="budget-bot"]'), () => T.ok()) });
   s('G20', '알림: 연결을 해제했어요', '#/vault/p/p1', '경험 카드는 그대로 남는다.', { run: (T) => T.click('[data-act=unlink]') });
   s('G21', '알림: 되돌렸어요', '#/vault/p/p1', '되돌리기가 있는 모든 알림이 이 알림으로 이어진다.', { run: (T) => steps(T, () => T.click('[data-act=unlink]'), () => T.click('.toast button')) });
@@ -208,6 +208,7 @@
   s('G30', '프로젝트 삭제 확인 (카드가 없음)', '#/home', '', { as: 'new', prep: (S) => mine(S), run: (T, S) => steps(T, () => toP()(T, S), () => T.click('.page-head [data-act=remove]')) });
   s('G31', '알림: 답을 삭제했어요', '#/vault/p/p1', '', { run: (T, S) => { const c = S.dailyOf('p1'); S.addMsg(c.id, { who: 'me', text: '배포 순서를 문서로 정리했다.' }); App.rerender(); return T.click('[data-dq=del]'); } });
   s('G32', '알림: 프로젝트를 완료했어요', '#/vault/p/p1', '종료일이 오늘로 적힌다. 되돌리기가 있는 알림은 6초 동안 보인다.', { run: (T) => T.click('[data-act=done]') });
+  s('G33', '프로젝트 (GitHub 계정 연결 전)', '#/vault/p/p2', '「GitHub 계정 연결하기」는 GitHub 연결 화면으로 간다. 연결하면 돌아와서 레포를 고른다.', { prep: (S) => S.setGithub(null) });
 
   /* ============================================================ */
   group('GitHub로 카드 만들기');
