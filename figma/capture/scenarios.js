@@ -407,10 +407,9 @@
   const off = { prep: (S) => S.setGithub(null) };
   s('P01', '연결 전', '#/github', 'GitHub 계정을 연결하는 곳은 여기 하나다. 다른 화면에서는 여기로 보내고, 연결하면 하던 일로 돌아간다.', off);
   s('P02', '연결됨', '#/github', '불러온 레포를 최근에 푸시한 것부터 보여 준다. 실제 계정이면 주소를 눌러 GitHub에서 연다.');
-  s('P03', '연결 전: 하던 일이 있음', '#/vault', '새 프로젝트 창에서 계정을 연결하러 온 경우. 「돌아가기」로 하던 일로 돌아간다.', { prep: off.prep, run: (T, S, App) => steps(T, () => T.click('[data-act=new]'), () => T.click('[data-rf=link]'), () => T.wait(150)) });
   s('P04', '연결됨: 일부를 가져오지 못함', '#/github', '', { prep: (S) => { S.github().warnings = ['조직은 10개까지만 가져왔어요.', 'campus-hack: 레포를 가져오지 못했어요.']; } });
   s('P05', '연결됨: 공개 레포가 없음', '#/github', '', { prep: (S) => S.github().owners.forEach((o) => { o.repos = []; }) });
-  s('P06', '시작하기 중에 연결', '#/github', '시작하기 전 계정에는 메뉴 없이 보인다.', { as: 'fresh' });
+  s('P06', '시작하기 중에 연결', '#/github', '시작하기 전 계정에는 메뉴 없이 보인다. 나갈 길이 없으므로 이때만 「돌아가기」가 있다.', { as: 'fresh' });
   s('P07', 'GitHub 인증', '#/github', '프로토타입에서만 보이는 창. 실제 서비스에서는 GitHub의 로그인과 허용 화면으로 간다.', Object.assign({ run: auth }, off));
   s('P08', 'GitHub 인증: 아이디가 빔', '#/github', '', Object.assign({ run: (T) => steps(T, auth, () => T.ok()) }, off));
   s('P09', 'GitHub 인증: 확인하는 중', '#/github', '계정 확인, 조직 찾기, 레포와 프로젝트 불러오기, 기여한 레포 찾기 차례로 글이 바뀐다.', Object.assign({ run: (T) => { CAP.net = hang; return login('minseo-lee')(T); } }, off));
