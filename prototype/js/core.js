@@ -647,7 +647,7 @@ window.App = window.App || {};
       el.addEventListener('pointerenter', hold); el.addEventListener('pointerleave', go); el.addEventListener('focusin', hold); el.addEventListener('focusout', go);
     },
     // 카드가 없는 곳의 단추
-    makeCard({ project = '', kw = '' } = {}) { return `<button type="button" class="btn btn-primary" data-chat data-chat-project="${esc(project)}" data-chat-kw="${esc(kw)}">${App.icon('chat', 16)}AI 채팅으로 만들기</button>`; },
+    makeCard({ kw = '' } = {}) { return `<button type="button" class="btn btn-primary" data-chat data-chat-kw="${esc(kw)}">${App.icon('chat', 16)}AI 채팅으로 만들기</button>`; },
     // 입력칸 이름 옆의 필수·선택 표시
     REQ: '<span class="pf-req" aria-hidden="true">*</span>', OPT: '<span class="subtle">(선택)</span>',
     // 남은 날 알약 (홈 · 지원 기업). 사흘 안이면 빨강

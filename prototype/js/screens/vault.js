@@ -1,13 +1,12 @@
 /* 경험 위키 — #/vault            프로젝트 폴더 (?cat=<카테고리>&page=<쪽>)
-              #/vault?view=cards 경험 카드 (?q=<제목>&kw=<역량>&project=<프로젝트 id>&page=<쪽>) */
+              #/vault?view=cards 경험 카드 (?q=<제목>&kw=<역량>&page=<쪽>) */
 (function (App) {
   const esc = (s) => App.ui.esc(s); const S = App.store;
   const PER = { projects: 12, cards: 8 };
 
   function readState(params) {
     const kw = App.keywords.has(params.kw) ? params.kw : ''; const q = params.q || '';
-    const project = S.getProject(params.project) ? params.project : '';
-    return { view: params.view === 'cards' || kw || q || project ? 'cards' : 'projects', kw, q, project, cat: App.categories.includes(params.cat) ? params.cat : '', page: Math.max(1, parseInt(params.page, 10) || 1) };
+    return { view: params.view === 'cards' || kw || q ? 'cards' : 'projects', kw, q, cat: App.categories.includes(params.cat) ? params.cat : '', page: Math.max(1, parseInt(params.page, 10) || 1) };
   }
 
   // 한 쪽만큼 자른다. 지운 뒤 쪽이 줄었으면 마지막 쪽으로
@@ -28,20 +27,20 @@
   /* ---------- 경험 카드 ---------- */
   function findCards(st) {
     const tokens = st.q.toLowerCase().split(/\s+/).filter(Boolean);
-    return S.list().filter((e) => (!st.kw || e.keywords.includes(st.kw)) && (!st.project || e.projectId === st.project) && tokens.every((t) => e.title.toLowerCase().includes(t)));
+    return S.list().filter((e) => (!st.kw || e.keywords.includes(st.kw)) && tokens.every((t) => e.title.toLowerCase().includes(t)));
   }
   function cardsHTML(st) {
     const list = findCards(st);
     if (list.length) return paged(st, list, (e) => App.ui.expCard(e, { matched: st.kw ? [st.kw] : [] }), 'exp-grid');
-    const on = st.q || st.kw; const only = !on && st.project;
-    return `<div class="empty"><div class="empty-title">${on ? '조건에 맞는 경험 카드가 없어요' : only ? '이 프로젝트에는 아직 경험 카드가 없어요' : '아직 경험 카드가 없어요'}</div>
-      <div class="vt-empty-acts">${on || only ? '<button type="button" class="btn" data-act="clear">전체 보기</button>' : ''}${!on || st.kw ? App.ui.makeCard({ project: st.project, kw: st.kw }) + (S.projects().length ? `<button type="button" class="btn" data-act="new-manual">${App.icon('edit', 16)}직접 만들기</button>` : '') : ''}</div></div>`;
+    const on = st.q || st.kw;
+    return `<div class="empty"><div class="empty-title">${on ? '조건에 맞는 경험 카드가 없어요' : '아직 경험 카드가 없어요'}</div>
+      <div class="vt-empty-acts">${on ? '<button type="button" class="btn" data-act="clear">전체 보기</button>' : ''}${!on || st.kw ? App.ui.makeCard({ kw: st.kw }) + (S.projects().length ? `<button type="button" class="btn" data-act="new-manual">${App.icon('edit', 16)}직접 만들기</button>` : '') : ''}</div></div>`;
   }
   // 새 경험 카드: 카드는 반드시 프로젝트 안에 있으므로 프로젝트를 먼저 고른다
-  function openNewCard(project, how = 'chat') {
+  function openNewCard(how) {
     App.ui.modal({
       title: '새 경험 카드', confirmText: '다음',
-      body: `<div class="field"><label class="label" for="nc-project">프로젝트</label><select class="select" id="nc-project">${S.projects().map((p) => `<option value="${esc(p.id)}" ${p.id === project ? 'selected' : ''}>${esc(p.title)}</option>`).join('')}</select></div>
+      body: `<div class="field"><label class="label" for="nc-project">프로젝트</label><select class="select" id="nc-project">${S.projects().map((p) => `<option value="${esc(p.id)}">${esc(p.title)}</option>`).join('')}</select></div>
         <div class="field" role="radiogroup" aria-label="만드는 방법"><label class="choice"><input type="radio" name="nc-how" value="chat" ${how === 'chat' ? 'checked' : ''} /><span class="choice-main"><span class="choice-title">AI 채팅으로 만들기</span></span></label>
         <label class="choice"><input type="radio" name="nc-how" value="manual" ${how === 'manual' ? 'checked' : ''} /><span class="choice-main"><span class="choice-title">직접 만들기</span></span></label></div>`,
       onConfirm(r) {
@@ -54,10 +53,8 @@
   const listHTML = (st) => (st.view === 'cards' ? cardsHTML(st) : projectsHTML(st));
   function filterHTML(st) {
     if (st.view === 'projects') return `<div class="vt-filter">${App.ui.pillRow([{ v: '', label: '전체' }].concat(App.categories.map((c) => ({ v: c, label: c }))), st.cat, '프로젝트 카테고리')}</div>`;
-    const p = S.getProject(st.project);
     return `<div class="vt-filter vt-filter-cards">${App.ui.pillRow([{ v: '', label: '전체' }].concat(App.keywords.names().map((k) => ({ v: k, label: k }))), st.kw, '역량')}
-      <label class="vt-search"><img src="assets/figma/search.svg" width="18" height="18" alt="" /><input type="search" id="vt-q" value="${esc(st.q)}" placeholder="제목을 검색하세요" aria-label="경험 카드 제목 검색" /></label></div>
-      ${p ? `<p class="vt-in"><span class="chip"><span>${esc(p.title)}</span><button type="button" class="chip-x" data-act="unproject" aria-label="${esc(p.title)} 조건 지우기">${App.icon('close', 14)}</button></span></p>` : ''}`;
+      <label class="vt-search"><img src="assets/figma/search.svg" width="18" height="18" alt="" /><input type="search" id="vt-q" value="${esc(st.q)}" placeholder="제목을 검색하세요" aria-label="경험 카드 제목 검색" /></label></div>`;
   }
 
   App.screens.vault = {
@@ -77,7 +74,7 @@
       const refresh = (keepPage) => {
         if (!keepPage) st.page = 1;
         q('#vt-list').innerHTML = listHTML(st); q('#vt-count').textContent = st.view === 'cards' ? `경험 카드 ${findCards(st).length}장` : `프로젝트 ${S.projects().filter((p) => !st.cat || p.category === st.cat).length}개`;
-        const qs = new URLSearchParams(st.view === 'cards' ? { view: 'cards' } : {}); ['q', 'project', 'kw', 'cat'].forEach((k) => { if (st[k]) qs.set(k, st[k]); }); if (st.page > 1) qs.set('page', st.page);
+        const qs = new URLSearchParams(st.view === 'cards' ? { view: 'cards' } : {}); ['q', 'kw', 'cat'].forEach((k) => { if (st[k]) qs.set(k, st[k]); }); if (st.page > 1) qs.set('page', st.page);
         const s = String(qs); history.replaceState(history.state, '', '#/vault' + (s ? '?' + s : ''));
       };
       const off = App.ui.pillRowMount(root, (v) => { st[st.view === 'cards' ? 'kw' : 'cat'] = v; refresh(); });
@@ -88,10 +85,9 @@
           edit: () => App.ui.openProjectModal(S.getProject(id), () => { App.rerender(); App.ui.toast('프로젝트를 저장했어요'); }),
           archive: () => App.ui.archiveProject(S.getProject(id), App.rerender), remove: () => App.ui.removeProject(S.getProject(id), App.rerender),
           new: () => App.repoFlow.openNewProject((p) => App.navigate('#/vault/p/' + encodeURIComponent(p.id)), { category: st.cat }),
-          'new-card': () => openNewCard(st.project),
-          'new-manual': () => (st.project ? App.ui.openManualCard(st.project) : openNewCard('', 'manual')),
+          'new-card': () => openNewCard('chat'),
+          'new-manual': () => openNewCard('manual'),
           clear: () => App.navigate(st.view === 'cards' ? '#/vault?view=cards' : '#/vault'),
-          unproject: () => { st.project = ''; b.closest('.vt-in').remove(); refresh(); },
         };
         if (acts[b.dataset.act]) acts[b.dataset.act]();
       };
