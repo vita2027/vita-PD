@@ -35,15 +35,15 @@
 
   const id = new URLSearchParams(location.search).get('cap'); let sc = null;
   CAP.add = (s) => CAP.list.push(s);
-  const NEW = { id: 'u1', email: 'minseo@example.com', name: '이민서', salt: 'x', hash: 'x', createdAt: '2026-11-28' };
+  const NEW = { id: 'u1', email: 'minseo@example.com', name: '이민서', createdAt: '2026-11-28' };
   CAP.boot = () => { // 시나리오를 모두 읽은 뒤
     sc = CAP.list.find((s) => s.id === id); if (!sc) return;
     localStorage.clear(); const as = sc.as || 'demo';
-    if (as !== 'demo') localStorage.setItem('rewrite-accounts', JSON.stringify([NEW]));
+    if (as !== 'demo') localStorage.setItem('rewrite-kakao', JSON.stringify(NEW));
     if (as !== 'none') localStorage.setItem('rewrite-session', JSON.stringify(as === 'demo' ? 'demo' : 'u1'));
     history.replaceState(null, '', location.pathname + location.search + sc.hash);
     document.addEventListener('DOMContentLoaded', () => { // 앱의 첫 그리기보다 먼저
-      App.auth.MIN_PASSWORD = 8; if (as === 'new') App.store.state.user.onboarded = true;
+      if (as === 'new') App.store.state.user.onboarded = true;
       if (sc.prep) sc.prep(App.store, App); App.store.touch();
     });
   };

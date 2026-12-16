@@ -36,6 +36,9 @@
   --blue-50: #e3ebf7;   /* F 경험 카드 바깥 면 */
   --blue-700: #243ec2;  /* F 경험 카드 역량 */
 
+  --kakao: #fee500;     /* 카카오 로그인 버튼 (카카오가 정한 색) */
+  --on-kakao: rgba(0, 0, 0, .85);
+
   /* ---- 쓰임 토큰: 화면은 이 이름을 쓴다. 값은 위 단계 중 하나 ---- */
   --bg: var(--white);
   --surface: var(--white);
@@ -524,7 +527,6 @@ a.list-row:focus-visible, button.list-row:focus-visible, .list-row:focus-visible
 .auth-form > .brand { display: none; }
 .auth-form h1 { font-size: var(--fs-xl); letter-spacing: -0.025em; margin-bottom: 24px; }
 .auth-form .btn-block { margin-top: 24px; }
-.auth-alt { margin: 16px 0; text-align: center; font-size: var(--fs-sm); color: var(--text-2); }
 
 /* ===== 이력서 종이 ===== */
 .paper { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; box-shadow: var(--shadow); padding: 48px 52px; font-size: 14px; line-height: 1.65; }

@@ -4,7 +4,7 @@
 
 **콘셉트: 누구나 편하게 쓰는 서비스.** 흰 바탕에 꽉 찬 주황 하나, 알약 모양 조작과 넉넉한 여백. 검은 면과 파란 캐릭터는 경험 카드의 상징이라 경험 카드에 관한 것에만 쓴다. 사내 업무 도구처럼 각지고 빽빽하게 만들지 않는다.
 
-대표 장면은 로그인 왼쪽이다. 경험 카드를 크게 펼친 모습(하늘색 면, 검은 면의 소개 글과 캐릭터) 아래에서 이력서(`.au-paper`)에 말한 문장이 적히고 이력서 문장으로 바뀐다. 한 번만 움직이고 멈추며, 건너뛰기와 다시 보기가 있고, 움직임 줄이기를 켜면 완성된 모습만 보인다. 저절로 움직이는 장면은 여기뿐이다. 그 밖의 움직임은 사용자의 행동에 대한 답일 때만 쓴다: AI 채팅 오른쪽에서 카드를 고르면 그 카드가 제자리에서 펼쳐지고(FLIP), AI가 카드를 바꾸면 그 카드가 펼쳐지며 바뀐 칸이 보인다. 바뀐 직후 한 번만 움직이고, 움직임 줄이기를 켜면 움직이지 않는다.
+대표 장면은 로그인 왼쪽이다. 경험 카드를 크게 펼친 모습(하늘색 면, 검은 면의 소개 글과 캐릭터) 아래에서 이력서(`.au-paper`)에 말한 문장이 적히고 이력서 문장으로 바뀐다. 한 번만 움직이고 멈추며(건너뛰기·다시 보기 버튼은 두지 않는다), 움직임 줄이기를 켜면 완성된 모습만 보인다. 저절로 움직이는 장면은 여기뿐이다. 그 밖의 움직임은 사용자의 행동에 대한 답일 때만 쓴다: AI 채팅 오른쪽에서 카드를 고르면 그 카드가 제자리에서 펼쳐지고(FLIP), AI가 카드를 바꾸면 그 카드가 펼쳐지며 바뀐 칸이 보인다. 바뀐 직후 한 번만 움직이고, 움직임 줄이기를 켜면 움직이지 않는다.
 
 ## 1. 색 규칙 (가장 중요)
 색은 Figma Color 프레임의 **Neutral · Primary · Red**와 경험 카드의 하늘색·파랑뿐이다. 메인 색은 Primary 600 `#FF8F3F`다. 굵은 값이 Figma에 있는 값이고, 나머지는 옅은 바탕과 작은 글자(대비 AA)에 쓰려고 이어 만든 값이다.
@@ -103,7 +103,7 @@ ${App.ui.pillRow([{ v: '', label: '전체' }, { v: '학업', label: '학업' }],
 
 <!-- 로그인: 모바일에서는 auth-form 만 -->
 <div class="auth"><div class="auth-brand"><a class="brand">…</a><div class="au-pitch"><h2>한 줄 약속</h2><p>설명</p></div>.au-paper</div>
-  <form class="auth-form"><a class="brand">…</a><h1>로그인</h1>.field… <button class="btn btn-primary btn-lg btn-block">로그인</button><p class="auth-alt">처음이신가요? <a class="link">회원가입</a></p></form></div>
+  <section class="auth-form"><a class="brand">…</a><h1>로그인</h1><p class="au-lead">…</p><button class="btn btn-lg btn-block au-kakao">${I('kakao',20)}카카오 로그인</button></section></div>
 
 <!-- 사이드바 / 하단 메뉴: 글자는 꼭 .nav-label 로 감싼다 -->
 <a class="nav-item active" aria-current="page"><span class="ico">${I('wiki',20)}</span><span class="nav-label">경험 위키</span></a>

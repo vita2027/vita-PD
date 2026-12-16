@@ -21,22 +21,12 @@
 
   /* ============================================================ */
   group('로그인');
-  s('A01', '로그인', '#/login', '로그인하지 않고 들어오면 가장 먼저 보이는 화면.\n왼쪽: 편하게 말한 문장이 이력서 문장으로 바뀌는 소개가 한 번 재생된다. 끝나면 「다시 보기」.\n로그인하면 원래 가려던 화면, 없으면 홈으로 간다.', { as: 'none', motion: true, run: (T) => T.click('[data-replay]') });
-  s('A02', '로그인: 소개가 재생되는 중', '#/login', '말한 문장이 적히고, 취소선이 그어진 뒤 이력서 문장이 나타난다. 「건너뛰기」를 누르면 끝난 모습으로 간다.\n움직임 줄이기를 켠 사람에게는 끝난 모습만 보이고 단추가 없다.', { as: 'none', motion: true, run: (T) => T.wait(2600) });
-  s('A03', '로그인: 이메일을 적지 않음', '#/login', '「로그인」을 눌렀을 때 첫 번째로 틀린 칸 하나에 안내를 보이고 커서를 옮긴다. 다시 적기 시작하면 안내가 사라진다.', { as: 'none', focus: true, run: (T) => T.click('[type=submit]') });
-  s('A04', '로그인: 비밀번호를 적지 않음', '#/login', '이메일은 적고 비밀번호가 빈 채로 누른 경우.', { as: 'none', run: (T) => steps(T, () => T.type('#au-email', 'minseo@example.com'), () => T.click('[type=submit]')) });
-  s('A05', '로그인: 이메일이나 비밀번호가 틀림', '#/login', '어느 쪽이 틀렸는지는 알려 주지 않는다.', { as: 'none', run: (T) => steps(T, () => T.type('#au-email', 'nobody@example.com'), () => T.type('#au-password', 'wrongpass'), () => T.click('[type=submit]'), () => T.wait(400)) });
-  s('A06', '로그인: 예시 계정의 이메일을 적음', '#/login', '예시 계정은 비밀번호가 없어서 아래 단추로 들어가게 안내한다.', { as: 'none', run: (T) => steps(T, () => T.type('#au-email', 'junho@example.com'), () => T.type('#au-password', '12345678'), () => T.click('[type=submit]')) });
-  s('A07', '로그인: 비밀번호 보기', '#/login', '눈 모양 단추를 누르면 비밀번호가 글자로 보인다. 다시 누르면 가려진다.', { as: 'none', run: (T) => steps(T, () => T.type('#au-email', 'minseo@example.com'), () => T.type('#au-password', 'vita2026!'), () => T.click('[data-eye]')) });
-  s('A08', '로그인: 확인하는 중', '#/login', '누른 뒤 답이 올 때까지 단추가 꺼지고 글이 바뀐다. 두 번 눌리지 않는다.', { as: 'none', run: (T, S, App) => { App.auth.login = hang; return steps(T, () => T.type('#au-email', 'minseo@example.com'), () => T.type('#au-password', 'vita2026!'), () => T.click('[type=submit]')); } });
-  s('A09', '로그인: 알 수 없는 오류', '#/login', '어느 칸의 문제인지 모르는 오류는 이메일 칸 아래에 보인다.', { as: 'none', run: (T, S, App) => { App.auth.login = () => Promise.reject(new Error('x')); return steps(T, () => T.type('#au-email', 'minseo@example.com'), () => T.type('#au-password', 'vita2026!'), () => T.click('[type=submit]')); } });
-  s('A10', '회원가입', '#/signup', '로그인 화면의 「회원가입」에서 온다. 가입하면 바로 로그인되고 시작하기로 간다.', { as: 'none' });
-  s('A11', '회원가입: 이름을 적지 않음', '#/signup', '이름, 이메일, 비밀번호 차례로 살피고 처음 틀린 칸 하나만 알려 준다.', { as: 'none', run: (T) => T.click('[type=submit]') });
-  s('A12', '회원가입: 이메일 모양이 틀림', '#/signup', '', { as: 'none', run: (T) => steps(T, () => T.type('#au-name', '이민서'), () => T.type('#au-email', 'minseo'), () => T.type('#au-password', 'vita2026!'), () => T.click('[type=submit]')) });
-  s('A13', '회원가입: 비밀번호가 짧음', '#/signup', '8자보다 짧으면 「8자 이상」 안내 자리에 오류가 보인다.', { as: 'none', run: (T) => steps(T, () => T.type('#au-name', '이민서'), () => T.type('#au-email', 'minseo2@example.com'), () => T.type('#au-password', '1234'), () => T.click('[type=submit]')) });
-  s('A14', '회원가입: 이미 가입한 이메일', '#/signup', '', { as: 'none', run: (T) => steps(T, () => T.type('#au-name', '이민서'), () => T.type('#au-email', 'minseo@example.com'), () => T.type('#au-password', 'vita2026!'), () => T.click('[type=submit]')) });
-  s('A15', '회원가입: 만드는 중', '#/signup', '', { as: 'none', run: (T, S, App) => { App.auth.signup = hang; return steps(T, () => T.type('#au-name', '이민서'), () => T.type('#au-email', 'minseo2@example.com'), () => T.type('#au-password', 'vita2026!'), () => T.click('[type=submit]')); } });
+  s('A01', '로그인', '#/login', '로그인하지 않고 들어오면 가장 먼저 보이는 화면. 로그인은 카카오 하나뿐이고, 처음이면 가입된다.\n왼쪽: 편하게 말한 문장이 이력서 문장으로 바뀌는 소개가 한 번 재생되고 멈춘다.\n「예시 계정으로 둘러보기」는 개발하는 동안에만 보인다.\n로그인하면 원래 가려던 화면, 없으면 홈으로 간다.', { as: 'none' });
+  s('A02', '로그인: 소개가 재생되는 중', '#/login', '말한 문장이 적히고, 취소선이 그어진 뒤 이력서 문장이 나타난다.\n움직임 줄이기를 켠 사람에게는 끝난 모습만 보인다.', { as: 'none', motion: true, run: (T) => T.wait(2600) });
   s('A16', '알림: 로그아웃했어요', '#/settings', '사이드바의 계정 메뉴나 설정에서 로그아웃하면 묻지 않고 로그인 화면으로 온다. 알림은 2.6초 뒤 사라진다.', { run: (T) => T.click('#screen [data-logout]') });
+  const first = { as: 'none', prep: () => localStorage.removeItem('rewrite-kakao') }; // 가입한 적이 없는 브라우저
+  s('A17', '카카오 로그인', '#/login', '프로토타입에서만 보이는 창. 실제 서비스에서는 카카오의 로그인 화면으로 간다.\n처음 한 번만 닉네임을 묻고, 가입한 뒤에는 바로 로그인된다.', Object.assign({ run: (T) => T.click('[data-kakao]') }, first));
+  s('A18', '카카오 로그인: 닉네임을 적지 않음', '#/login', '', Object.assign({ run: (T) => steps(T, () => T.click('[data-kakao]'), () => T.ok()) }, first));
 
 
   /* ============================================================ */
@@ -454,10 +444,8 @@
   s('Q03', '설정: 이름을 고치는 중', '#/settings', 'Enter로도 저장한다.', { focus: true, run: (T) => { T.$('#set-name').focus(); return T.type('#set-name', '김준호2'); } });
   s('Q04', '설정: 저장함', '#/settings', '사이드바의 이름도 바로 바뀐다.', { run: (T) => steps(T, () => T.type('#set-job', '서버 개발자'), () => T.$('#set-job').dispatchEvent(new CustomEvent('wr-save', { bubbles: true }))) });
   s('Q05', '설정: 이름이 빔', '#/settings', '', { run: (T) => steps(T, () => T.type('#set-name', ''), () => T.$('#set-name').dispatchEvent(new CustomEvent('wr-save', { bubbles: true }))) });
-  s('Q06', '회원 탈퇴', '#/settings', '비밀번호를 한 번 더 확인한다.', { as: 'new', run: (T) => T.click('[data-act=leave]') });
-  s('Q07', '회원 탈퇴: 비밀번호가 빔', '#/settings', '', { as: 'new', run: (T) => steps(T, () => T.click('[data-act=leave]'), () => T.ok()) });
-  s('Q08', '회원 탈퇴: 비밀번호가 틀림', '#/settings', '', { as: 'new', run: (T) => steps(T, () => T.click('[data-act=leave]'), () => T.type('#set-pw', 'wrongpass'), () => T.ok(), () => T.wait(400)) });
-  s('Q09', '알림: 탈퇴했어요', '#/settings', '', { as: 'new', run: (T, S, App) => { App.auth.remove = async () => App.auth.logout(); return steps(T, () => T.click('[data-act=leave]'), () => T.type('#set-pw', 'vita2026!'), () => T.ok(), () => T.wait(250)); } });
+  s('Q06', '회원 탈퇴', '#/settings', '실제 서비스에서는 카카오로 한 번 더 로그인해 본인을 확인한다.', { as: 'new', run: (T) => T.click('[data-act=leave]') });
+  s('Q09', '알림: 탈퇴했어요', '#/settings', '', { as: 'new', run: (T) => steps(T, () => T.click('[data-act=leave]'), () => T.ok(), () => T.wait(250)) });
   s('Q10', '예시 데이터 처음으로 되돌리기', '#/settings', '', { run: (T) => T.click('[data-act=leave]') });
   s('Q11', '알림: 예시 데이터를 되돌렸어요', '#/settings', '', { run: (T) => steps(T, () => T.click('[data-act=leave]'), () => T.ok(), () => T.wait(250)) });
   s('Q12', '알림: 이름이 비어 있음', '#/settings', '이름을 비우고 다른 화면으로 가면 저장하지 않는다.', { run: (T) => steps(T, () => T.type('#set-name', ''), () => T.go('#/home')) });
@@ -476,7 +464,6 @@
   group('모바일 (390)');
   const m = (id, title, hash, note = '', o = {}) => s(id, title, hash, note, Object.assign({}, M, o));
   m('S01', '로그인', '#/login', '소개는 보이지 않고 로고와 캐릭터만 남는다.', { as: 'none' });
-  m('S02', '회원가입', '#/signup', '', { as: 'none' });
   m('S03', '시작하기 1단계', '#/onboarding', '', { as: 'fresh' });
   m('S04', '시작하기 2단계', '#/onboarding?step=project', '', { as: 'fresh', run: (T) => T.click('[data-mode=manual]') });
   m('S05', '홈', '#/home', '아래 메뉴 5개: 홈, AI 채팅, 위키, 이력서, 지원. 타임라인과 보관함은 위쪽 계정 메뉴에 있다.');

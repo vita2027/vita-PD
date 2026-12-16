@@ -1,22 +1,6 @@
-/* 로그인 · 회원가입 — #/login · #/signup (App.auth 의 로컬 계정) */
+/* 로그인 — #/login. 카카오 하나뿐이고, 처음 로그인하면 가입된다 (App.auth) */
 (function (App) {
   const esc = (s) => App.ui.esc(s);
-  const PW = App.auth.MIN_PASSWORD;
-  const FIELDS = {
-    name: { label: '이름', type: 'text', auto: 'name', ph: '이름 또는 닉네임' },
-    email: { label: '이메일', type: 'email', auto: 'username', ph: 'name@example.com' },
-    password: { label: '비밀번호', type: 'password', auto: 'current-password', ph: '' },
-  };
-  const VIEW = {
-    login: { h: '로그인', fields: ['email', 'password'], cta: '로그인', busy: '확인하는 중', other: '아직 계정이 없나요?', otherHref: '#/signup', otherLabel: '회원가입' },
-    signup: { h: '회원가입', fields: ['name', 'email', 'password'], cta: '가입하기', busy: '만드는 중', other: '이미 계정이 있나요?', otherHref: '#/login', otherLabel: '로그인' },
-  };
-  function fieldHTML(k, signup) {
-    const f = FIELDS[k]; const pw = k === 'password';
-    return `<div class="field" data-field="${k}"><label class="label" for="au-${k}">${f.label}</label>
-      <div class="au-input"><input class="input" id="au-${k}" name="${k}" type="${f.type}" autocomplete="${pw && signup ? 'new-password' : f.auto}" ${k === 'name' ? 'maxlength="20"' : 'autocapitalize="off" spellcheck="false"'} placeholder="${esc(f.ph)}" aria-describedby="au-${k}-msg" />${pw ? `<button type="button" class="icon-btn au-eye" data-eye aria-label="비밀번호 보기" aria-pressed="false">${App.icon('eye')}</button>` : ''}</div>
-      <p class="field-hint" id="au-${k}-msg">${pw && signup ? `${PW}자 이상` : ''}</p></div>`;
-  }
 
   /* ---------- 왼쪽: 경험 카드처럼 꾸민 소개 아래에서, 말한 문장이 이력서 문장으로 바뀌며 한 장이 채워진다 (한 번만) ---------- */
   const SCENES = [
@@ -40,14 +24,11 @@
         <div class="au-p-title">학력</div><div class="au-bars">${bars(56, 80, 40)}</div></div></div>`;
   }
   function play(root) {
-    const paper = root.querySelector('[data-paper]'); const btn = root.querySelector('[data-replay]'); const slots = [...paper.querySelectorAll('.au-slot')];
-    let run = 0; let timer = 0;
-    const label = (on) => { btn.innerHTML = on ? '건너뛰기' : `${App.icon('refresh', 15)}다시 보기`; btn.dataset.on = on ? '1' : ''; };
-    function end() { run++; clearTimeout(timer); slots.forEach((li) => { const t = li.querySelector('[data-say]'); t.textContent = t.dataset.say; li.className = 'au-slot is-in is-struck is-line is-marked is-done'; }); label(false); }
+    const paper = root.querySelector('[data-paper]'); const slots = [...paper.querySelectorAll('.au-slot')]; let timer = 0; let on = true;
+    const wait = (ms) => new Promise((ok) => { timer = setTimeout(ok, ms); }); const live = () => on && paper.isConnected;
     async function start() {
-      const id = ++run; const wait = (ms) => new Promise((ok) => { timer = setTimeout(ok, ms); }); const live = () => id === run && paper.isConnected;
-      paper.classList.add('is-reset'); slots.forEach((li) => { li.className = 'au-slot'; li.querySelector('[data-say]').textContent = ''; }); void paper.offsetWidth; paper.classList.remove('is-reset');
-      label(true); await wait(700);
+      slots.forEach((li) => { li.querySelector('[data-say]').textContent = ''; });
+      await wait(700);
       for (const li of slots) {
         if (!live()) return;
         const t = li.querySelector('[data-say]'); const step = async (c, ms) => { li.classList.add(c); await wait(ms); return live(); };
@@ -60,57 +41,44 @@
         if (!await step('is-marked', 1000)) return;
         if (!await step('is-done', 500)) return;
       }
-      label(false);
     }
-    btn.onclick = () => { if (btn.dataset.on) end(); else start(); };
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { end(); btn.hidden = true; } else start();
-    return () => { run++; clearTimeout(timer); };
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) slots.forEach((li) => { li.className = 'au-slot is-in is-struck is-line is-marked is-done'; }); else start();
+    return () => { on = false; clearTimeout(timer); };
   }
 
-  function screen(kind) {
-    const v = VIEW[kind]; const signup = kind === 'signup';
-    return {
-      title: v.h, layout: 'full',
-      render() {
-        const brand = '<div class="brand"><img class="brand-logo" src="assets/vita-logo.svg" alt="vita" /></div>';
-        return `<div class="auth"><section class="auth-brand">${brand}
-            <div class="au-pitch"><div><h2>편하게 말한 경험이<br>이력서 한 줄이 돼요</h2>
-              <p>AI와 이야기하거나 GitHub를 연결하면 경험 카드로 정리하고, 이력서와 자소서까지 이어 써요.</p></div>${App.ui.character([], 'au-char')}</div>
-            ${paperHTML()}
-            <button type="button" class="btn btn-sm au-replay" data-replay></button></section>
-          <form class="auth-form" novalidate data-au-form>${brand}${App.ui.character([], 'au-char-sm')}<h1>${v.h}</h1>
-            ${v.fields.map((k) => fieldHTML(k, signup)).join('')}
-            <button class="btn btn-primary btn-lg btn-block" type="submit">${v.cta}</button>
-            <button type="button" class="btn btn-lg btn-block au-demo" data-demo>예시 계정으로 둘러보기</button>
-            <p class="auth-alt">${v.other} <a class="link" href="${v.otherHref}">${v.otherLabel}</a></p>
-            <p class="field-hint au-note">프로토타입이라 계정과 데이터는 이 브라우저에만 저장돼요. 다른 곳에서 쓰는 비밀번호는 쓰지 마세요.</p>
-          </form></div>`;
+  /* ---------- 카카오 로그인 (모의) ---------- */
+  function kakaoModal() {
+    App.ui.modal({
+      title: '카카오 로그인', confirmText: '시작하기',
+      body: `<div class="banner au-mock">${App.icon('kakao')}<span>프로토타입이라 카카오 로그인 화면 대신 보여 드려요. 실제 서비스에서는 카카오로 이동해서 로그인해요.</span></div>
+        <div class="field"><label class="label" for="au-nick">카카오 닉네임</label><input class="input" id="au-nick" maxlength="20" autocomplete="nickname" aria-describedby="au-nick-e" /><p class="field-error" id="au-nick-e" role="alert" hidden></p></div>`,
+      onOpen(m) { const i = m.querySelector('#au-nick'); i.oninput = () => { if (i.hasAttribute('aria-invalid')) { i.removeAttribute('aria-invalid'); m.querySelector('#au-nick-e').hidden = true; } }; i.focus(); },
+      onConfirm(m) {
+        const i = m.querySelector('#au-nick'); const v = i.value.trim(); if (!v) { App.ui.fieldError(i, '카카오 닉네임을 적어 주세요.'); return false; }
+        setTimeout(() => { App.auth.loginKakao(v); App.afterLogin(); }, 0); return true;
       },
-      mount(root) {
-        const form = root.querySelector('[data-au-form]'); const ok = form.querySelector('[type=submit]'); let alive = true;
-        const hint = (k) => (k === 'password' && signup ? `${PW}자 이상` : '');
-        function setError(k, msg) {
-          const box = form.querySelector(`[data-field=${k}]`); if (!box) { App.ui.toast(msg); return; }
-          const i = box.querySelector('input'); const p = box.querySelector(`#au-${k}-msg`);
-          if (msg) i.setAttribute('aria-invalid', 'true'); else i.removeAttribute('aria-invalid');
-          p.className = msg ? 'field-error' : 'field-hint'; p.innerHTML = msg ? `${App.icon('warning', 15)}${esc(msg)}` : hint(k); if (msg) i.focus();
-        }
-        form.addEventListener('input', (ev) => { if (ev.target.name && ev.target.hasAttribute('aria-invalid')) setError(ev.target.name, ''); });
-        form.addEventListener('submit', async (ev) => {
-          ev.preventDefault(); if (ok.disabled) return;
-          v.fields.forEach((k) => setError(k, ''));
-          const data = Object.fromEntries(v.fields.map((k) => [k, form.elements[k].value]));
-          ok.disabled = true; ok.textContent = v.busy;
-          try { await App.auth[kind](data); App.afterLogin(); } catch (e) { if (alive) { ok.disabled = false; ok.textContent = v.cta; setError(e.field || 'email', e.field ? e.message : '문제가 생겼어요. 다시 시도해 주세요.'); } }
-        });
-        root.querySelector('[data-demo]').onclick = () => { App.auth.loginDemo(); App.afterLogin(); };
-        const eye = root.querySelector('[data-eye]');
-        eye.onclick = () => { const i = form.elements.password; const show = i.type === 'password'; i.type = show ? 'text' : 'password'; eye.setAttribute('aria-pressed', String(show)); eye.setAttribute('aria-label', show ? '비밀번호 숨기기' : '비밀번호 보기'); };
-        form.elements[v.fields[0]].focus(); const stop = play(root);
-        return () => { alive = false; stop(); };
-      },
-    };
+    });
   }
-  App.screens.login = screen('login');
-  App.screens.signup = screen('signup');
+
+  App.screens.login = {
+    title: '로그인', layout: 'full',
+    render() {
+      const brand = '<div class="brand"><img class="brand-logo" src="assets/vita-logo.svg" alt="vita" /></div>';
+      return `<div class="auth"><section class="auth-brand">${brand}
+          <div class="au-pitch"><div><h2>편하게 말한 경험이<br>이력서 한 줄이 돼요</h2>
+            <p>AI와 이야기하거나 GitHub를 연결하면 경험 카드로 정리하고, 이력서와 자소서까지 이어 써요.</p></div>${App.ui.character([], 'au-char')}</div>
+          ${paperHTML()}</section>
+        <section class="auth-form">${brand}${App.ui.character([], 'au-char-sm')}<h1>로그인</h1>
+          <p class="au-lead">처음이면 카카오 계정으로 바로 가입돼요.</p>
+          <button type="button" class="btn btn-lg btn-block au-kakao" data-kakao>${App.icon('kakao', 20)}카카오 로그인</button>
+          ${App.auth.DEV_LOGIN ? '<button type="button" class="btn btn-lg btn-block au-demo" data-demo>예시 계정으로 둘러보기</button>' : ''}
+          <p class="field-hint au-note">프로토타입이라 계정과 데이터는 이 브라우저에만 저장돼요.</p>
+        </section></div>`;
+    },
+    mount(root) {
+      root.querySelector('[data-kakao]').onclick = () => { if (App.auth.joined()) { App.auth.loginKakao(); App.afterLogin(); } else kakaoModal(); };
+      const demo = root.querySelector('[data-demo]'); if (demo) demo.onclick = () => { App.auth.loginDemo(); App.afterLogin(); };
+      return play(root);
+    },
+  };
 })(window.App);

@@ -764,7 +764,7 @@ window.App = window.App || {};
   // 화면 등록: App.screens.<name> = { title, layout?: 'shell'|'full', render(params) => html, mount?(root, params) => cleanupFn? }
   App.screens = App.screens || {};
   App.routes = [
-    ['#/login', 'login'], ['#/signup', 'signup'], ['#/onboarding', 'onboarding'], ['#/home', 'home'],
+    ['#/login', 'login'], ['#/onboarding', 'onboarding'], ['#/home', 'home'],
     // AI 채팅: 프로젝트마다 여러 채팅방. #/chat/new?project=&card=&kw=&text=&github=1 은 새 채팅 (card: 오른쪽에서 먼저 펼칠 카드 · github=1: GitHub 에서 이야깃거리 찾기부터)
     ['#/chat/:room', 'chat'], ['#/chat', 'chat'],
     // 프로젝트는 경험 위키 안의 묶음 페이지. /github 는 연결한 레포를 분석해 이 프로젝트의 경험 카드를 만드는 화면

@@ -20,7 +20,7 @@
       </div></section>
       <section class="section"><h2 class="section-title">GitHub 연결</h2><div class="set-rows">${githubHTML()}</div></section>
       <section class="section"><h2 class="section-title">계정</h2><div class="set-rows">
-        ${row('이메일', `<span class="set-value">${esc(me.email)}</span>`)}
+        ${row('로그인 계정', `<span class="set-value">${me.demo ? '예시 계정' : `카카오${me.email ? ` (${esc(me.email)})` : ''}`}</span>`)}
         ${row('로그아웃', '<span class="set-value"></span><button type="button" class="btn btn-sm" data-logout>로그아웃</button>')}
         ${row(me.demo ? '예시 데이터' : '회원 탈퇴', `<span class="set-value"></span><button type="button" class="btn btn-sm btn-ghost btn-danger" data-act="leave">${me.demo ? '처음으로 되돌리기' : '탈퇴하기'}</button>`)}
       </div></section></div>`;
@@ -31,7 +31,7 @@
     render: view,
     mount(root) {
       const mine = meId();
-      // 모달 안의 입력칸 아래 오류. msg 가 비면 지운다
+      // 입력칸 아래 오류. msg 가 비면 지운다
       function fieldError(field, msg) {
         const i = field.querySelector('input'); const old = field.querySelector('.field-error'); if (old) old.remove();
         if (!msg) { i.removeAttribute('aria-invalid'); i.removeAttribute('aria-describedby'); return; }
@@ -42,18 +42,12 @@
       function leave() {
         const me = App.auth.current(); if (!me) return;
         App.ui.modal({
-          title: me.demo ? '예시 데이터를 처음으로 되돌릴까요?' : '회원 탈퇴', confirmText: me.demo ? '되돌리기' : '탈퇴하기', danger: true,
+          title: me.demo ? '예시 데이터를 처음으로 되돌릴까요?' : '회원 탈퇴', confirmText: me.demo ? '되돌리기' : '카카오로 확인하고 탈퇴하기', danger: true,
           body: me.demo ? '<p>지금까지 바꾼 내용이 모두 사라져요.</p>'
-            : '<p class="set-leave">프로젝트, AI 채팅, 경험 카드, 지원 기업, 이력서가 모두 삭제되고 되돌릴 수 없어요.</p><div class="field"><label class="label" for="set-pw">비밀번호 확인</label><input class="input" id="set-pw" type="password" autocomplete="current-password" /></div>',
-          onOpen(m) { const i = m.querySelector('#set-pw'); if (i) i.oninput = () => fieldError(i.closest('.field'), ''); },
-          async onConfirm(m) {
-            const i = m.querySelector('#set-pw');
-            if (i && !i.value) { fieldError(i.closest('.field'), '비밀번호를 적어 주세요.'); i.focus(); return false; }
-            try { await App.auth.remove(i ? i.value : ''); } catch (e) {
-              if (i && i.isConnected) { fieldError(i.closest('.field'), e.field ? e.message : '문제가 생겼어요. 다시 시도해 주세요.'); i.select(); }
-              return false;
-            }
-            App.ui.closeModal(); root.querySelectorAll('[data-user]').forEach((x) => { x.value = x.defaultValue; }); if (me.demo) await App.auth.loginDemo();
+            : `<p class="set-leave">프로젝트, AI 채팅, 경험 카드, 지원 기업, 이력서가 모두 삭제되고 되돌릴 수 없어요.</p><div class="banner">${I('kakao')}<span>프로토타입이라 카카오 확인은 건너뛰어요. 실제 서비스에서는 카카오로 한 번 더 로그인해야 탈퇴돼요.</span></div>`,
+          onConfirm() {
+            App.auth.remove();
+            App.ui.closeModal(); root.querySelectorAll('[data-user]').forEach((x) => { x.value = x.defaultValue; }); if (me.demo) App.auth.loginDemo();
             App.navigate(me.demo ? '#/home' : '#/login'); App.ui.toast(me.demo ? '예시 데이터를 처음으로 되돌렸어요' : '탈퇴했어요');
             return true;
           },

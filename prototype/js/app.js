@@ -10,7 +10,7 @@
     { href: '#/apply', name: 'apply', icon: 'building', label: '지원 기업', apps: true },
   ];
   const MOBILE = [['home', '홈'], ['chat', 'AI 채팅'], ['vault', '위키'], ['resume', '이력서'], ['apply', '지원']];
-  const PUBLIC = new Set(['login', 'signup']); // 로그인하지 않아도 볼 수 있는 화면
+  const PUBLIC = new Set(['login']); // 로그인하지 않아도 볼 수 있는 화면
   // 메뉴에 없는 화면 → 어느 메뉴에 속하는지 (사이드바 강조)
   const NAV_PARENT = { card: 'vault', projects: 'vault', projectGithub: 'vault' };
 
@@ -27,7 +27,7 @@
   function accountMenu(compact) {
     const u = App.store.state.user; const me = App.auth.current();
     return `<div class="menu ${compact ? '' : 'menu-up'}">
-      <button type="button" class="account" aria-haspopup="menu" aria-expanded="false" aria-label="계정 메뉴"><span class="avatar">${esc((u.name || '나').slice(0, 1))}</span><span class="account-text"><span class="account-name">${esc(u.name)}</span><span class="account-email">${esc(me ? me.email : '')}</span></span>${App.icon('more', 18)}</button>
+      <button type="button" class="account" aria-haspopup="menu" aria-expanded="false" aria-label="계정 메뉴"><span class="avatar">${esc((u.name || '나').slice(0, 1))}</span><span class="account-text"><span class="account-name">${esc(u.name)}</span><span class="account-email">${esc(me ? me.email || '카카오 로그인' : '')}</span></span>${App.icon('more', 18)}</button>
       <div class="menu-list"><a href="#/settings">${App.icon('settings', 16)}설정</a><a href="#/github">${App.icon('github', 16)}GitHub 연결</a>${compact ? `<a href="#/timeline">${App.icon('timeline', 16)}경험 타임라인</a><a href="#/archive">${App.icon('archive', 16)}보관함</a>` : ''}<button type="button" data-logout>${App.icon('logout', 16)}로그아웃</button></div>
     </div>`;
   }
@@ -99,7 +99,7 @@
     if (document.activeElement === document.body && key && !document.querySelector('#modal-root > *')) App.ui.refocus(move === true ? null : key);
   }
 
-  // 로그인·가입한 뒤: 새 계정은 온보딩, 아니면 원래 가려던 곳
+  // 로그인한 뒤: 새 계정은 온보딩, 아니면 원래 가려던 곳
   App.afterLogin = () => { const me = App.auth.current(); const to = returnTo && (!returnTo.who || returnTo.who === me.id) ? returnTo.hash : ''; returnTo = null; App.navigate(App.store.state.user.onboarded ? to || '#/home' : '#/onboarding'); };
   App.logout = () => { if (cleanup) { try { cleanup(); } catch (e) { console.error(e); } cleanup = null; } App.auth.logout(); returnTo = null; App.ui.closeModal(); App.navigate('#/login'); App.ui.toast('로그아웃했어요'); };
 
