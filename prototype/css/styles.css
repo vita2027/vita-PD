@@ -440,6 +440,7 @@ a.list-row:focus-visible, button.list-row:focus-visible, .list-row:focus-visible
 :is(.seg-btn, .pill).is-on { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
 .pill { font-size: var(--fs-pill); }
 /* 옆으로 넘기는 칩 줄 (App.ui.pillRow) */
+.job-pick > .seg { margin: 4px 0 12px; } /* 목표 직무 (App.ui.jobPicker) */
 .pill-row { display: flex; align-items: center; gap: 13px; min-width: 0; }
 .pill-track { display: flex; gap: 13px; min-width: 0; overflow-x: auto; scrollbar-width: none; scroll-behavior: smooth; padding: 3px; margin: -3px; }
 .pill-arrows { flex: none; display: flex; gap: 6px; }

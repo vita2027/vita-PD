@@ -1,7 +1,6 @@
 /* 설정: 프로필 · GitHub 계정 · 계정. 프로필은 저장 버튼으로 */
 (function (App) {
   const esc = (s) => App.ui.esc(s); const S = App.store; const I = App.icon;
-  const JOBS = ['백엔드 개발자', '프론트엔드 개발자', '서비스 기획자', 'PM/PO', '데이터 분석가', 'UX/UI 디자이너', '마케터'];
   const meId = () => (App.auth.current() || {}).id;
   const row = (label, body, forId) => `<div class="set-row">${forId ? `<label class="set-label" for="${forId}">${label}</label>` : `<div class="set-label">${label}</div>`}<div class="set-ctrl">${body}</div></div>`;
 
@@ -16,7 +15,7 @@
     return `<div class="page page-narrow set"><header class="page-head"><h1>설정</h1></header>
       <section class="section"><h2 class="section-title">프로필</h2><div class="set-rows">
         ${row('이름', `<div class="set-field" data-field="name" data-wr><input class="input" id="set-name" data-user="name" maxlength="20" autocomplete="name" value="${esc(u.name)}" />${App.ui.wrFoot()}</div>`, 'set-name')}
-        ${row('목표 직무', `<div class="set-field" data-wr><input class="input" id="set-job" data-user="targetJob" list="set-jobs" maxlength="30" placeholder="예: 백엔드 개발자" value="${esc(u.targetJob)}" /><datalist id="set-jobs">${JOBS.map((j) => `<option value="${esc(j)}"></option>`).join('')}</datalist>${App.ui.wrFoot()}</div>`, 'set-job')}
+        ${row('목표 직무', `<div class="set-field" data-wr>${App.ui.jobPicker('set-job', u.targetJob, 'data-user="targetJob"')}${App.ui.wrFoot()}</div>`, 'set-job')}
       </div></section>
       <section class="section"><h2 class="section-title">GitHub 연결</h2><div class="set-rows">${githubHTML()}</div></section>
       <section class="section"><h2 class="section-title">계정</h2><div class="set-rows">

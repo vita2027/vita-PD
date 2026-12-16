@@ -1,13 +1,11 @@
 /* 온보딩: ① 목표 직무 ② 첫 프로젝트 (GitHub에서 가져오기 | 직접 만들기). 나중에 하면 홈으로 */
 (function (App) {
   const esc = (s) => App.ui.esc(s); const S = App.store; const I = App.icon;
-  const JOBS = ['백엔드 개발자', '프론트엔드 개발자', '서비스 기획자', 'PM/PO', '데이터 분석가', 'UX/UI 디자이너', '마케터'];
 
   function profileHTML(d) {
     return `${App.ui.character([], 'ob-char')}<h1 tabindex="-1">어떤 일을 준비하고 있나요?</h1>
       <div class="field"><label class="label" for="ob-job">목표 직무 <span class="subtle">(선택)</span></label>
-        <div class="seg ob-jobs" role="group" aria-label="직무 고르기">${JOBS.map((j) => `<button type="button" class="seg-btn" data-job="${esc(j)}">${esc(j)}</button>`).join('')}</div>
-        <input class="input" id="ob-job" data-ob="targetJob" maxlength="30" placeholder="목록에 없으면 직접 적어 주세요" value="${esc(d.targetJob)}" aria-describedby="ob-job-h" />
+        ${App.ui.jobPicker('ob-job', d.targetJob, 'data-ob="targetJob" aria-describedby="ob-job-h"')}
         <p class="field-hint" id="ob-job-h">아직 정하지 않았다면 나중에 해도 돼요. 설정에서 언제든 적을 수 있어요.</p></div>`;
   }
   const projectHTML = () => '<h1 tabindex="-1">첫 프로젝트를 만들어요</h1><div data-create></div>';
@@ -20,11 +18,8 @@
       const d = { step: params.step === 'project' ? 1 : 0, targetJob: u.targetJob || '' }; let create = null;
       const okBtn = () => box.querySelector('[data-act=next]');
 
-      // 목표 직무가 있어야 「다음」이 켜진다. 적은 글과 같은 직무 버튼이 켜진다
-      function syncJob() {
-        const job = d.targetJob.trim(); okBtn().disabled = !job;
-        box.querySelectorAll('[data-job]').forEach((x) => { const on = x.dataset.job === job; x.classList.toggle('is-on', on); x.setAttribute('aria-pressed', String(on)); });
-      }
+      // 목표 직무가 있어야 「다음」이 켜진다
+      const syncJob = () => { okBtn().disabled = !d.targetJob.trim(); };
 
       function paint(focus) {
         const last = d.step === 1; create = null; history.replaceState(history.state, '', last ? '#/onboarding?step=project' : '#/onboarding');
@@ -52,8 +47,6 @@
       }
 
       box.addEventListener('click', (ev) => {
-        const j = ev.target.closest('[data-job]');
-        if (j) { d.targetJob = j.dataset.job === d.targetJob.trim() ? '' : j.dataset.job; box.querySelector('#ob-job').value = d.targetJob; syncJob(); return; }
         const b = ev.target.closest('[data-act]'); if (!b) return;
         if (b.dataset.act === 'next') next();
         else if (b.dataset.act === 'prev') { d.step = 0; paint('h1'); window.scrollTo(0, 0); }

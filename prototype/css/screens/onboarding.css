@@ -9,8 +9,7 @@
 .ob-char { display: block; width: 128px; height: 116px; margin: 0 0 16px -8px; object-fit: contain; }
 .ob-body h1 { font-size: var(--fs-xl); letter-spacing: -0.025em; margin-bottom: 28px; }
 .ob-body h1:focus-visible { outline: none; }
-.ob-body .field > .input[data-ob] { min-height: 48px; padding-left: 16px; padding-right: 16px; }
-.ob-jobs { margin: 4px 0 12px; }
+.ob-body .input[data-ob] { min-height: 48px; padding-left: 16px; padding-right: 16px; }
 .ob-foot { position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 16px; padding: 12px 0; background: var(--bg); } /* 레포 목록이 길어도 늘 보인다 */
 .ob-foot [data-act="prev"] { margin-right: auto; margin-left: -19px; }
 

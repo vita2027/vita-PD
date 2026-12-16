@@ -121,6 +121,15 @@
     if (!on && b.parentElement.querySelectorAll('[aria-pressed="true"]').length >= App.ui.MAX_KW) { App.ui.toast(`역량은 ${App.ui.MAX_KW}개까지 고를 수 있어요`); return; }
     b.setAttribute('aria-pressed', String(!on)); b.dispatchEvent(new CustomEvent('kwpick', { bubbles: true }));
   });
+  // 목표 직무 고르기 (App.ui.jobPicker): 누르면 칸에 들어가고, 다시 누르면 지워진다. 칸의 글과 같은 버튼이 켜진다
+  document.addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-job]'); if (!b) return;
+    const i = b.closest('[data-jobpick]').querySelector('input'); i.value = b.getAttribute('aria-pressed') === 'true' ? '' : b.dataset.job; i.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  document.addEventListener('input', (ev) => {
+    const box = ev.target.closest('[data-jobpick]'); if (!box) return;
+    box.querySelectorAll('[data-job]').forEach((x) => { const on = x.dataset.job === ev.target.value.trim(); x.classList.toggle('is-on', on); x.setAttribute('aria-pressed', String(on)); });
+  });
   // 공통 메뉴: .menu > button[aria-haspopup] + .menu-list
   const closeMenus = (except, focusBack) => document.querySelectorAll('.menu.is-open').forEach((m) => { if (m !== except) { m.classList.remove('is-open'); const b = m.querySelector('[aria-haspopup]'); b.setAttribute('aria-expanded', 'false'); if (focusBack && m.contains(document.activeElement)) b.focus(); } });
   document.addEventListener('click', (ev) => {

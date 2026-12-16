@@ -19,7 +19,9 @@
 
 /* 저장·취소는 칸 옆에 */
 .set-field[data-wr] { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: none; }
-.set-field[data-wr] > .input { flex: 0 1 360px; min-width: 0; }
+.set-field[data-wr] .input { flex: 0 1 360px; min-width: 0; }
+.set-field > .job-pick { display: contents; } /* 저장·취소가 이름 줄처럼 칸 바로 옆에 온다 */
+.set-field > .job-pick > .seg { flex-basis: 100%; margin-bottom: 4px; }
 .set-field[data-wr] > .wr-foot { margin: 0; flex-direction: row-reverse; }
 .set-field[data-wr] > .field-error { flex-basis: 100%; margin-top: 0; }
-@media (max-width: 600px) { .set-field[data-wr] > .input { flex-basis: 100%; } .set-field[data-wr] > .wr-foot { margin-left: auto; flex-direction: row; } }
+@media (max-width: 600px) { .set-field[data-wr] .input { flex-basis: 100%; } .set-field[data-wr] > .wr-foot { margin-left: auto; flex-direction: row; } }

@@ -657,6 +657,12 @@ window.App = window.App || {};
     // 역량 고르기 (경험 카드 · 자소서 문항 · 면접 질문)
     MAX_KW: 3,
     kwPicker(sel) { return `<div class="ap-kws" data-kwpick>${App.keywords.all().map((k) => `<button type="button" class="kw" data-kwpick-k="${esc(k.name)}" aria-pressed="${(sel || []).includes(k.name)}" title="${esc(k.desc)}">${esc(k.name)}</button>`).join('')}</div>`; },
+    // 목표 직무: 버튼으로 고르거나 아래 칸에 적는다. 값은 칸(input)에 있고, 버튼을 눌러도 칸에서 input 이 난다 (app.js)
+    JOBS: ['백엔드 개발자', '프론트엔드 개발자', '서비스 기획자', 'PM/PO', '데이터 분석가', 'UX/UI 디자이너', '마케터'],
+    jobPicker(id, value, attrs = '') {
+      return `<div class="job-pick" data-jobpick><div class="seg" role="group" aria-label="직무 고르기">${this.JOBS.map((j) => `<button type="button" class="seg-btn${j === value ? ' is-on' : ''}" data-job="${esc(j)}" aria-pressed="${j === value}">${esc(j)}</button>`).join('')}</div>
+        <input class="input" id="${id}" maxlength="30" placeholder="목록에 없으면 직접 적어 주세요" value="${esc(value)}" ${attrs} /></div>`;
+    },
     kwPicked(root) { return [...root.querySelectorAll('[data-kwpick-k][aria-pressed="true"]')].map((b) => b.dataset.kwpickK); },
     // 받침에 맞는 조사를 붙인다: josa('결과', '을', '를') → 결과를
     josa(w, a, b) { const c = String(w).charCodeAt(String(w).length - 1) - 0xac00; return w + (c >= 0 && c <= 11171 && c % 28 === 0 ? b : a); },
