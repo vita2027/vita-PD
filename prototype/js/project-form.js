@@ -80,11 +80,11 @@
           return v && d[k] === v;
         }).map(([, name]) => name).join('와 ');
         if (filled) box.innerHTML = `${I('sparkle', 15)}<span>AI가 레포를 읽고 ${App.ui.josa(filled, '을', '를')} 채웠어요.</span>`;
-        else box.innerHTML = r.summary || stack ? '' : '<span>레포에서 채울 내용을 찾지 못했어요. 직접 적어도 돼요.</span>';
+        else box.innerHTML = r.summary || stack ? '' : '<span>레포에서 채울 내용을 찾지 못했어요.</span>';
       }, (e) => {
         if (!el.contains(box)) return;
-        box.innerHTML = `${I('warning', 15)}<span>${esc(e.message || '레포를 읽지 못했어요.')}</span><p class="pf-ai-next">직접 적어도 돼요.${opts.onRetry ? ' <button type="button" class="btn btn-sm" data-pf-retry>다시 시도</button>' : ''}</p>`;
-        const b = box.querySelector('[data-pf-retry]'); if (b) b.onclick = () => watch(opts.onRetry());
+        box.innerHTML = `${I('warning', 15)}<span>${esc(e.message || '레포를 읽지 못했어요.')}</span><button type="button" class="btn btn-sm" data-pf-retry>다시 시도</button>`;
+        box.querySelector('[data-pf-retry]').onclick = () => watch(opts.onRetry());
       });
     }
 
