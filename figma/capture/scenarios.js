@@ -35,7 +35,7 @@
   s('B02', '1단계: 직무를 적음', '#/onboarding', '목록에 없는 직무도 적을 수 있다 (30자까지). 적은 값은 설정에서 바꾼다.', { as: 'fresh', focus: true, run: (T) => T.type('#ob-job', '게임 서버 개발자') });
   s('B03', '2단계: GitHub에서 가져오기 (계정 연결 전)', '#/onboarding?step=project', '「GitHub 계정 연결하기」는 GitHub 연결 화면으로 간다. 연결하면 이 단계로 돌아온다.\n레포를 고르기 전에는 「다음」이 꺼져 있다. 「나중에 하기」는 프로젝트 없이 홈으로 간다.', { as: 'fresh' });
   s('B04', '2단계: 레포 고르기', '#/onboarding?step=project', '연결한 계정의 내 레포와 소속 조직의 레포가 최근에 푸시한 순서로 보인다.', { as: 'fresh', prep: gh });
-  s('B05', '2단계: 레포를 고름', '#/onboarding?step=project', '하나만 고를 수 있다. 고르면 「다음」이 켜진다.', { as: 'fresh', prep: gh, run: (T) => T.click('.rf-repo input[value*="lost-found"]') });
+  s('B05', '2단계: 레포를 고름', '#/onboarding?step=project', '여러 개를 고를 수 있다. 하나라도 고르면 「다음」이 켜진다.', { as: 'fresh', prep: gh, run: (T) => T.click('.rf-repo input[value*="lost-found"]') });
   s('B06', '2단계: 레포로 프로젝트 정보 채우기', '#/onboarding?step=project', 'AI가 레포를 읽고 개요와 기술 스택을 채운다. 사용자가 이미 적은 칸은 건드리지 않는다.\n「프로젝트 만들기」를 누르면 그 레포를 분석하는 화면으로 간다.', { as: 'fresh', prep: gh, run: (T) => steps(T, () => T.click('.rf-repo input[value*="lost-found"]'), () => T.click('[data-act=next]'), () => T.until('[data-pf-ai]', '채웠어요')) });
   s('B07', '2단계: 직접 만들기', '#/onboarding?step=project', '만들면 그 프로젝트의 새 채팅으로 간다.', { as: 'fresh', run: (T) => T.click('[data-mode=manual]') });
   s('B08', '2단계: 빠뜨린 칸이 있음', '#/onboarding?step=project', '필수 칸(카테고리, 프로젝트명, 활동 기간)이 비면 모두 한꺼번에 알려 주고 첫 칸으로 커서를 옮긴다.', { as: 'fresh', run: (T) => steps(T, () => T.click('[data-mode=manual]'), () => T.click('[data-act=next]')) });
@@ -174,6 +174,7 @@
   s('F30', '쓰던 내용이 있을 때 바깥을 누름', '#/vault', '바깥을 누르거나 Esc를 눌러도 닫히지 않는다. 다른 입력 창도 같다.', { run: (T) => steps(T, manual, () => T.type('#pf-title', '모여봄 앱'), () => { document.querySelector('.modal-backdrop').dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); }) });
   s('F31', '레포로 만들기: 개요만 찾음', '#/vault', '코드가 아직 없는 레포. 찾은 칸만 채운다.', { prep: (S) => { const o = S.github().owners[0]; o.repos[0] = Object.assign({}, o.repos[0], { name: 'new-project', description: '새 프로젝트' }); CAP.net = (u) => CAP.res(200, /git\/trees/.test(u) ? { tree: [] } : { name: 'new-project', owner: { login: o.repos[0].owner }, description: '새 프로젝트', default_branch: 'main' }); }, run: (T) => steps(T, open, () => T.click('.rf-repo input[value*="new-project"]'), () => T.ok(), () => T.until('[data-pf-ai]', '채웠어요')) });
   s('F32', '레포로 만들기: 아무것도 찾지 못함', '#/vault', '설명도 코드도 없는 레포.', { prep: (S) => { const o = S.github().owners[0]; o.repos[0] = Object.assign({}, o.repos[0], { name: 'new-project', description: '' }); CAP.net = (u) => CAP.res(200, /git\/trees/.test(u) ? { tree: [] } : { name: 'new-project', owner: { login: o.repos[0].owner }, description: '', default_branch: 'main' }); }, run: (T) => steps(T, open, () => T.click('.rf-repo input[value*="new-project"]'), () => T.ok(), () => T.until('[data-pf-ai]', '찾지 못했어요')) });
+  s('F33', '레포로 만들기: 레포 두 개', '#/vault', '이름은 먼저 고른 레포로, 개요는 처음 찾은 것으로, 기술 스택은 모두 합쳐서 채운다.', { run: (T) => steps(T, open, () => T.click('.rf-repo input[value*="lost-found"]'), () => T.click('.rf-repo input[value*="budget-bot"]'), () => T.ok(), () => T.until('[data-pf-ai]', '채웠어요')) });
 
   /* ============================================================ */
   group('프로젝트');
