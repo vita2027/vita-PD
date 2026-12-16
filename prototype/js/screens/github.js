@@ -59,8 +59,7 @@
     return `${(g.warnings || []).map((w) => `<p class="banner banner-warn gl-warn">${I('warning')}<span>${esc(w)}</span></p>`).join('')}
       <section class="card gl-on"><div class="gl-who">${I('github', 28)}<div><b>${esc(g.login)}</b>${g.source === 'sample' ? '<span class="tag">예시</span>' : ''}<p class="subtle">레포 ${reposOf(g).length}개를 불러왔어요${g.fetchedAt ? ` (${esc(App.ui.date(g.fetchedAt))})` : ''}</p></div></div>
         <div class="gl-acts"><button type="button" class="btn btn-sm" data-act="add">${I('plus', 15)}GitHub에서 레포 추가하기</button><button type="button" class="btn btn-sm btn-ghost btn-danger" data-act="off">연결 해제</button></div></section>
-      <section class="section"><h2 class="section-title">불러온 레포</h2>${reposHTML(g)}
-        ${S.state.user.onboarded && reposOf(g).length ? `<button type="button" class="btn btn-primary gl-new" data-act="new">${I('plus', 16)}레포로 새 프로젝트 만들기</button>` : ''}</section>`;
+      <section class="section"><h2 class="section-title">불러온 레포</h2>${reposHTML(g)}</section>`;
   }
   function bodyHTML() {
     const g = S.github();
@@ -82,7 +81,6 @@
           const old = S.github(); S.setGithub(null); draw();
           App.ui.toast('GitHub 연결을 해제했어요. 프로젝트와 경험 카드는 그대로 있어요', { action: '되돌리기', onAction: () => { if (meId() !== me || S.github()) return; S.setGithub(old); draw(); } });
         },
-        new: () => App.repoFlow.openNewProject((p) => App.navigate('#/vault/p/' + encodeURIComponent(p.id))),
       };
       root.onclick = (ev) => { const b = ev.target.closest('[data-act]'); if (b && box.contains(b)) acts[b.dataset.act](b); };
       return () => { root.onclick = null; pending = null; all = false; };

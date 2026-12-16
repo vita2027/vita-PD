@@ -15,7 +15,6 @@
 .gl-repos a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .gl-repos > p { padding: 12px 0; }
 .gl-repos > .btn { margin: 4px 0 8px -13px; }
-.gl-new { margin-top: 20px; }
 .gl-warn { margin-bottom: 12px; }
 .gl-mock { margin-bottom: 20px; }
 .gl-busy { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: var(--fs-sm); }
