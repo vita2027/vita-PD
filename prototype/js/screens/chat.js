@@ -47,7 +47,7 @@
   const menu = (label, items, size = 18) => `<div class="menu"><button type="button" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(label)}">${I('more', size)}</button><div class="menu-list">${items}</div></div>`;
   const act = (name, id, icon, text, danger) => `<button type="button" data-do="${name}" data-id="${id}" ${danger ? 'class="is-danger"' : ''}>${I(icon, 16)}${text}</button>`;
   const chatMenu = (c) => menu(`「${c.title}」 대화방 메뉴`, `${act('rename', c.id, 'edit', '이름 바꾸기')}<hr>${act('del-chat', c.id, 'trash', '삭제하기', true)}`);
-  const projectMenu = (p) => menu(`「${p.title}」 프로젝트 메뉴`, `<a href="#/vault/p/${p.id}">${I('folder', 16)}프로젝트 열기</a>${hasRepos(p) ? act('find', p.id, 'github', 'GitHub에서 찾기') : act('connect', p.id, 'github', 'GitHub 연결')}${act('put-project', p.id, 'archive', '보관함으로 옮기기')}<hr>${act('del-project', p.id, 'trash', '삭제하기', true)}`);
+  const projectMenu = (p) => menu(`「${p.title}」 프로젝트 메뉴`, `<a href="#/vault/p/${p.id}">${I('folder', 16)}프로젝트 열기</a>${hasRepos(p) ? act('find', p.id, 'github', 'GitHub에서 찾기') : act('connect', p.id, 'github', App.repoFlow.connectLabel())}${act('put-project', p.id, 'archive', '보관함으로 옮기기')}<hr>${act('del-project', p.id, 'trash', '삭제하기', true)}`);
 
   function treeHTML(cur) {
     const u = U(); const list = S.projects();
@@ -58,7 +58,7 @@
         const shown = u.more[p.id] || (cur.chatId && chats.findIndex((c) => c.id === cur.chatId) >= SHOW) ? chats : chats.slice(0, SHOW);
         return `<div class="chat-proj">
           <div class="chat-proj-row">
-            <button type="button" class="chat-proj-btn" data-do="fold" data-id="${p.id}" aria-expanded="${!closed}">${I(closed ? 'chevron-right' : 'chevron-down', 16)}<span class="chat-proj-name">${esc(p.title)}</span>${hasRepos(p) ? `<span class="chat-proj-gh" title="GitHub 연결됨">${I('github', 14)}<span class="sr-only">GitHub 연결됨</span></span>` : ''}</button>
+            <button type="button" class="chat-proj-btn" data-do="fold" data-id="${p.id}" aria-expanded="${!closed}">${I(closed ? 'chevron-right' : 'chevron-down', 16)}<span class="chat-proj-name">${esc(p.title)}</span>${hasRepos(p) ? `<span class="chat-proj-gh" title="레포 연결됨">${I('github', 14)}<span class="sr-only">레포 연결됨</span></span>` : ''}</button>
             <div class="chat-row-acts"><button type="button" class="icon-btn" data-do="new-chat" data-id="${p.id}" aria-label="「${esc(p.title)}」에서 새 채팅">${I('plus')}</button>${projectMenu(p)}</div>
           </div>
           ${closed ? '' : `<div class="chat-rows">${isNew ? `<div class="chat-row is-on"><span class="chat-row-link" aria-current="page"><span class="chat-row-title">새 채팅</span></span></div>` : ''}${shown.map((c) => `<div class="chat-row ${c.id === cur.chatId ? 'is-on' : ''}"><a class="chat-row-link" href="#/chat/${c.id}" ${c.id === cur.chatId ? 'aria-current="page"' : ''}><span class="chat-row-title" title="${esc(c.title)}">${esc(c.title)}</span></a><div class="chat-row-acts">${chatMenu(c)}</div></div>`).join('')}
@@ -155,8 +155,8 @@
     const g = m.gh || {}; const st = ghState(m); const p = S.getProject(chat.projectId); const made = g.madeIds || [];
     const retry = `<button type="button" class="btn btn-sm" data-do="gh-run" data-id="${m.id}">다시 시도</button>`;
     if (st === 'running') { const x = U().runs[m.id].progress; return `<div class="chat-gh panel" role="status"><p class="chat-gh-repo" data-gh-repo="${m.id}">${ghRepoHTML(x, p)}</p><div data-gh-steps="${m.id}">${App.repoFlow.stepsHTML(x)}</div></div>`; }
-    if (st === 'connect') return `<div><button type="button" class="btn" data-do="gh-connect" data-id="${m.id}">${I('github', 16)}${hasRepos(p) ? 'GitHub에서 찾기' : 'GitHub 연결'}</button></div>`;
-    if (st === 'stopped') return `<div>${hasRepos(p) ? retry : `<button type="button" class="btn" data-do="gh-connect" data-id="${m.id}">${I('github', 16)}GitHub 연결</button>`}</div>`;
+    if (st === 'connect') return `<div><button type="button" class="btn" data-do="gh-connect" data-id="${m.id}">${I('github', 16)}${hasRepos(p) ? 'GitHub에서 찾기' : App.repoFlow.connectLabel()}</button></div>`;
+    if (st === 'stopped') return `<div>${hasRepos(p) ? retry : `<button type="button" class="btn" data-do="gh-connect" data-id="${m.id}">${I('github', 16)}${App.repoFlow.connectLabel()}</button>`}</div>`;
     if (st === 'error') return `<div class="banner banner-danger">${I('warning')}<span>${esc(g.error)}</span>${retry}</div>`;
     if (st === 'empty') return made.length ? madeHTML(made) : '';
     const note = g.error ? `<p class="subtle">${esc(g.error)}</p>` : '';
@@ -261,14 +261,14 @@
     return `<button type="button" class="chat-touch${App.ui.cardTone((S.get(t.card) || {}).keywords)}" data-do="see" data-id="${esc(t.card)}">${I('card', 16)}<span class="chat-touch-title">${esc(titleOf(t.card, t.title))}</span>${names.length ? `<span class="chat-touch-f"><span class="sr-only">바뀐 칸: </span>${names.join(', ')}</span>` : ''}</button>`;
   }
   // GitHub로 이어 주는 단추 (link: 'github'). 레포를 연결했으면 찾기, 아니면 연결
-  const linkHTML = (chat) => `<div>${hasRepos(S.getProject(chat.projectId)) ? `<button type="button" class="btn" data-do="find-here">${I('github', 16)}GitHub에서 찾기</button>` : `<button type="button" class="btn" data-do="connect-here">${I('github', 16)}GitHub 연결</button>`}</div>`;
+  const linkHTML = (chat) => `<div>${hasRepos(S.getProject(chat.projectId)) ? `<button type="button" class="btn" data-do="find-here">${I('github', 16)}GitHub에서 찾기</button>` : `<button type="button" class="btn" data-do="connect-here">${I('github', 16)}${App.repoFlow.connectLabel()}</button>`}</div>`;
   function bodyHTML(chat) {
     return chat.msgs.map((m) => msgHTML(chat, m)).join('') + (U().typing[chat.id] ? aiHTML('<div class="chat-typing" role="status"><span class="sr-only">답을 쓰는 중</span><i></i><i></i><i></i></div>') : '');
   }
   function composer(ph, quick) {
     return `<form class="chat-form" data-form>${quick ? `<div class="chat-quick">${quick}</div>` : ''}<div class="chat-input"><textarea class="textarea" rows="1" data-text placeholder="${ph}" aria-label="메시지"></textarea><button type="submit" class="icon-btn chat-send" aria-label="보내기">${I('send', 20)}</button></div></form>`;
   }
-  const ghQuick = (p, off = '') => (hasRepos(p) ? `<button type="button" class="btn btn-ghost btn-sm" data-do="find-here" ${off}>${I('github', 16)}GitHub에서 찾기</button>` : `<button type="button" class="btn btn-ghost btn-sm" data-do="connect-here" ${off}>${I('github', 16)}GitHub 연결</button>`);
+  const ghQuick = (p, off = '') => (hasRepos(p) ? `<button type="button" class="btn btn-ghost btn-sm" data-do="find-here" ${off}>${I('github', 16)}GitHub에서 찾기</button>` : `<button type="button" class="btn btn-ghost btn-sm" data-do="connect-here" ${off}>${I('github', 16)}${App.repoFlow.connectLabel()}</button>`);
   const footHTML = (chat) => composer('이야기를 이어서 적어 주세요', ghQuick(S.getProject(chat.projectId)) + permHTML());
   function headHTML(o) {
     return `<header class="chat-head"><a class="icon-btn chat-back" href="#/chat" aria-label="대화방 목록">${I('chevron-left', 22)}</a>
@@ -287,11 +287,11 @@
     if (!p) {
       const list = S.projects();
       return `${headHTML({ title: '새 채팅' })}<div class="chat-body"><div class="chat-pick"><h2>${list.length ? '어떤 프로젝트 이야기인가요?' : '먼저 프로젝트를 만들어 주세요'}</h2>
-        ${list.length ? `<div class="list">${list.map((x) => `<button type="button" class="list-row" data-do="pick" data-id="${x.id}">${I('folder')}<span class="list-row-main"><span class="list-row-title">${esc(x.title)}</span></span>${hasRepos(x) ? `<span class="list-row-actions" title="GitHub 연결됨">${I('github', 16)}<span class="sr-only">GitHub 연결됨</span></span>` : ''}</button>`).join('')}</div>` : ''}
+        ${list.length ? `<div class="list">${list.map((x) => `<button type="button" class="list-row" data-do="pick" data-id="${x.id}">${I('folder')}<span class="list-row-main"><span class="list-row-title">${esc(x.title)}</span></span>${hasRepos(x) ? `<span class="list-row-actions" title="레포 연결됨">${I('github', 16)}<span class="sr-only">레포 연결됨</span></span>` : ''}</button>`).join('')}</div>` : ''}
         <button type="button" class="btn ${list.length ? '' : 'btn-primary'}" data-do="new-project">${I('plus', 16)}새 프로젝트</button></div></div>`;
     }
     const connect = params.github && !hasRepos(p);
-    const first = connect ? aiHTML(`<p class="chat-t">${esc(C.githubMsg(p.id).text)}</p><div><button type="button" class="btn" data-do="connect-here">${I('github', 16)}GitHub 연결</button></div>`)
+    const first = connect ? aiHTML(`<p class="chat-t">${esc(C.githubMsg(p.id).text)}</p><div><button type="button" class="btn" data-do="connect-here">${I('github', 16)}${App.repoFlow.connectLabel()}</button></div>`)
       : guideHTML(p, App.keywords.has(params.kw) ? params.kw : '', focusOf(null, cur));
     return `${headHTML({ projectId: p.id, title: '새 채팅', right: connect ? '' : panelBtn() })}<div class="chat-body" data-body><div class="chat-col" data-col>${first}</div></div>
       <div class="chat-foot" data-foot>${composer(connect ? '한 줄이어도 괜찮아요' : '예: 검색 API가 느려서 고쳤어요', connect ? '' : ghQuick(p) + permHTML())}</div>`;

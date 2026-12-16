@@ -127,10 +127,14 @@
   }
 
   /* ---------------- ③ 연결 ---------------- */
+  // 레포가 없는 프로젝트의 연결 버튼 이름. GitHub 계정이 없으면 계정부터 연결한다
+  const connectLabel = () => (S.github() ? '레포 연결하기' : 'GitHub 계정 연결하기');
   function connect(projectId, done) {
-    const p = S.getProject(projectId); if (!p || !App.githubLink.need(() => connect(projectId, done))) return; let repo = null;
+    const p = S.getProject(projectId); if (!p) return; const again = () => connect(projectId, done); let repo = null;
+    if (!S.github() && !(p.repos || []).length) { App.githubLink.go(again); return; } // 버튼에 이미 계정 연결이라고 적혀 있어 다시 묻지 않는다
+    if (!App.githubLink.need(again)) return;
     App.ui.modal({
-      title: `「${p.title}」에 GitHub 연결`, confirmText: '연결하기', size: 'lg', body: '<div data-rf-pane class="rf-pane"></div>',
+      title: `「${p.title}」에 레포 연결`, confirmText: '연결하기', size: 'lg', body: '<div data-rf-pane class="rf-pane"></div>',
       onOpen(root) { const ok = root.querySelector('[data-m=ok]'); ok.disabled = true; mountPicker(root.querySelector('[data-rf-pane]'), { projectId, onPick: (r) => { repo = r; ok.disabled = !r; } }); },
       onConfirm() {
         if (!repo) return false;
@@ -183,5 +187,5 @@
   }
   function saveDrafts(projectId, drafts) { return S.addGithubCards(projectId, drafts); }
 
-  App.repoFlow = { mountPicker, mountCreate, openNewProject, connect, analyze, stepsHTML, draftsHTML, saveDrafts };
+  App.repoFlow = { mountPicker, mountCreate, openNewProject, connect, connectLabel, analyze, stepsHTML, draftsHTML, saveDrafts };
 })(window.App);

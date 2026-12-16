@@ -2,7 +2,7 @@
    AI 채팅의 일반 글이 아닌 답변을 모두 한 방에서 볼 수 있게 한다. 종류 정리는 docs/chat-replies.md
    - touch: 카드를 바꾼 답 위의 카드 칩 (카드가 보관함에 있거나 지워졌으면 누를 때 알려 준다)
    - link: GitHub로 이어 주는 단추
-   - github: 레포 분석 (멈춤, 실패, 고르기, 새로 만들 것 없음, 만든 뒤). 연결 전 모습은 슬랙봇의 「AI 답변 종류: GitHub 연결 전」 방
+   - github: 레포 분석 (멈춤, 실패, 고르기, 새로 만들 것 없음, 만든 뒤). 연결 전 모습은 슬랙봇의 「AI 답변 종류: 레포 연결 전」 방
    - confirm: 바꾸기 전에 묻기 (만들기 거절, 고치기 허용, 고치기 실패, 지우기 허용, 기다리는 중) */
 (function (SEED) {
   const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -71,8 +71,8 @@
 
   SEED.chats.push({ id: 'c_kinds', projectId: 'p1', title: 'AI 답변 종류 모아 보기', focus: 'e10', createdAt: at('20:00'), updatedAt: '2026-11-28 09:00', msgs });
 
-  // GitHub를 연결하지 않은 프로젝트(슬랙봇)에서만 보이는 모습: 연결 단추
-  SEED.chats.push({ id: 'c_kinds_nogh', projectId: 'p2', title: 'AI 답변 종류: GitHub 연결 전', focus: null, createdAt: at('20:20'), updatedAt: '2026-11-28 08:59', msgs: [
+  // 레포를 연결하지 않은 프로젝트(슬랙봇)에서만 보이는 모습: 연결 단추
+  SEED.chats.push({ id: 'c_kinds_nogh', projectId: 'p2', title: 'AI 답변 종류: 레포 연결 전', focus: null, createdAt: at('20:20'), updatedAt: '2026-11-28 08:59', msgs: [
     { id: 'm_kn_1', who: 'me', text: '깃허브에서 찾아줘', at: at('20:20'), command: true },
     { id: 'm_kn_2', who: 'ai', text: 'GitHub에서 찾은 작업은 이 프로젝트의 경험 카드로 만들어져요.', at: at('20:20'), kind: 'link', link: 'github' },
     { id: 'm_kn_3', who: 'ai', text: '이 프로젝트에 연결한 GitHub 레포가 아직 없어요. 연결하면 바로 찾아볼게요.', at: at('20:21'), kind: 'github', gh: gh('connect') },

@@ -8,7 +8,7 @@
   function githubHTML() {
     const gh = S.github();
     return row('GitHub 계정', gh ? `<span class="set-value">${esc(gh.login)}${gh.source === 'sample' ? ' <span class="tag">예시</span>' : ''}</span><a class="btn btn-sm" href="#/github">연결 관리</a>`
-      : '<span class="set-value subtle">연결하지 않았어요</span><a class="btn btn-sm" href="#/github">GitHub 연결하기</a>');
+      : '<span class="set-value subtle">연결하지 않았어요</span><a class="btn btn-sm" href="#/github">GitHub 계정 연결하기</a>');
   }
   function view() {
     const u = S.state.user; const me = App.auth.current() || {};

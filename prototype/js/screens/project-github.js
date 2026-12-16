@@ -73,8 +73,8 @@
 
   /* ---------- 화면 ---------- */
   function bodyHTML(p) {
-    if (!(p.repos || []).length) return `<div class="empty"><div class="empty-title">연결한 레포가 없어요</div><button type="button" class="btn btn-primary" data-act="connect">GitHub 연결</button></div>`;
     if (!S.github()) return `<div class="empty"><div class="empty-title">GitHub 계정이 연결되어 있지 않아요</div><button type="button" class="btn btn-primary" data-act="link">GitHub 계정 연결하기</button></div>`;
+    if (!(p.repos || []).length) return `<div class="empty"><div class="empty-title">연결한 레포가 없어요</div><button type="button" class="btn btn-primary" data-act="connect">레포 연결하기</button></div>`;
     const run = runOf(p.id); return !run ? '' : run.res ? reviewHTML(p, run) : runHTML(run);
   }
   function headHTML(p) {
