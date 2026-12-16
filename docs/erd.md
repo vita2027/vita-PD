@@ -264,7 +264,7 @@ erDiagram
 | access_token_enc / refresh_token_enc | bytea | 암호화한 GitHub App 사용자 토큰. 이 사용자와 vita 앱이 **둘 다** 볼 수 있는 레포만 읽는다 |
 | token_expires_at | timestamptz | access token 만료(8시간). 지나면 refresh token으로 새로 받고, 그것도 만료됐으면(6개월) 다시 인증하게 한다 |
 | directory | jsonb | 읽을 수 있는 레포 목록 캐시. 설치한 계정·조직에서 고른 레포와, 기여한 공개 레포(`contributed`) `owners[{login,type,name,installation_id?,source?(contributed),repos[{owner,name,url,description,language,pushed_at,fork}]}]`, `warnings[]` |
-| fetched_at | timestamptz | |
+| fetched_at | timestamptz | 목록을 마지막으로 불러온 때 |
 
 - **앱 권한**: Contents 읽기(코드·커밋), Pull requests 읽기, Metadata 읽기(필수). 권한은 앱을 등록할 때 정하므로 연결마다 저장하지 않는다.
 - **설치(installation)는 테이블로 두지 않는다.** 한 사람이 내 계정과 조직 여러 곳에 설치할 수 있고, GitHub가 원본이다. 목록을 불러올 때 사용자 토큰으로 함께 조회해 `directory`에 담는다.
@@ -272,7 +272,7 @@ erDiagram
 - 사용자가 GitHub에서 레포를 빼거나 앱을 지우면 그 레포는 읽지 못한다. 프로젝트의 레포 연결은 남기고, 분석할 때 「레포를 읽지 못했어요」로 알린다.
 - 연결을 끊으면 그 토큰을 GitHub에서 폐기하고 이 행(토큰·캐시)만 지운다. 프로젝트의 레포 연결과 카드는 남는다. **GitHub의 앱 설치는 지우지 않는다** — 같은 GitHub를 연결한 다른 vita 계정이나 같은 조직의 다른 사람이 쓰고 있을 수 있다.
 
-> 레포 목록은 GitHub에서 언제든 다시 불러오는 **캐시**라 정규화하지 않는다. 실제 연결은 `project_repos`.
+> 레포 목록은 GitHub에서 언제든 다시 불러오는 **캐시**라 정규화하지 않는다. GitHub 연결 화면이나 레포 고르는 창을 열 때, GitHub에서 레포를 추가하고 돌아왔을 때 자동으로 새로 불러온다(요구사항 §5.1). 실제 연결은 `project_repos`.
 
 ### 2.3 경험 카드 ✅
 

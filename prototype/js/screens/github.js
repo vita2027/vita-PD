@@ -59,7 +59,7 @@
   function onHTML(g) {
     return `${(g.warnings || []).map((w) => `<p class="banner banner-warn gl-warn">${I('warning')}<span>${esc(w)}</span></p>`).join('')}
       <section class="card gl-on"><div class="gl-who">${I('github', 28)}<div><b>${esc(g.login)}</b>${g.source === 'sample' ? '<span class="tag">예시</span>' : ''}<p class="subtle">레포 ${reposOf(g).length}개를 불러왔어요${g.fetchedAt ? ` (${esc(App.ui.date(g.fetchedAt))})` : ''}</p></div></div>
-        <div class="gl-acts"><button type="button" class="btn btn-sm" data-act="add">${I('plus', 15)}GitHub에서 레포 추가하기</button><button type="button" class="btn btn-sm" data-act="reload">${I('refresh', 15)}레포 다시 불러오기</button><button type="button" class="btn btn-sm btn-ghost" data-act="auth">다른 계정으로 인증</button><button type="button" class="btn btn-sm btn-ghost btn-danger" data-act="off">연결 해제</button></div></section>
+        <div class="gl-acts"><button type="button" class="btn btn-sm" data-act="add">${I('plus', 15)}GitHub에서 레포 추가하기</button><button type="button" class="btn btn-sm btn-ghost" data-act="auth">다른 계정으로 인증</button><button type="button" class="btn btn-sm btn-ghost btn-danger" data-act="off">연결 해제</button></div></section>
       <section class="section"><h2 class="section-title">불러온 레포</h2>${reposHTML(g)}
         ${S.state.user.onboarded ? `<button type="button" class="btn btn-primary gl-new" data-act="new">${I('plus', 16)}레포로 새 프로젝트 만들기</button>` : ''}</section>`;
   }
@@ -79,11 +79,6 @@
         auth: () => authModal((a) => { const p = waiting(); App.ui.toast(`「${a.login}」 계정을 연결했어요`); if (p) goBack(p); else draw(); }),
         add: () => App.ui.toast('프로토타입이라 GitHub로 이동하지 않아요. 실제 서비스에서는 GitHub에서 레포를 더 고르고 돌아와요'),
         more() { all = true; draw(); const next = box.querySelectorAll('.gl-repos li')[SHOW]; const f = next && (next.querySelector('a') || next); if (f) { if (f === next) f.tabIndex = -1; f.focus(); } },
-        async reload(b) {
-          const g = S.github(); b.disabled = true; b.innerHTML = '<span class="spinner"></span>불러오는 중';
-          try { const a = await App.github.fetchAccount(g.login); if (meId() !== me || !S.github() || S.github().login !== g.login) return; S.setGithub(a); App.ui.toast('레포를 다시 불러왔어요'); } catch (e) { App.ui.toast(e.message); }
-          draw();
-        },
         off() {
           const old = S.github(); S.setGithub(null); draw();
           App.ui.toast('GitHub 연결을 해제했어요. 프로젝트와 경험 카드는 그대로 있어요', { action: '되돌리기', onAction: () => { if (meId() !== me || S.github()) return; S.setGithub(old); draw(); } });
