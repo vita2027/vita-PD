@@ -143,7 +143,6 @@
   s('E09', '경험 카드: 마지막 쪽', '#/vault?view=cards&page=3', '');
   s('E10', '경험 카드: 역량으로 거르기', `#/vault?view=cards&kw=${encodeURIComponent('협업능력')}`, '고른 역량이 카드에서 주황으로 보인다. 홈의 「내 역량」에서도 온다.');
   s('E11', '경험 카드: 제목으로 찾기', '#/vault?view=cards&q=API', '적는 대로 바로 걸러진다. 조건은 주소에 남아서 카드를 보고 돌아와도 그대로다.');
-  s('E12', '경험 카드: 한 프로젝트만', '#/vault?view=cards&project=p3', '칩의 X를 누르면 조건이 풀린다.');
   s('E13', '경험 카드: 찾은 것이 없음', '#/vault?view=cards&q=%EB%A7%88%EC%BC%80%ED%8C%85', '');
   s('E14', '경험 카드: 그 역량의 카드가 없음', `#/vault?view=cards&kw=${encodeURIComponent('창의력')}`, '「AI 채팅으로 만들기」는 그 역량을 정한 새 채팅을 연다.', { prep: (S) => S.state.experiences.forEach((e) => { e.keywords = e.keywords.filter((k) => k !== '창의력'); }) });
   s('E15', '경험 카드가 없음', '#/vault?view=cards', '', { as: 'new', prep: (S) => mine(S) });
