@@ -137,8 +137,7 @@
   s('E02', '프로젝트: 카테고리로 거르기', `#/vault?cat=${encodeURIComponent('학업')}`, '카테고리는 13개. 칩이 넘치면 양쪽 화살표로 넘긴다.');
   s('E03', '프로젝트: 그 카테고리에 없음', `#/vault?cat=${encodeURIComponent('인턴')}`, '');
   s('E04', '프로젝트: 여러 쪽', '#/vault', '12개가 넘으면 아래에 쪽 번호가 생긴다.', { prep: (S) => ['사내 공모전', '봉사 동아리', '영어 스터디', '과외', '교환 학생', '학생회'].forEach((t, i) => mine(S, { title: t, category: ['공모전 및 대회', '봉사 활동', '스터디 및 교육', '아르바이트', '해외 경험', '대외활동'][i], status: 'done', period: { start: '2023-03-02', end: `2023-0${i + 4}-20` }, updatedAt: '2023-12-01' })) });
-  s('E05', '프로젝트: 폴더 메뉴 (진행 중)', '#/vault', '', { run: menuIn('.folder') });
-  s('E06', '프로젝트: 폴더 메뉴 (완료)', '#/vault', '', { run: menuIn('.folder:nth-child(4)') });
+  s('E05', '프로젝트: 폴더 메뉴', '#/vault', '', { run: menuIn('.folder') });
   s('E07', '프로젝트가 없음', '#/vault', '', { as: 'new' });
   s('E08', '경험 카드', '#/vault?view=cards', '최근에 바뀐 순서. 한 쪽에 8장. 제목으로 찾고 역량으로 거른다.');
   s('E09', '경험 카드: 마지막 쪽', '#/vault?view=cards&page=3', '');
@@ -149,7 +148,6 @@
   s('E14', '경험 카드: 그 역량의 카드가 없음', `#/vault?view=cards&kw=${encodeURIComponent('창의력')}`, '「AI 채팅으로 만들기」는 그 역량을 정한 새 채팅을 연다.', { prep: (S) => S.state.experiences.forEach((e) => { e.keywords = e.keywords.filter((k) => k !== '창의력'); }) });
   s('E15', '경험 카드가 없음', '#/vault?view=cards', '', { as: 'new', prep: (S) => mine(S) });
   s('E16', '새 경험 카드', '#/vault?view=cards', '프로젝트와 만드는 방법을 고른다. 「AI 채팅으로」는 새 채팅, 「직접」은 제목을 적는 창으로 이어진다.', { run: (T) => T.click('[data-act=new-card]') });
-  s('E17', '알림: 프로젝트를 완료했어요', '#/vault', '종료일이 오늘로 적힌다. 되돌리기가 있는 알림은 6초 동안 보인다.', { run: (T) => T.click('[data-act=done]') });
 
   /* ============================================================ */
   group('새 프로젝트');
@@ -210,6 +208,7 @@
 
   s('G30', '프로젝트 삭제 확인 (카드가 없음)', '#/home', '', { as: 'new', prep: (S) => mine(S), run: (T, S) => steps(T, () => toP()(T, S), () => T.click('.page-head [data-act=remove]')) });
   s('G31', '알림: 답을 삭제했어요', '#/vault/p/p1', '', { run: (T, S) => { const c = S.dailyOf('p1'); S.addMsg(c.id, { who: 'me', text: '배포 순서를 문서로 정리했다.' }); App.rerender(); return T.click('[data-dq=del]'); } });
+  s('G32', '알림: 프로젝트를 완료했어요', '#/vault/p/p1', '종료일이 오늘로 적힌다. 되돌리기가 있는 알림은 6초 동안 보인다.', { run: (T) => T.click('[data-act=done]') });
 
   /* ============================================================ */
   group('GitHub로 카드 만들기');
