@@ -1,13 +1,13 @@
 /* App core: store, router, ui helpers, mock AI. 모든 화면이 이 API만 사용한다. */
 window.App = window.App || {};
 (function (App) {
-  const dataKey = (accountId) => `rewrite-proto-v19:${accountId}`; // 저장하는 모양이 바뀌면 번호를 올려 새로 시작한다
+  const dataKey = (accountId) => `rewrite-proto-v20:${accountId}`; // 저장하는 모양이 바뀌면 번호를 올려 새로 시작한다
   const clone = (o) => JSON.parse(JSON.stringify(o));
   // 프로젝트 카테고리 13개 고정 (docs/requirements.md 5.0). 새로 만들 수 없다. 카테고리별 입력 항목은 js/project-form.js
   App.categories = ['직장', '인턴', '아르바이트', '공모전 및 대회', '대외활동', '동아리', '학업', '스터디 및 교육', '사이드 프로젝트', '봉사 활동', '해외 경험', '창업 및 프리랜서', '기타'];
 
   /* ---------------- Store ---------------- */
-  const blank = (me) => ({ user: { name: (me && me.name) || '', email: (me && me.email) || '', targetJob: '', onboarded: false, consents: [] }, projects: [], experiences: [], chats: [], github: null, applications: [], resume: Object.assign(EMPTY_RESUME(), { profile: Object.assign(EMPTY_RESUME().profile, { name: (me && me.name) || '', email: (me && me.email) || '' }) }), archive: [], shelf: [] });
+  const blank = (me) => ({ user: { name: (me && me.name) || '', email: (me && me.email) || '', targetJob: '', onboarded: false, consents: [], sessions: [] }, projects: [], experiences: [], chats: [], github: null, applications: [], resume: Object.assign(EMPTY_RESUME(), { profile: Object.assign(EMPTY_RESUME().profile, { name: (me && me.name) || '', email: (me && me.email) || '' }) }), archive: [], shelf: [] });
   let owner = null; // 지금 state 가 누구의 것인지 (다른 탭에서 계정이 바뀐 뒤 남의 저장소에 쓰지 않도록)
   function load() {
     const me = App.auth.current(); owner = me ? me.id : null;
@@ -15,8 +15,23 @@ window.App = window.App || {};
     let s = null;
     try { const raw = localStorage.getItem(dataKey(me.id)); if (raw) s = JSON.parse(raw); } catch (e) { /* ignore */ }
     if (!s) s = me.demo ? seeded(me) : blank(me);
+    here(s);
     s.projects.forEach((p) => { const { end } = p.period; if (p.status !== 'done' && end && end <= fmtDay(new Date())) p.status = 'done'; }); // 미리 적어 둔 종료일이 되면 완료
     return s;
+  }
+  /* 로그인한 기기: user.sessions = [{ id, device, createdAt, lastUsedAt }]. 이 브라우저는 하나의 기기 id 를 가진다 (서버의 auth_sessions 한 줄)
+     기기 이름은 브라우저 정보에서 만들고, 브라우저 정보 원문과 IP 는 남기지 않는다 */
+  const DEVICE = 'rewrite-device';
+  function deviceId() { let id = null; try { id = localStorage.getItem(DEVICE); if (!id) { id = uid('d'); localStorage.setItem(DEVICE, id); } } catch (e) { id = 'd-here'; } return id; }
+  function deviceLabel(ua = navigator.userAgent) {
+    const browser = /Edg\//.test(ua) ? 'Edge' : /Whale\//.test(ua) ? 'Whale' : /SamsungBrowser\//.test(ua) ? '삼성 인터넷' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : '브라우저';
+    const os = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Mac OS X/.test(ua) ? 'macOS' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : '';
+    return os ? `${browser} · ${os}` : browser;
+  }
+  // 불러올 때 이 기기를 목록에 올리고 마지막 사용을 오늘로
+  function here(s) {
+    const id = deviceId(); const at = nowAt(); const me = s.user.sessions.find((x) => x.id === id);
+    if (me) me.lastUsedAt = at; else s.user.sessions.push({ id, device: deviceLabel(), createdAt: at, lastUsedAt: at });
   }
   // 지우거나 보관한 프로젝트·카드를 가리키던 연결을 끊는다: 대화방이 펼쳐 둔 카드, 자소서·면접에 고른 카드, 이력서의 줄과 프로젝트 항목. 보관함에서 꺼내도 돌아오지 않는다
   function dropRefs(s) {
@@ -409,6 +424,10 @@ window.App = window.App || {};
 
     // 사용자
     /* 약관·수신 동의 이력: user.consents = [{ kind:'terms'|'privacy'|'marketing', version, agreed, at }]. 고치지 않고 더하기만 한다. 지금 상태는 kind 마다 가장 최근 것 */
+    // 로그인한 기기: 이 기기 먼저, 그다음 최근에 쓴 순서
+    sessions() { const id = deviceId(); return state.user.sessions.slice().sort((a, b) => (b.id === id) - (a.id === id) || b.lastUsedAt.localeCompare(a.lastUsedAt)).map((x) => Object.assign({ here: x.id === id }, x)); },
+    endSession(id = deviceId()) { state.user.sessions = state.user.sessions.filter((x) => x.id !== id); emit(); },
+    endAllSessions() { state.user.sessions = []; emit(); },
     TERMS_VERSION: '2026-12',
     consentOf(kind) { const l = state.user.consents.filter((c) => c.kind === kind); return l[l.length - 1] || null; },
     addConsents(agreed) { const at = nowAt(); Object.entries(agreed).forEach(([kind, v]) => state.user.consents.push({ kind, version: this.TERMS_VERSION, agreed: !!v, at })); emit(); },

@@ -15,6 +15,11 @@
     const c = S.consentOf('marketing'); const on = !!(c && c.agreed);
     return row('마케팅 수신', `<span class="set-value subtle" data-mk-at>${c ? `${App.ui.date(c.at.slice(0, 10))} ${on ? '동의' : '거부'}` : ''}</span><label class="switch"><input type="checkbox" id="set-marketing" data-act="marketing" ${on ? 'checked' : ''} aria-label="마케팅 수신" /><span></span></label>`);
   }
+  // 로그인한 기기: 이 기기 먼저. 다른 기기는 따로 로그아웃할 수 있다
+  function devicesHTML() {
+    const day = (at) => (at.slice(0, 10) === S.localDay() ? '오늘' : App.ui.date(at.slice(0, 10)));
+    return `<ul class="set-devices">${S.sessions().map((d) => `<li><span class="set-device"><span class="set-device-name">${esc(d.device)}${d.here ? ' <span class="tag">이 기기</span>' : ''}</span><span class="set-device-sub">마지막 사용 ${day(d.lastUsedAt)}</span></span>${d.here ? '' : `<button type="button" class="btn btn-sm" data-act="end" data-id="${esc(d.id)}" aria-label="${esc(d.device)}에서 로그아웃">로그아웃</button>`}</li>`).join('')}</ul>`;
+  }
   function view() {
     const u = S.state.user; const me = App.auth.current() || {};
     return `<div class="page page-narrow set"><header class="page-head"><h1>설정</h1></header>
@@ -26,7 +31,9 @@
       <section class="section"><h2 class="section-title">알림</h2><div class="set-rows">${marketingHTML()}</div></section>
       <section class="section"><h2 class="section-title">계정</h2><div class="set-rows">
         ${row('로그인 계정', `<span class="set-value">${me.demo ? '예시 계정' : `카카오${me.email ? ` (${esc(me.email)})` : ''}`}</span>`)}
+        ${row('로그인한 기기', devicesHTML())}
         ${row('로그아웃', '<span class="set-value"></span><button type="button" class="btn btn-sm" data-logout>로그아웃</button>')}
+        ${row('모든 기기에서 로그아웃', '<span class="set-value"></span><button type="button" class="btn btn-sm" data-act="logout-all">모두 로그아웃</button>')}
         ${row(me.demo ? '예시 데이터' : '회원 탈퇴', `<span class="set-value"></span><button type="button" class="btn btn-sm btn-ghost btn-danger" data-act="leave">${me.demo ? '처음으로 되돌리기' : '탈퇴하기'}</button>`)}
       </div></section></div>`;
   }
@@ -62,6 +69,14 @@
       function onClick(ev) {
         const b = ev.target.closest('[data-act]'); if (!b) return; const act = b.dataset.act;
         if (act === 'leave') leave();
+        if (act === 'end') {
+          const d = S.sessions().find((x) => x.id === b.dataset.id); if (!d) return;
+          S.endSession(d.id); b.closest('li').remove(); App.ui.toast(`${d.device}에서 로그아웃했어요`);
+        }
+        if (act === 'logout-all') {
+          const n = S.sessions().length;
+          App.ui.modal({ title: '모든 기기에서 로그아웃할까요?', confirmText: '모두 로그아웃', body: `<p>이 기기를 포함해 로그인한 기기 ${n}대에서 모두 로그아웃돼요.</p>`, onConfirm() { setTimeout(() => App.logout(true), 0); return true; } });
+        }
         if (act === 'marketing') {
           const on = b.checked; S.addConsents({ marketing: on }); const day = App.ui.date(S.consentOf('marketing').at.slice(0, 10));
           root.querySelector('[data-mk-at]').textContent = `${day} ${on ? '동의' : '거부'}`; App.ui.toast(`${day}에 마케팅 수신${on ? '에 동의' : '을 거부'}했어요`);

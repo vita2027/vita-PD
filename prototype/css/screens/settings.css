@@ -25,3 +25,11 @@
 .set-field[data-wr] > .wr-foot { margin: 0; flex-direction: row-reverse; }
 .set-field[data-wr] > .field-error { flex-basis: 100%; margin-top: 0; }
 @media (max-width: 600px) { .set-field[data-wr] .input { flex-basis: 100%; } .set-field[data-wr] > .wr-foot { margin-left: auto; flex-direction: row; } }
+
+/* 로그인한 기기 */
+.set-devices { flex: 1; margin: 0; padding: 0; list-style: none; }
+.set-devices li { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 0; }
+.set-devices li + li { border-top: 1px solid var(--border); }
+.set-device { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.set-device-name { font-weight: 500; overflow-wrap: anywhere; }
+.set-device-sub { font-size: var(--fs-sm); color: var(--text-3); }

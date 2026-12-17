@@ -112,7 +112,7 @@
 
   // 로그인한 뒤: 새 계정은 온보딩, 아니면 원래 가려던 곳
   App.afterLogin = () => { const me = App.auth.current(); const to = returnTo && (!returnTo.who || returnTo.who === me.id) ? returnTo.hash : ''; returnTo = null; App.navigate(App.store.state.user.onboarded ? to || '#/home' : '#/onboarding'); };
-  App.logout = () => { if (cleanup) { try { cleanup(); } catch (e) { console.error(e); } cleanup = null; } App.auth.logout(); returnTo = null; App.ui.closeModal(); App.navigate('#/login'); App.ui.toast('로그아웃했어요'); };
+  App.logout = (all) => { if (cleanup) { try { cleanup(); } catch (e) { console.error(e); } cleanup = null; } if (all) App.store.endAllSessions(); else App.store.endSession(); App.auth.logout(); returnTo = null; App.ui.closeModal(); App.navigate('#/login'); App.ui.toast(all ? '모든 기기에서 로그아웃했어요' : '로그아웃했어요'); };
 
   // [data-chat] 버튼: 새 채팅을 연다 (data-chat-project · data-chat-card · data-chat-kw · data-chat-github)
   document.addEventListener('click', (ev) => {

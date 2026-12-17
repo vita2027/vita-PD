@@ -94,10 +94,12 @@ erDiagram
 | user_id | uuid FK→users CASCADE | |
 | token_hash | bytea **UNIQUE** | 무작위 토큰의 해시. 원문은 저장하지 않는다 |
 | client | enum(`web`,`ios`,`android`) | |
+| device_label | varchar(60) | 설정의 「로그인한 기기」에 보이는 이름. 로그인할 때 브라우저·앱 정보에서 만든다(「Chrome · macOS」, 「vita 앱 · iPhone」) |
 | created_at / last_used_at | timestamptz | |
 | expires_at | timestamptz | 쓰지 않으면 웹 30일, 앱 90일 뒤 만료. 쓸 때마다 연장 |
 
-- 로그아웃 = 그 행 삭제. 「모든 기기에서 로그아웃」 = 그 계정의 행 모두 삭제. 기기 목록 화면이 없어 `user_agent`·`ip`는 두지 않는다.
+- 로그아웃 = 그 행 삭제. 「모든 기기에서 로그아웃」 = 그 계정의 행 모두 삭제. 설정의 「로그인한 기기」에서 다른 기기의 행만 골라 지울 수도 있다.
+- 기기는 `device_label`로만 알아본다. 브라우저 정보 원문(`user_agent`)과 `ip`는 저장하지 않는다(개인정보를 늘리지 않는다).
 
 ### `push_tokens` — 앱 푸시
 | 열 | 형 | 설명 |
@@ -557,7 +559,7 @@ GitHub 초안으로 만든 카드에 붙는다. 레포 연결을 풀거나 레�
 
 ## 11. 프로토타입과 다른 점
 
-프로토타입(`prototype/js/core.js`, 저장 키 `rewrite-proto-v19`)은 계정마다 JSON 하나를 localStorage에 둔다. 서버가 없어서 생기는 차이(카카오 모의 창, 공개 API로 GitHub 읽기, 레포를 `소유자/이름`으로 구분, 코드 원문 저장, 예시 계정)는 빼고, **기획과 다르게 움직이는 것**만 적는다.
+프로토타입(`prototype/js/core.js`, 저장 키 `rewrite-proto-v20`)은 계정마다 JSON 하나를 localStorage에 둔다. 서버가 없어서 생기는 차이(카카오 모의 창, 공개 API로 GitHub 읽기, 레포를 `소유자/이름`으로 구분, 코드 원문 저장, 예시 계정)는 빼고, **기획과 다르게 움직이는 것**만 적는다.
 
 | 기획 (이 문서) | 프로토타입 |
 |---|---|

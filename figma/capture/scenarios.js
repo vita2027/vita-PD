@@ -446,6 +446,8 @@
   s('Q03', '설정: 이름을 고치는 중', '#/settings', 'Enter로도 저장한다.', { focus: true, run: (T) => { T.$('#set-name').focus(); return T.type('#set-name', '김준호2'); } });
   s('Q04', '설정: 저장함', '#/settings', '사이드바의 이름도 바로 바뀐다.', { run: (T) => steps(T, () => T.type('#set-job', '서버 개발자'), () => T.$('#set-job').dispatchEvent(new CustomEvent('wr-save', { bubbles: true }))) });
   s('Q14', '알림: 마케팅 수신 동의', '#/settings', '켜고 끌 때마다 동의 이력이 남고, 바꾼 날을 알려 준다. 앱 푸시로만, 08–21시에만 보낸다.', { run: (T) => T.click('#set-marketing') });
+  s('Q15', '설정: 다른 기기에서 로그아웃', '#/settings', '로그인한 기기는 이 기기 먼저, 그다음 최근에 쓴 순서. 다른 기기는 하나씩 끊을 수 있다. 기기는 이름으로만 알아보고 IP는 남기지 않는다.', { run: (T) => T.click('[data-act=end][data-id=d_windows]') });
+  s('Q16', '모든 기기에서 로그아웃', '#/settings', '이 기기까지 모두 로그아웃하고 로그인 화면으로 간다.', { run: (T) => T.click('[data-act=logout-all]') });
   s('Q05', '설정: 이름이 빔', '#/settings', '', { run: (T) => steps(T, () => T.type('#set-name', ''), () => T.$('#set-name').dispatchEvent(new CustomEvent('wr-save', { bubbles: true }))) });
   s('Q06', '회원 탈퇴', '#/settings', '실제 서비스에서는 카카오로 한 번 더 로그인해 본인을 확인한다.', { as: 'new', run: (T) => T.click('[data-act=leave]') });
   s('Q09', '알림: 탈퇴했어요', '#/settings', '', { as: 'new', run: (T) => steps(T, () => T.click('[data-act=leave]'), () => T.ok(), () => T.wait(250)) });
