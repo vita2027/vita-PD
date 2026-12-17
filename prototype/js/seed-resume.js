@@ -34,7 +34,7 @@
   // 경험 카드에서 가져온 줄 / 직접 쓴 줄
   const card = (id, expId, included = true, addedAt = '2026-11-05') => {
     const e = SEED.experiences.find((x) => x.id === expId);
-    return { id, text: e.resumeLine, included, addedAt, source: { type: 'card', expId, projectId: e.projectId } };
+    return { id, included, addedAt, source: { type: 'card', expId, projectId: e.projectId } };
   };
   const own = (id, text, addedAt = '2026-10-02') => ({ id, text, included: true, addedAt, source: { type: 'manual' } });
 
@@ -90,7 +90,11 @@
   ];
 
   /* ---- 지난 버전: 현재 상태에서 거꾸로 되짚어 만든 스냅숏 (그때의 문장이 그대로 남아 있다) ---- */
-  const snap = () => clone({ profile, skills, entries });
+  const snap = () => { // 버전에는 카드 줄의 문장이 굳어 있다
+    const s = clone({ profile, skills, entries });
+    s.entries.forEach((e) => e.bullets.forEach((b) => { if (b.source.type === 'card') b.text = SEED.experiences.find((x) => x.id === b.source.expId).resumeLine; }));
+    return s;
+  };
   const entry = (s, id) => s.entries.find((e) => e.id === id);
   const bullet = (s, eid, bid) => entry(s, eid).bullets.find((x) => x.id === bid);
   const skill = (s, name) => s.skills.find((x) => x.name === name);

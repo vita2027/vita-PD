@@ -63,7 +63,7 @@
     return { profile: r.profile, skills: r.skills.filter((s) => s.included), sections };
   }
   const isBlank = () => { const c = current(); return !c.sections.length && !c.skills.length && !PROFILE.some(([k]) => !['name', 'email'].includes(k) && clean(c.profile[k])); };
-  const cardItem = (c) => ({ text: c.resumeLine || '', included: false, source: { type: 'card', expId: c.id, projectId: c.projectId } });
+  const cardItem = (c) => ({ included: false, source: { type: 'card', expId: c.id, projectId: c.projectId } });
   // 아직 담지 않은 카드도 (뺀 상태로) 줄로 만든다 — 순서를 기억하기 위해
   function ensureBullets(e) { const fresh = rowsOf(e).filter((r) => r.kind === 'card' && !r.b).map((r) => cardItem(r.c)); if (fresh.length) S.addResumeBullets(e.id, fresh); }
   const bulletBy = (e, key) => e.bullets.find((b) => expIdOf(b) === key || b.id === key);
@@ -112,9 +112,8 @@
   }
 
   /* ---------------- 버전 ---------------- */
-  // 저장할 때: 카드의 지금 문장을 굳힌다. 보이지 않는 줄은 뺀 것으로
+  // 저장할 때: 보이지 않는 줄은 뺀 것으로 (카드의 지금 문장은 S.saveResumeVersion 이 굳힌다)
   function saveVersion(name) {
-    S.resume().entries.forEach((e) => e.bullets.forEach((b) => { const c = expIdOf(b) && S.get(expIdOf(b)); if (c && c.resumeLine) { b.text = c.resumeLine; delete b.edited; } }));
     const live = new Map(current().sections.flatMap((s) => s.items).map(({ e, lines }) => [e.id, new Set(lines.map((l) => l.key))]));
     const v = S.saveResumeVersion(clean(name));
     v.snapshot.entries.forEach((e) => { if (!live.has(e.id)) e.included = false; else e.bullets.forEach((b) => { b.included = live.get(e.id).has(expIdOf(b) || b.id); }); });
@@ -355,8 +354,8 @@
         const e = S.resumeEntry(d.eid); if (first && e) setLine(e, c.id, true);
       }
       function setLine(e, key, on) {
-        ensureBullets(e); const b = bulletBy(e, key); if (!b) return; const c = S.get(key);
-        S.updateResumeBullet(e.id, b.id, Object.assign({ included: on }, c && c.resumeLine ? { text: c.resumeLine } : {}));
+        ensureBullets(e); const b = bulletBy(e, key); if (!b) return;
+        S.updateResumeBullet(e.id, b.id, { included: on });
         if (on && !e.included) S.updateResumeEntry(e.id, { included: true });
       }
       const swap = (list, i, j) => { const l = list.slice(); [l[i], l[j]] = [l[j], l[i]]; return l; };

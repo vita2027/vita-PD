@@ -1,7 +1,7 @@
 /* App core: store, router, ui helpers, mock AI. 모든 화면이 이 API만 사용한다. */
 window.App = window.App || {};
 (function (App) {
-  const dataKey = (accountId) => `rewrite-proto-v18:${accountId}`; // 저장하는 모양이 바뀌면 번호를 올려 새로 시작한다
+  const dataKey = (accountId) => `rewrite-proto-v19:${accountId}`; // 저장하는 모양이 바뀌면 번호를 올려 새로 시작한다
   const clone = (o) => JSON.parse(JSON.stringify(o));
   // 프로젝트 카테고리 13개 고정 (docs/requirements.md 5.0). 새로 만들 수 없다. 카테고리별 입력 항목은 js/project-form.js
   App.categories = ['직장', '인턴', '아르바이트', '공모전 및 대회', '대외활동', '동아리', '학업', '스터디 및 교육', '사이드 프로젝트', '봉사 활동', '해외 경험', '창업 및 프리랜서', '기타'];
@@ -100,9 +100,8 @@ window.App = window.App || {};
     // 이력서 한 줄을 직접 고친다. 마스터 이력서에 담긴(직접 고치지 않은) 줄도 같이 바뀐다
     setResumeLine(id, text) {
       const e = this.get(id); if (!e) return null;
-      e.resumeLine = String(text || '').trim().replace(/\s+/g, ' '); e.rev = uid('r'); this._syncLine(e); emit(); return e;
+      e.resumeLine = String(text || '').trim().replace(/\s+/g, ' '); e.rev = uid('r'); emit(); return e;
     },
-    _syncLine(e) { if (e.resumeLine) state.resume.entries.forEach((en) => en.bullets.forEach((b) => { if (b.source && b.source.type === 'card' && b.source.expId === e.id && !b.edited) b.text = e.resumeLine; })); },
     // 경험 카드를 지운다 (되살릴 수 없다). 대화방은 프로젝트의 것이라 그대로 남는다
     remove(id) { const e = this.get(id); if (!e) return null; state.experiences = state.experiences.filter((x) => x.id !== id); dropRefs(state); emit(); return e; },
     // 이 카드들(과 프로젝트)이 쓰인 이력서·자소서·면접의 수. 지우거나 보관하면 끊기는 연결이다
@@ -226,7 +225,6 @@ window.App = window.App || {};
       changes.forEach((ch) => { const o = ch.field in EMPTY_STAR() ? e.star : ch.field === 'title' ? e : null; if (o) o[ch.field] = ch.add != null ? join(o[ch.field], ch.add) : ch.after; });
       if (keywords) e.keywords = cleanKw(keywords);
       if (patch) patch(e);
-      this._syncLine(e);
       e.rev = uid('r'); e.updatedAt = stamp(); c.last = { cardId: e.id, before, rev: e.rev }; c.focus = e.id;
       const p = this.getProject(c.projectId); if (p) p.updatedAt = stamp();
       emit(); return { card: e, created: !before, before };
@@ -248,13 +246,13 @@ window.App = window.App || {};
         const pr = this.getProject(c.projectId); if (!pr) return { error: 'project' };
         if (this.get(p.after.id)) return { error: 'changed' };
         const e = Object.assign(clone(p.after), { projectId: c.projectId, rev: uid('r'), createdAt: today(), updatedAt: stamp() });
-        state.experiences.push(e); this._syncLine(e); c.last = { cardId: e.id, before: null, rev: e.rev }; c.focus = e.id; pr.updatedAt = stamp();
+        state.experiences.push(e); c.last = { cardId: e.id, before: null, rev: e.rev }; c.focus = e.id; pr.updatedAt = stamp();
         emit(); return { card: e, created: true };
       }
       const i = state.experiences.findIndex((x) => x.id === p.cardId); const cur = state.experiences[i]; if (!cur) return { error: 'gone' };
       if ((cur.rev || '') !== (p.before.rev || '')) return { error: 'changed' };
       const before = clone(cur); const e = Object.assign(clone(p.after), { retrospect: cur.retrospect, rev: uid('r'), updatedAt: stamp() }); // 회고는 사용자의 글이라 그대로
-      state.experiences[i] = e; this._syncLine(e); c.last = { cardId: e.id, before, rev: e.rev }; c.focus = e.id;
+      state.experiences[i] = e; c.last = { cardId: e.id, before, rev: e.rev }; c.focus = e.id;
       const pr = this.getProject(c.projectId); if (pr) pr.updatedAt = stamp();
       emit(); return { card: e, created: false };
     },
@@ -264,7 +262,7 @@ window.App = window.App || {};
       if (!this.canRevert(chatId)) return null; const c = this.getChat(chatId); const i = state.experiences.findIndex((x) => x.id === c.last.cardId); const cur = state.experiences[i];
       if (!c.last.before) { c.last = null; this.remove(cur.id); return { removed: cur }; }
       state.experiences[i] = Object.assign(clone(c.last.before), { retrospect: cur.retrospect });
-      c.last = null; this._syncLine(state.experiences[i]); emit(); return { card: state.experiences[i] };
+      c.last = null; emit(); return { card: state.experiences[i] };
     },
 
     // ---------------- GitHub ----------------
@@ -343,12 +341,12 @@ window.App = window.App || {};
     // ---------------- 마스터 이력서 (state.resume) ----------------
     // 이력서에 쓸 수 있는 모든 재료가 쌓이는 곳. included=true 인 것만 '현재 이력서'에 보인다.
     // entry = { id, section:'project'|'career'|'activity'|'education'|'award', title, org, period:{start,end}, role, projectId?, included, order, bullets:[Bullet] }
-    // Bullet = { id, text, edited?(이력서에서 직접 고침), included, addedAt, source:{ type:'card'|'manual', projectId?, expId? } }
+    // Bullet = { id, text?, included, addedAt, source:{ type:'card'|'manual', projectId?, expId? } }
+    //   카드 줄은 글을 갖지 않고 카드의 이력서 한 줄을 그대로 보인다. 직접 쓴 줄(manual)만 text 를 갖는다. 저장한 버전에는 그때 카드 문장이 text 로 굳는다
     // skill = { id, name, group:'언어'|'프레임워크·라이브러리'|'DB·인프라'|'도구·협업', included, source? }
     // version = { id, name, note, savedAt, snapshot:{profile,skills,entries} }
     resume() { return state.resume; },
     inResume(expId) { return state.resume.entries.some((e) => e.included && e.bullets.some((b) => b.included && b.source && b.source.expId === expId)); },
-    resumeBullets() { return state.resume.entries.flatMap((e) => e.bullets.map((b) => Object.assign({ entryId: e.id }, b))); },
     updateResumeProfile(patch) { Object.assign(state.resume.profile, clone(patch)); emit(); },
     resumeEntry(id) { return state.resume.entries.find((e) => e.id === id) || null; },
     addResumeEntry(partial = {}) {
@@ -367,7 +365,7 @@ window.App = window.App || {};
       items.forEach((it) => {
         const src = clone(it.source || { type: 'manual' });
         if (src.expId && e.bullets.some((b) => b.source && b.source.expId === src.expId)) return;
-        e.bullets.push({ id: uid('rb'), text: it.text, included: it.included !== false, addedAt: localDay(), source: src });
+        e.bullets.push(Object.assign({ id: uid('rb') }, src.type === 'card' ? {} : { text: it.text || '' }, { included: it.included !== false, addedAt: localDay(), source: src }));
       });
       emit(); return e;
     },
@@ -394,15 +392,17 @@ window.App = window.App || {};
     updateSkill(id, patch) { const s = state.resume.skills.find((x) => x.id === id); if (!s) return; Object.assign(s, clone(patch)); emit(); },
     removeSkill(id) { state.resume.skills = state.resume.skills.filter((x) => x.id !== id); emit(); },
     nextVersionName() { const used = new Set(state.resume.versions.map((v) => v.name)); let n = state.resume.versions.length + 1; while (used.has(`버전 ${n}`)) n += 1; return `버전 ${n}`; },
-    // 버전: 현재 이력서(포함 상태 포함) 스냅숏
+    // 버전: 현재 이력서(포함 상태 포함) 스냅숏. 카드 줄에는 지금 카드의 문장을 굳혀 둔다
     saveResumeVersion(name, note = '') {
-      const r = state.resume;
-      const v = { id: uid('rv'), name: name || this.nextVersionName(), note, savedAt: nowAt(), snapshot: clone({ profile: r.profile, skills: r.skills, entries: r.entries }) };
+      const r = state.resume; const snapshot = clone({ profile: r.profile, skills: r.skills, entries: r.entries });
+      snapshot.entries.forEach((e) => e.bullets.forEach((b) => { if (b.source.type === 'card') b.text = (this.get(b.source.expId) || {}).resumeLine || ''; }));
+      const v = { id: uid('rv'), name: name || this.nextVersionName(), note, savedAt: nowAt(), snapshot };
       r.versions.unshift(v); emit(); return v;
     },
     restoreResumeVersion(id) {
       const r = state.resume; const v = r.versions.find((x) => x.id === id); if (!v) return;
       Object.assign(r, clone(v.snapshot)); dropRefs(state); // 그 뒤에 지우거나 보관한 프로젝트·카드는 빼고
+      r.entries.forEach((e) => e.bullets.forEach((b) => { if (b.source.type === 'card') delete b.text; })); // 카드 줄은 다시 카드 문장을 보인다 (그 버전의 문장은 화면이 카드에 넣는다)
       emit();
     },
     removeResumeVersion(id) { state.resume.versions = state.resume.versions.filter((x) => x.id !== id); emit(); },
