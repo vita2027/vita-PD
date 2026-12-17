@@ -1,7 +1,7 @@
 /* App core: store, router, ui helpers, mock AI. 모든 화면이 이 API만 사용한다. */
 window.App = window.App || {};
 (function (App) {
-  const dataKey = (accountId) => `rewrite-proto-v20:${accountId}`; // 저장하는 모양이 바뀌면 번호를 올려 새로 시작한다
+  const dataKey = (accountId) => `rewrite-proto-v21:${accountId}`; // 저장하는 모양이 바뀌면 번호를 올려 새로 시작한다
   const clone = (o) => JSON.parse(JSON.stringify(o));
   // 프로젝트 카테고리 13개 고정 (docs/requirements.md 5.0). 새로 만들 수 없다. 카테고리별 입력 항목은 js/project-form.js
   App.categories = ['직장', '인턴', '아르바이트', '공모전 및 대회', '대외활동', '동아리', '학업', '스터디 및 교육', '사이드 프로젝트', '봉사 활동', '해외 경험', '창업 및 프리랜서', '기타'];
@@ -36,6 +36,9 @@ window.App = window.App || {};
   // 지우거나 보관한 프로젝트·카드를 가리키던 연결을 끊는다: 대화방이 펼쳐 둔 카드, 자소서·면접에 고른 카드, 이력서의 줄과 프로젝트 항목. 보관함에서 꺼내도 돌아오지 않는다
   function dropRefs(s) {
     const cards = new Set(s.experiences.map((e) => e.id)); const projects = new Set(s.projects.map((p) => p.id));
+    // 찾은 작업의 카드가 지워졌으면 그 작업은 다시 목록에 보인다 (보관한 카드는 있으니 그대로)
+    const kept = new Set(s.archive.flatMap((a) => a.experiences).concat(s.shelf.map((x) => x.card)).map((e) => e.id).concat([...cards]));
+    s.projects.concat(s.archive.map((a) => a.project)).forEach((p) => p.drafts.forEach((d) => { if (d.cardId && !kept.has(d.cardId)) d.cardId = null; }));
     s.chats.forEach((c) => { if (c.focus && !cards.has(c.focus)) c.focus = null; if (c.last && !cards.has(c.last.cardId)) c.last = null; });
     s.applications.forEach((a) => {
       (a.essays || []).forEach((q) => { q.expIds = (q.expIds || []).filter((id) => cards.has(id)); });
@@ -66,7 +69,6 @@ window.App = window.App || {};
   let state = load();
   // 역량은 정해 둔 12개 안에서만 (없는 이름은 버린다)
   const cleanKw = (list) => [...new Set((list || []).filter((k) => window.SEED.keywords.some((x) => x.name === k)))];
-  const hasKey = (e, key) => e.key === key || ((e.evidence || {}).keys || []).includes(key); // 이 GitHub 초안으로 만든 카드인가
   const EMPTY_STAR = () => ({ situation: '', task: '', action: '', result: '' });
 
   App.store = {
@@ -83,7 +85,7 @@ window.App = window.App || {};
     reload() { state = load(); },
 
     // ---------------- 경험 카드 (projectId 필수) ----------------
-    // 대화방(feed), GitHub 레포 분석(addGithubCards), 직접 만들기(createManual)로 생긴다. 사용자는 카드에서 제목·STAR·역량(edit), 이력서 한 줄(setResumeLine), 회고(setRetrospect)를 직접 고친다
+    // 대화방(feed), GitHub 찾은 작업(makeCards), 직접 만들기(createManual)로 생긴다. 사용자는 카드에서 제목·STAR·역량(edit), 이력서 한 줄(setResumeLine), 회고(setRetrospect)를 직접 고친다
     // 어디서나 최근에 바뀐 카드부터. 같은 때면 나중에 만든 카드가 먼저
     list() { return state.experiences.slice().reverse().sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || '')); },
     get(id) { return state.experiences.find((e) => e.id === id) || null; },
@@ -149,7 +151,7 @@ window.App = window.App || {};
     // 꺼내기. 그사이 다른 프로젝트에 연결된 레포는 빼고 돌아온다
     unarchive(id) {
       const a = this.getArchived(id); if (!a) return null; const p = a.project;
-      p.repos = (p.repos || []).filter((r) => !this.projectOfRepo(r.owner, r.name));
+      p.repos.filter((r) => this.projectOfRepo(r.owner, r.name)).forEach((r) => this._dropRepo(p, r.owner, r.name));
       state.projects.push(p); state.chats.push(...a.chats); state.experiences.push(...a.experiences);
       state.archive = state.archive.filter((x) => x !== a); emit(); return p;
     },
@@ -167,7 +169,7 @@ window.App = window.App || {};
     getProject(id) { return state.projects.find((p) => p.id === id) || null; },
     createProject(partial = {}) {
       const p = Object.assign({
-        id: uid('p'), title: '', category: '기타', period: { start: '', end: '' }, status: 'ongoing', summary: '', details: {}, stack: [], repos: [], createdAt: today(), updatedAt: stamp(),
+        id: uid('p'), title: '', category: '기타', period: { start: '', end: '' }, status: 'ongoing', summary: '', details: {}, stack: [], repos: [], drafts: [], createdAt: today(), updatedAt: stamp(),
       }, clone(partial));
       state.projects.push(p); emit(); return p;
     },
@@ -228,7 +230,7 @@ window.App = window.App || {};
     /* 들은 말을 이 프로젝트의 카드 하나에 담는다. cardId 가 없으면 새 카드를 만든다.
        changes: { field, add } 뒤에 덧붙임 | { field, after } 통째로 바꿈 · patch(e): 담은 뒤의 카드로 요약과 이력서 한 줄을 정한다
        담은 카드가 그 방의 focus 가 된다. last 는 마지막으로 담은 일의 앞모습 (무엇이 바뀌었는지 보여 주고 되돌리는 데 쓴다) */
-    feed(chatId, { cardId = null, changes = [], keywords, title = '', patch }) {
+    feed(chatId, { cardId = null, changes = [], keywords, title = '', patch, links = [] }) {
       const c = this.getChat(chatId); if (!c) return null;
       let e = cardId ? this.get(cardId) : null; if (cardId && (!e || e.projectId !== c.projectId)) return null;
       const before = e ? clone(e) : null;
@@ -240,7 +242,7 @@ window.App = window.App || {};
       changes.forEach((ch) => { const o = ch.field in EMPTY_STAR() ? e.star : ch.field === 'title' ? e : null; if (o) o[ch.field] = ch.add != null ? join(o[ch.field], ch.add) : ch.after; });
       if (keywords) e.keywords = cleanKw(keywords);
       if (patch) patch(e);
-      e.rev = uid('r'); e.updatedAt = stamp(); c.last = { cardId: e.id, before, rev: e.rev }; c.focus = e.id;
+      e.rev = uid('r'); e.updatedAt = stamp(); c.last = { cardId: e.id, before, rev: e.rev, links: this._link(c.projectId, links, e.id) }; c.focus = e.id;
       const p = this.getProject(c.projectId); if (p) p.updatedAt = stamp();
       emit(); return { card: e, created: !before, before };
     },
@@ -261,13 +263,13 @@ window.App = window.App || {};
         const pr = this.getProject(c.projectId); if (!pr) return { error: 'project' };
         if (this.get(p.after.id)) return { error: 'changed' };
         const e = Object.assign(clone(p.after), { projectId: c.projectId, rev: uid('r'), createdAt: today(), updatedAt: stamp() });
-        state.experiences.push(e); c.last = { cardId: e.id, before: null, rev: e.rev }; c.focus = e.id; pr.updatedAt = stamp();
+        state.experiences.push(e); c.last = { cardId: e.id, before: null, rev: e.rev, links: this._link(c.projectId, p.links, e.id) }; c.focus = e.id; pr.updatedAt = stamp();
         emit(); return { card: e, created: true };
       }
       const i = state.experiences.findIndex((x) => x.id === p.cardId); const cur = state.experiences[i]; if (!cur) return { error: 'gone' };
       if ((cur.rev || '') !== (p.before.rev || '')) return { error: 'changed' };
       const before = clone(cur); const e = Object.assign(clone(p.after), { retrospect: cur.retrospect, rev: uid('r'), updatedAt: stamp() }); // 회고는 사용자의 글이라 그대로
-      state.experiences[i] = e; c.last = { cardId: e.id, before, rev: e.rev }; c.focus = e.id;
+      state.experiences[i] = e; c.last = { cardId: e.id, before, rev: e.rev, links: this._link(c.projectId, p.links, e.id) }; c.focus = e.id;
       const pr = this.getProject(c.projectId); if (pr) pr.updatedAt = stamp();
       emit(); return { card: e, created: false };
     },
@@ -275,6 +277,7 @@ window.App = window.App || {};
     canRevert(chatId) { const c = this.getChat(chatId); const e = c && c.last && this.get(c.last.cardId); return !!(e && c.last.rev === e.rev); },
     revert(chatId) {
       if (!this.canRevert(chatId)) return null; const c = this.getChat(chatId); const i = state.experiences.findIndex((x) => x.id === c.last.cardId); const cur = state.experiences[i];
+      this._unlink(c.projectId, c.last.links, cur.id); // 이 일로 이어 붙인 찾은 작업도 되돌린다
       if (!c.last.before) { c.last = null; this.remove(cur.id); return { removed: cur }; }
       state.experiences[i] = Object.assign(clone(c.last.before), { retrospect: cur.retrospect });
       c.last = null; emit(); return { card: state.experiences[i] };
@@ -285,29 +288,54 @@ window.App = window.App || {};
     github() { return state.github; },
     setGithub(account) { state.github = account ? clone(account) : null; emit(); return state.github; },
     // 이 레포를 연결한 프로젝트
-    projectOfRepo(owner, name) { const k = `${owner}/${name}`.toLowerCase(); return state.projects.find((p) => (p.repos || []).some((r) => `${r.owner}/${r.name}`.toLowerCase() === k)) || null; },
+    projectOfRepo(owner, name) { const k = `${owner}/${name}`.toLowerCase(); return state.projects.find((p) => p.repos.some((r) => `${r.owner}/${r.name}`.toLowerCase() === k)) || null; },
     // 이 레포를 연결한 채 보관함에 있는 프로젝트
-    archivedOfRepo(owner, name) { const k = `${owner}/${name}`.toLowerCase(); const a = state.archive.find((x) => (x.project.repos || []).some((r) => `${r.owner}/${r.name}`.toLowerCase() === k)); return a ? a.project : null; },
-    // repo = { owner, name, url, branch, analyzedAt, commits, prs }
+    archivedOfRepo(owner, name) { const k = `${owner}/${name}`.toLowerCase(); const a = state.archive.find((x) => x.project.repos.some((r) => `${r.owner}/${r.name}`.toLowerCase() === k)); return a ? a.project : null; },
+    // repo = { owner, name, url, branch, analyzedAt, analyzedSha }. analyzedAt(ISO 시각)·analyzedSha: 어디까지 읽었는지. 다음 분석은 그 뒤만 읽는다
     linkRepo(projectId, repo) {
       const p = this.getProject(projectId); if (!p) return null;
       const k = `${repo.owner}/${repo.name}`.toLowerCase();
-      state.projects.forEach((x) => { if (x.id !== projectId) x.repos = (x.repos || []).filter((r) => `${r.owner}/${r.name}`.toLowerCase() !== k); });
-      p.repos = p.repos || []; const cur = p.repos.find((r) => `${r.owner}/${r.name}`.toLowerCase() === k);
+      state.projects.forEach((x) => { if (x.id !== projectId) this._dropRepo(x, repo.owner, repo.name); }); // 다른 프로젝트에 연결돼 있었으면 옮겨 온다
+      const cur = p.repos.find((r) => `${r.owner}/${r.name}`.toLowerCase() === k);
       if (cur) Object.assign(cur, clone(repo)); else p.repos.push(clone(repo));
       p.updatedAt = stamp(); emit(); return p;
     },
     unlinkRepo(projectId, owner, name) {
-      const p = this.getProject(projectId); if (!p) return null; const k = `${owner}/${name}`.toLowerCase();
-      p.repos = (p.repos || []).filter((r) => `${r.owner}/${r.name}`.toLowerCase() !== k); emit(); return p;
+      const p = this.getProject(projectId); if (!p) return null;
+      this._dropRepo(p, owner, name);
+      emit(); return p;
     },
-    // 레포 분석 결과(STAR 초안) → 경험 카드. drafts: [{ key, title, resumeLine, star, keywords, evidence }]. key 가 같은 카드가 이미 있으면 건너뛴다
-    addGithubCards(projectId, drafts) {
-      // 같은 작업으로 만든 카드가 보관함에 있으면 다시 만들지 않는다
-      return drafts.filter((d) => !this.cardByKey(d.key) && !this.archivedByKey(d.key)).map((d) => this.create(Object.assign({}, d, { projectId, source: 'github' }))).filter(Boolean);
+    // 프로젝트에서 레포를 뺀다. 카드가 되지 않은 그 레포의 작업도 지운다 (다시 연결하면 처음부터 읽어 다시 찾는다)
+    _dropRepo(p, owner, name) {
+      const k = `${owner}/${name}`.toLowerCase();
+      p.repos = p.repos.filter((r) => `${r.owner}/${r.name}`.toLowerCase() !== k);
+      p.drafts = p.drafts.filter((d) => d.cardId || d.repo.toLowerCase() !== k);
     },
-    cardByKey(key) { return (key && state.experiences.find((e) => hasKey(e, key))) || null; },
-    archivedByKey(key) { return (key && this._putCards().find((e) => hasKey(e, key))) || null; },
+    /* 찾은 작업: project.drafts = [{ key, repo, title, resumeLine, star, keywords, evidence, run, foundAt, cardId }]
+       레포 분석이 찾은 경험 카드 후보. 분석 회차가 아니라 프로젝트에 쌓이고, 프로젝트 화면과 그 프로젝트의 모든 대화방이 함께 쓴다.
+       key 는 출처(PR 번호·규칙·커밋)로 정해져 같은 작업이 다시 나오면 더하지 않는다. cardId: 이 작업으로 만들었거나 이어 붙인 카드 (카드를 지우면 비워진다 → dropRefs) */
+    drafts(projectId) { const p = this.getProject(projectId); return (p ? p.drafts : []).slice().sort((a, b) => b.foundAt.localeCompare(a.foundAt)); },
+    leftDrafts(projectId) { return this.drafts(projectId).filter((d) => !d.cardId); },
+    // 새로 찾은 작업을 더한다. 이미 있는 key 는 건너뛴다 → 더한 작업
+    addDrafts(projectId, list, run) {
+      const p = this.getProject(projectId); if (!p) return []; const at = stamp();
+      const added = list.filter((d) => !p.drafts.some((x) => x.key === d.key)).map((d) => Object.assign(clone(d), { run, foundAt: at, cardId: null }));
+      p.drafts.push(...added); if (added.length) emit(); return added;
+    },
+    // 고른 작업을 하나씩 경험 카드로 만든다. 이미 카드가 된 작업은 건너뛴다 → 만든 카드
+    makeCards(projectId, keys) {
+      return this.leftDrafts(projectId).filter((d) => keys.includes(d.key)).map((d) => {
+        const e = this.create({ projectId, title: d.title, resumeLine: d.resumeLine, star: d.star, keywords: d.keywords, evidence: d.evidence, source: 'github' });
+        if (e) { this.getProject(projectId).drafts.find((x) => x.key === d.key).cardId = e.id; emit(); }
+        return e;
+      }).filter(Boolean);
+    },
+    // 채팅에서 근거를 붙인 카드에 같은 작업을 이어 붙인다 (같은 경험이 카드 두 장이 되지 않게) → 이어 붙인 key
+    _link(projectId, keys, cardId) {
+      const p = this.getProject(projectId); if (!p || !(keys || []).length) return [];
+      return p.drafts.filter((d) => !d.cardId && keys.includes(d.key)).map((d) => { d.cardId = cardId; return d.key; });
+    },
+    _unlink(projectId, keys, cardId) { const p = this.getProject(projectId); (p ? p.drafts : []).forEach((d) => { if ((keys || []).includes(d.key) && d.cardId === cardId) d.cardId = null; }); },
 
     // 지원 기업 (기업 + 직무 단위로 자소서·면접 준비를 따로 관리)
     // essay = { id, text, limit, keywords, expIds:[고른 경험 카드], answer:'자소서 본문', note } · interview = { id, text, keywords, source, expId, note, checked }
@@ -573,7 +601,7 @@ window.App = window.App || {};
     cardTone(keywords) { return (keywords || [])[0] === '분석적 사고' ? ' is-violet' : ''; },
     // 프로젝트 폴더 (Figma PROJECT00). 레포는 프로젝트에 연결하므로 GitHub 로고는 여기에만 (경험 카드에는 두지 않는다). 놓는 곳은 .folder-grid. 메뉴 버튼은 data-act="edit|archive|remove" data-id
     projectFolder(p) {
-      const href = `#/vault/p/${encodeURIComponent(p.id)}`; const repos = p.repos || []; const id = esc(p.id);
+      const href = `#/vault/p/${encodeURIComponent(p.id)}`; const repos = p.repos; const id = esc(p.id);
       const act = (a, icon, label, cls = '') => `<button type="button" class="${cls}" data-act="${a}" data-id="${id}">${App.icon(icon, 16)}${label}</button>`;
       return `<article class="folder" data-href="${href}"><span class="folder-count">카드 ${App.store.cardsOf(p.id).length}장</span>
         <img class="folder-shape" src="assets/figma/folder-shape.svg" alt="" /><span class="tag tag-cat">${esc(p.category)}</span>

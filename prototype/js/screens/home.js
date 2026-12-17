@@ -144,7 +144,7 @@
       }
       const make = root.querySelector('[data-new]');
       if (make) make.onclick = () => App.repoFlow.openNewProject((p) => {
-        if ((p.repos || []).length) App.navigate(`#/vault/p/${encodeURIComponent(p.id)}/github`); else App.startChat({ projectId: p.id });
+        if (p.repos.length) App.navigate(`#/vault/p/${encodeURIComponent(p.id)}/github`); else App.startChat({ projectId: p.id });
       });
       return null;
     },

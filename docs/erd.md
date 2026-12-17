@@ -356,7 +356,7 @@ GitHub 작업으로 카드를 만들 때 붙고, 채팅에서 AI가 레포에서
 | project_id | uuid **NOT NULL** FK→projects CASCADE | 한 프로젝트에 여러 개 |
 | title | varchar(40)? | 비어 있으면 「새 채팅」. 첫 대화(내 말 + AI 답)가 끝나면 AI가 한 번 짓고, 그 뒤로는 사용자만 바꾼다. GitHub에서 찾기로 시작한 방은 읽기가 끝나면 짓는다(「moyeobom-backend에서 찾은 경험 3개」, 읽지 못했으면 짓지 않는다). 카드 제목과 무관 |
 | is_daily | boolean default false | 오늘의 질문 방 |
-| last_change | jsonb? | 「되돌리기」용 `{card_id, before, version}`. AI가 이 방에서 마지막으로 바꾼 카드 하나. `before`에는 근거 목록도 담는다. 새로 만든 카드면 `before`가 비어 있다 |
+| last_change | jsonb? | 「되돌리기」용 `{card_id, before, version, draft_ids}`. AI가 이 방에서 마지막으로 바꾼 카드 하나. `before`에는 근거 목록도 담는다. 새로 만든 카드면 `before`가 비어 있다. `draft_ids`: 그때 이 카드에 이어 붙인 찾은 작업(되돌리면 `made_card_id`를 다시 비운다) |
 | created_at / last_message_at | timestamptz | |
 
 - **UNIQUE (project_id) WHERE is_daily** — 오늘의 질문 방은 프로젝트마다 하나. 프로젝트를 만들 때 함께 만든다. 이름이 없고(화면에서 「오늘의 질문」), 이름 바꾸기·삭제가 없으며, AI 채팅 목록에 나오지 않는다. 프로젝트 화면의 오늘의 질문 구역이 이 방을 보여 준다.
@@ -400,7 +400,8 @@ GitHub 작업으로 카드를 만들 때 붙고, 채팅에서 AI가 레포에서
 | fields | text[] | 바뀌는 칸. 근거면 `evidence` |
 | held_message_ids | uuid[] | 허락을 기다리며 붙잡아 둔 `me` 메시지(허락하면 카드에 담는다) |
 | command_message_ids | uuid[] | 「제목을 …로 바꿔 줘」 같은 부탁 메시지(카드에 담지 않는다) |
-| follow_up | jsonb? | 허락한 뒤 AI가 이어서 할 말 `{text, stage, card_id, touch}` |
+| follow_up | jsonb? | 허락한 뒤 AI가 이어서 할 말 `{text, stage, card_id, touch, refs}` |
+| draft_ids | uuid[] | 허락하면 이 카드에 이어 붙일 찾은 작업(`github_drafts`). 붙일 근거가 찾아 둔 작업과 같을 때 |
 | status | enum(`wait`,`ok`,`no`,`fail`,`merged`) | 기다림 / 반영 / 거절 / 실패(그사이 카드가 바뀜·지워짐·프로젝트 보관) / 새 말과 합쳐 다시 물음 |
 | decided_at | timestamptz? | |
 
@@ -580,12 +581,13 @@ GitHub 작업으로 카드를 만들 때 붙고, 채팅에서 AI가 레포에서
 
 ## 11. 프로토타입과 다른 점
 
-프로토타입(`prototype/js/core.js`, 저장 키 `rewrite-proto-v20`)은 계정마다 JSON 하나를 localStorage에 둔다. 서버가 없어서 생기는 차이(카카오 모의 창, 공개 API로 GitHub 읽기, 레포를 `소유자/이름`으로 구분, 코드 원문 저장, 예시 계정)는 빼고, **기획과 다르게 움직이는 것**만 적는다.
+프로토타입(`prototype/js/core.js`, 저장 키 `rewrite-proto-v21`)은 계정마다 JSON 하나를 localStorage에 둔다. 서버가 없어서 생기는 차이(카카오 모의 창, 공개 API로 GitHub 읽기, 레포를 `소유자/이름`으로 구분, 코드 원문 저장, 예시 계정)는 빼고, **기획과 다르게 움직이는 것**만 적는다.
 
 | 기획 (이 문서) | 프로토타입 |
 |---|---|
 | 프로젝트 상태는 계산한다 | `status`를 저장하고 불러올 때 고친다 |
 | 오늘의 질문은 0시 배치로 만든다 | 프로젝트 화면을 열 때 만든다 |
-| 찾은 작업은 프로젝트에 쌓이고, 다시 분석하면 새로 생긴 부분만 읽는다. 「다시 분석하기」가 없다 | 분석할 때마다 처음부터 읽고, 결과는 그 화면(메모리)이나 그 메시지에만 남는다. 「다시 분석하기」 단추가 있다 |
-| 채팅에서 주제를 말하면 레포를 검색해 작업을 더 찾는다 | 없다 |
-| 채팅 AI가 카드 근거(커밋·PR·코드)를 읽고 묻고, 레포에서 근거를 찾아 붙이고, 참고한 출처 칩(`refs`)을 단다 | 근거를 쓰지 않는다 |
+| 분석 회차를 `github_runs`에 남긴다 | 회차를 따로 저장하지 않는다. 채팅 말풍선(`msg.gh.run`)에 그 분석의 결과만 담는다 |
+| 주제로 찾을 때 AI가 레포를 그 주제로 검색한다 | 레포를 다시 읽어 처음 분석보다 많이 고른 뒤, 주제 낱말이 제목·STAR·커밋·PR·파일 경로에 있는 작업만 남긴다 |
+| 채팅 AI가 사용자가 말한 작업의 커밋·PR을 레포에서 찾아 근거로 붙인다 | 이미 찾아 둔 작업(`drafts`) 가운데 낱말이 두 개 이상 겹치는 것만 붙인다 |
+| 근거를 넣을지 따로 묻는다(「근거에 넣기」). 근거를 빼자고도 할 수 있고, 사용자 말과 코드가 다르면 알려 준다 | 근거는 그 말을 카드에 담는 물음에 함께 보인다(바뀔 칸 「근거」). 근거 빼기와 다르다고 알리기는 없다 |

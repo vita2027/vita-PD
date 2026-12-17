@@ -43,7 +43,7 @@
         }
         const p = create.next(); if (!p) return;
         saveUser({ onboarded: true });
-        if ((p.repos || []).length) App.navigate(`#/vault/p/${encodeURIComponent(p.id)}/github`); else App.startChat({ projectId: p.id });
+        if (p.repos.length) App.navigate(`#/vault/p/${encodeURIComponent(p.id)}/github`); else App.startChat({ projectId: p.id });
       }
 
       box.addEventListener('click', (ev) => {

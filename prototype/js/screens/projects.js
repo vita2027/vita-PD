@@ -10,7 +10,7 @@
     let form = null;
     return App.ui.modal({
       title: '프로젝트 수정', confirmText: '저장', body: '<div data-pj-form></div>',
-      onOpen(root) { form = App.projectForm.mount(root.querySelector('[data-pj-form]'), { draft: App.projectForm.draftOf(p), stack: (p.repos || []).length > 0 }); root.querySelector('#pf-title').focus(); },
+      onOpen(root) { form = App.projectForm.mount(root.querySelector('[data-pj-form]'), { draft: App.projectForm.draftOf(p), stack: p.repos.length > 0 }); root.querySelector('#pf-title').focus(); },
       onConfirm() {
         const v = form.read(); if (!v) return false;
         const saved = S.updateProject(p.id, v); if (done) setTimeout(() => done(saved), 0);
@@ -60,11 +60,11 @@
   function repoRow(r, i) {
     const name = `${r.owner}/${r.name}`; const url = /^https:\/\//.test(r.url || '') ? r.url : `https://github.com/${name}`;
     return `<li class="pj-repo">${App.icon('github')}
-      <span class="pj-repo-main">${isSample(r) ? `<span class="pj-repo-name">${esc(name)}</span><span class="tag">예시</span>` : `<a class="pj-repo-name" href="${esc(url)}" target="_blank" rel="noopener">${esc(name)}</a>`}<span class="subtle">${r.analyzedAt ? `${App.ui.date(r.analyzedAt)} 분석` : '아직 분석하지 않았어요'}</span></span>
+      <span class="pj-repo-main">${isSample(r) ? `<span class="pj-repo-name">${esc(name)}</span><span class="tag">예시</span>` : `<a class="pj-repo-name" href="${esc(url)}" target="_blank" rel="noopener">${esc(name)}</a>`}<span class="subtle">${r.analyzedAt ? `${App.ui.date(new Date(r.analyzedAt).toLocaleDateString('sv'))} 분석` : '아직 분석하지 않았어요'}</span></span>
       <span class="menu"><button type="button" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(r.name)} 레포 메뉴">${App.icon('more')}</button><span class="menu-list"><button type="button" data-act="unlink" data-i="${i}">${App.icon('unlink', 16)}연결 해제</button></span></span></li>`;
   }
   function githubHTML(p, primary) {
-    const repos = p.repos || [];
+    const repos = p.repos;
     if (!repos.length) return `<section class="panel pj-gh" aria-label="GitHub"><div class="pj-gh-off">${App.icon('github', 20)}<p>${S.github() ? '연결한 레포가 없어요' : 'GitHub 계정이 연결되어 있지 않아요'}</p><button type="button" class="btn" data-act="connect">${App.repoFlow.connectLabel()}</button></div></section>`;
     return `<section class="panel pj-gh" aria-label="GitHub"><ul class="pj-repos">${repos.map(repoRow).join('')}</ul>
       <div class="pj-gh-acts">${!S.github() ? `<button type="button" class="btn" data-act="connect">${App.repoFlow.connectLabel()}</button>` : `<a class="btn ${primary ? 'btn-primary' : ''}" href="#/vault/p/${encodeURIComponent(p.id)}/github">${App.icon('github', 16)}GitHub로 경험 카드 만들기</a><button type="button" class="btn btn-ghost" data-act="connect">${App.icon('plus', 16)}레포 추가</button>`}</div></section>`;
@@ -94,7 +94,7 @@
       ${cards.length ? `<div class="exp-grid">${cards.map((e) => App.ui.expCard(e, { period: false })).join('')}</div>`
         : `<div class="empty pj-empty"><div class="empty-title">아직 경험 카드가 없어요</div>${makeBtns(p, primary)}</div>`}</section>`;
   }
-  const ghFirstOf = (p) => (p.repos || []).length > 0 && !S.cardsOf(p.id).length; // 주 버튼은 하나만
+  const ghFirstOf = (p) => p.repos.length > 0 && !S.cardsOf(p.id).length; // 주 버튼은 하나만
 
   App.screens.projects = {
     title: (params) => S.getProject(params.id).title,
@@ -116,7 +116,7 @@
         unlink: (b) => {
           const r = Object.assign({}, S.getProject(id).repos[Number(b.dataset.i)]); const who = me();
           S.unlinkRepo(id, r.owner, r.name); App.rerender();
-          App.ui.toast(`「${r.name}」 레포 연결을 해제했어요`, { action: '되돌리기', onAction: () => { if (me() !== who || !S.getProject(id) || S.projectOfRepo(r.owner, r.name)) return; S.linkRepo(id, r); App.rerender(); } });
+          App.ui.toast(`「${r.name}」 레포 연결을 해제했어요`, { action: '되돌리기', onAction: () => { if (me() !== who || !S.getProject(id) || S.projectOfRepo(r.owner, r.name)) return; S.linkRepo(id, { owner: r.owner, name: r.name, url: r.url, branch: r.branch }); App.rerender(); } }); // 연결을 끊으며 지운 작업이 다시 나오게 처음부터 읽는다
         },
       };
       root.onclick = (ev) => {

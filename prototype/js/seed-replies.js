@@ -2,7 +2,8 @@
    AI 채팅의 일반 글이 아닌 답변을 모두 한 방에서 볼 수 있게 한다. 종류 정리는 docs/chat-replies.md
    - touch: 카드를 바꾼 답 위의 카드 칩 (카드가 보관함에 있거나 지워졌으면 누를 때 알려 준다)
    - link: GitHub로 이어 주는 단추
-   - github: 레포 분석 (멈춤, 실패, 고르기, 새로 만들 것 없음, 만든 뒤). 연결 전 모습은 슬랙봇의 「AI 답변 종류: 레포 연결 전」 방
+   - github: 레포 분석 (멈춤, 실패, 고르기, 새로 생긴 커밋 없음, 주제로 찾기, 만든 뒤). 고르기·만든 뒤 모습은 프로젝트의 찾은 작업으로 정해진다. 연결 전 모습은 슬랙봇의 「AI 답변 종류: 레포 연결 전」 방
+   - refs: GitHub 근거를 들어 묻거나 근거를 붙인 답 아래의 출처 칩
    - confirm: 바꾸기 전에 묻기 (만들기 거절, 고치기 허용, 고치기 실패, 지우기 허용, 기다리는 중) */
 (function (SEED) {
   const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -24,10 +25,17 @@
   const wait = plus(e10, 'action', '재발급 요청이 몰릴 때를 대비해 사용자별로 1초에 한 번만 재발급하게 막음.');
   const nope = { id: 'e_nope', projectId: 'p1', title: '업로드 전에 모임 사진 압축하기', star: { situation: '', task: '', action: '모임 사진을 올리기 전에 브라우저에서 이미지를 압축함.', result: '' }, keywords: ['문제 해결력'], resumeLine: '업로드 전 이미지 압축으로 모임 사진 용량 절감', summary: '' };
 
-  // 레포 분석 초안: 아직 카드로 만들지 않은 작업
-  const used = new Set(SEED.experiences.flatMap((e) => [e.key, ...((e.evidence || {}).keys || [])]).filter(Boolean));
-  const left = (SEED.repoDrafts.p1 || []).filter((d) => !used.has(d.key));
-  const gh = (status, extra) => Object.assign({ status, step: 0, picked: [], drafts: [], madeIds: [], error: '' }, extra);
+  // 레포 분석 말풍선. run: 그 분석의 결과 (App.repoFlow.analyze)
+  const p1 = SEED.projects.find((p) => p.id === 'p1');
+  const run = (id, extra) => Object.assign({ run: id, found: 0, commits: 0, prs: 0, full: false, nothing: false, topic: '', errors: [], sample: true }, extra);
+  const gh = (status, extra) => Object.assign({ status, topic: '', picked: [], madeIds: [], picking: false, error: '' }, extra);
+  // 주제로 찾기: 처음 분석이 고르지 않은 테스트 작업을 「테스트 관련 작업도 찾아 줘」로 찾아 프로젝트에 더했다
+  const test = SEED.repoSamples['moyeobom-team/moyeobom-backend'].drafts.find((d) => d.key.endsWith(':spring_test'));
+  p1.drafts.push(Object.assign(clone(test), { run: 'run_kinds_topic', foundAt: at('20:08'), cardId: null }));
+  // 출처 칩: 카드 근거의 대표 PR(없으면 커밋)
+  const refOf = (e) => { const x = e.evidence; const pr = x.prs[0]; const c = x.commits[0]; return pr ? { type: 'pr', repo: x.repo, number: pr.number, title: pr.title, url: pr.url } : { type: 'commit', repo: x.repo, sha: c.sha, message: c.message, url: c.url }; };
+  const e11 = card('e11'); const r1 = refOf(e1); const r11 = refOf(e11);
+  const nameOf = (r) => (r.type === 'pr' ? `PR #${r.number} 「${r.title}」` : `「${r.message}」 커밋`);
 
   let n = 0; const id = () => `m_kinds_${++n}`;
   const me = (hm, text, extra) => Object.assign({ id: id(), who: 'me', text, at: at(hm) }, extra);
@@ -45,11 +53,17 @@
     me('20:03', '깃허브에서 찾아줘', { command: true }),
     ai('20:03', 'GitHub에서 찾은 작업은 이 프로젝트의 경험 카드로 만들어져요.', { kind: 'link', link: 'github' }),
     // 3. 레포 분석 (github)
-    ai('20:05', '연결한 GitHub 레포를 읽고 있어요.', { kind: 'github', gh: gh('running') }), // 새로 고침으로 끊긴 분석 → 「멈췄어요」
+    ai('20:05', '연결한 GitHub 레포에서 새로 생긴 부분을 읽고 있어요.', { kind: 'github', gh: gh('running') }), // 새로 고침으로 끊긴 분석 → 「멈췄어요」
     ai('20:06', '레포를 다 읽지 못했어요.', { kind: 'github', gh: gh('error', { error: 'GitHub 요청 한도를 넘었어요. 1시간 뒤에 다시 시도해 주세요.' }) }),
-    ai('20:07', `커밋 87개와 PR 34개를 읽고 경험이 될 작업을 ${left.length}개 찾았어요. 카드로 만들 작업을 골라 주세요.`, { kind: 'github', gh: gh('ready', { drafts: clone(left), picked: left.slice(0, 1).map((d) => d.key) }) }),
-    ai('20:08', '새로 만들 경험이 없어요.', { kind: 'github', gh: gh('empty', { madeIds: ['g1', 'g2'] }) }),
-    ai('20:09', '경험 카드 1장을 만들었어요.', { kind: 'github', gh: gh('done', { madeIds: ['g1'], drafts: clone(left) }) }),
+    ai('20:07', '', { kind: 'github', gh: gh('done', { run: run('run_kinds_new', { commits: 3, prs: 1, found: 1 }), picked: [p1.drafts.find((d) => !d.cardId).key] }) }), // 새 부분을 읽고 더 찾음: 남은 작업 고르기
+    ai('20:07', '', { kind: 'github', gh: gh('done', { run: run('run_kinds_none', { nothing: true }) }) }), // 새로 생긴 커밋이 없다: 읽지 않고 남은 작업만
+    me('20:08', '깃허브에서 테스트 관련 작업도 찾아 줘', { command: true }),
+    ai('20:08', '', { kind: 'github', gh: gh('done', { topic: '테스트', run: run('run_kinds_topic', { topic: '테스트', found: 1, commits: 2, prs: 0 }), picked: [test.key] }) }),
+    ai('20:09', '', { kind: 'github', gh: gh('done', { run: run('run_kinds_made', { commits: 87, prs: 34, full: true, found: 7 }), madeIds: ['g1'] }) }), // 만든 뒤: 만든 카드와 「남은 작업 보기」
+    // 3'. GitHub 근거로 묻기·근거 붙이기 (refs)
+    ai('20:09', `${nameOf(r1)}에서 왜 그 방법을 골랐어요? 다른 방법도 생각해 봤나요?`, { card: 'e1', stage: 'action', refs: [r1] }),
+    me('20:09', '모임 상세 화면은 참여자 목록을 한 번에 불러오게 바꿨어요.', { done: true, card: 'e11' }),
+    ai('20:09', `${nameOf(r11)}에서 하신 일 같아 카드 근거로 붙였어요.\n그 뒤로 무엇이 달라졌어요? 재 본 숫자가 있으면 알려 주세요.`, { card: 'e11', stage: 'result', touch: { card: 'e11', created: false, fields: ['action', 'evidence'] }, refs: [r11] }),
     // 4. 바꾸기 전에 묻기 (confirm) — 「카드 바꾸기 전에 묻기」를 켰을 때
     me('20:10', '다른 이야기인데, 모임 사진을 올리기 전에 브라우저에서 이미지를 압축했어요.', { command: true }),
     ai('20:10', `새 경험 카드 「${nope.title}」를 만들까요?`, { kind: 'confirm', card: null, pending: pending('create', 'e_nope', null, nope, ['action'], [], 'no') }),

@@ -41,7 +41,7 @@
       } else if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) n.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 360, easing: EASE });
     });
   }
-  const hasRepos = (p) => !!(p && (p.repos || []).length); const canRead = (p) => App.repoFlow.canRead(p);
+  const hasRepos = (p) => !!(p && p.repos.length); const canRead = (p) => App.repoFlow.canRead(p);
 
   /* ---------------- 왼쪽: 프로젝트 › 채팅 ---------------- */
   const menu = (label, items, size = 18) => `<div class="menu"><button type="button" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(label)}">${I('more', size)}</button><div class="menu-list">${items}</div></div>`;
@@ -125,18 +125,29 @@
   }
 
   /* ---------------- 채팅 안의 GitHub ---------------- */
-  const leftDrafts = (g) => (g.drafts || []).filter((d) => !S.cardByKey(d.key) && !S.archivedByKey(d.key));
-  // 저장된 상태에 지금 상태를 더한다: 새로 고침으로 끊긴 분석은 error, 남은 초안이 없으면 done
-  function ghState(m) {
+  /* 말풍선 하나가 분석 하나와 짝을 이룬다. 찾은 작업은 프로젝트에 쌓이고(S.drafts) 말풍선은 그 목록을 보여 준다 (docs/chat-replies.md 3장)
+     msg.gh = { status:'connect'|'running'|'error'|'done', topic, run:분석 결과(App.repoFlow.analyze), picked:[작업 key], madeIds:[이 말풍선에서 만든 카드], picking, error }
+     done 의 모습은 계산한다: 고르기(남은 작업이 있다) · 만든 카드(이 말풍선에서 만들었다) · 없음 */
+  function ghState(chat, m) {
     const g = m.gh || {};
     if (g.status === 'running' && !U().runs[m.id]) return 'stopped';
-    if (g.status === 'ready' && !leftDrafts(g).length) return 'done';
-    return g.status;
+    if (g.status !== 'done') return g.status;
+    const left = S.leftDrafts(chat.projectId).length; const made = madeIds(m).length;
+    return left && (g.picking || !made) ? 'pick' : made ? 'made' : 'none';
   }
-  function ghText(m) {
-    const st = ghState(m);
+  const madeIds = (m) => (m.gh.madeIds || []).filter((id) => C.cardState(id) !== 'gone'); // 지운 카드의 작업은 남은 작업으로 돌아간다
+  const madeOf = (pid) => [...new Set(S.drafts(pid).map((d) => d.cardId).filter(Boolean))].filter((id) => S.get(id));
+  function ghText(chat, m) {
+    const st = ghState(chat, m); const g = m.gh || {}; const read = g.run ? App.repoFlow.readText(g.run) + ' ' : '';
     if (st === 'stopped') return 'GitHub 레포를 읽다가 멈췄어요.';
-    if (st === 'done' && m.gh.status === 'ready' && !(m.gh.madeIds || []).length) return '찾은 작업은 모두 경험 카드로 있어요.';
+    if (st === 'running') return g.topic ? `「${g.topic}」${App.ui.josa(g.topic, '과', '와').slice(-1)} 관련된 작업을 찾고 있어요.` : m.text;
+    if (st === 'pick') {
+      if (g.picking) return '남은 작업이에요. 카드로 만들 작업을 골라 주세요.';
+      const left = S.leftDrafts(chat.projectId).length; const found = (g.run || {}).found || 0;
+      return `${read}${left > found ? `남은 작업이 ${left}개 있어요. ` : ''}카드로 만들 작업을 골라 주세요.`;
+    }
+    if (st === 'made') return `경험 카드 ${madeIds(m).length}장을 만들었어요.`;
+    if (st === 'none') return `${read}${S.drafts(chat.projectId).length ? '찾은 작업은 모두 경험 카드로 있어요.' : '새로 만들 경험이 없어요.'}`;
     return m.text;
   }
   function madeHTML(ids) {
@@ -146,39 +157,39 @@
       return `<div class="list-row">${I('card')}<span class="list-row-main"><a class="list-row-title" href="#/card/${id}">${esc(e.title)}</a><span class="list-row-sub">${App.ui.projChip(e.projectId)}</span></span><button type="button" class="btn btn-sm" data-do="see" data-id="${id}">카드 보기</button></div>`;
     }).join('')}</div>`;
   }
-  function ghFootHTML(m) {
-    const left = leftDrafts(m.gh); const n = left.filter((d) => m.gh.picked.includes(d.key)).length;
+  function ghFootHTML(chat, m) {
+    const left = S.leftDrafts(chat.projectId); const n = left.filter((d) => m.gh.picked.includes(d.key)).length;
     return `${left.length > 1 ? `<button type="button" class="btn btn-ghost btn-sm" data-do="gh-all" data-id="${m.id}">${n === left.length ? '모두 해제' : '모두 고르기'}</button>` : ''}
       <span class="chat-gh-btns"><button type="button" class="btn btn-primary" data-do="gh-make" data-id="${m.id}" ${n ? '' : 'disabled'}>${n ? `경험 카드 ${n}장 만들기` : '경험 카드 만들기'}</button></span>`;
   }
   function ghHTML(chat, m) {
-    const g = m.gh || {}; const st = ghState(m); const p = S.getProject(chat.projectId); const made = g.madeIds || [];
+    const g = m.gh || {}; const st = ghState(chat, m); const p = S.getProject(chat.projectId);
     const link = (text) => `<button type="button" class="btn" data-do="gh-connect" data-id="${m.id}">${I('github', 16)}${text}</button>`;
     const retry = canRead(p) ? `<button type="button" class="btn btn-sm" data-do="gh-run" data-id="${m.id}">다시 시도</button>` : link(App.repoFlow.connectLabel());
     if (st === 'running') { const x = U().runs[m.id].progress; return `<div class="chat-gh panel" role="status"><p class="chat-gh-repo" data-gh-repo="${m.id}">${ghRepoHTML(x, p)}</p><div data-gh-steps="${m.id}">${App.repoFlow.stepsHTML(x)}</div></div>`; }
     if (st === 'connect') return `<div>${link(canRead(p) ? 'GitHub에서 찾기' : App.repoFlow.connectLabel())}</div>`;
     if (st === 'stopped') return `<div>${retry}</div>`;
     if (st === 'error') return `<div class="banner banner-danger">${I('warning')}<span>${esc(g.error)}</span>${retry}</div>`;
-    if (st === 'empty') return made.length ? madeHTML(made) : '';
     const note = g.error ? `<p class="subtle">${esc(g.error)}</p>` : '';
-    if (st === 'ready') return `${note}<div class="chat-gh">${App.repoFlow.draftsHTML(leftDrafts(g), new Set(g.picked))}</div><div class="chat-gh-foot" data-gh-foot="${m.id}">${ghFootHTML(m)}</div>`;
-    const left = leftDrafts(g).length;
-    return `${made.length ? madeHTML(made) : ''}${left ? `<div><button type="button" class="btn btn-ghost btn-sm" data-do="gh-more" data-id="${m.id}">남은 작업 ${left}개 보기</button></div>` : ''}`;
+    if (st === 'pick') return `${note}<div class="chat-gh">${App.repoFlow.draftsHTML(S.leftDrafts(chat.projectId), new Set(g.picked), { run: (g.run || {}).run })}</div><div class="chat-gh-foot" data-gh-foot="${m.id}">${ghFootHTML(chat, m)}</div>`;
+    if (st === 'none') { const made = madeOf(chat.projectId); return made.length ? madeHTML(made) : ''; }
+    const left = S.leftDrafts(chat.projectId).length;
+    return `${madeHTML(madeIds(m))}${left ? `<div><button type="button" class="btn btn-ghost btn-sm" data-do="gh-more" data-id="${m.id}">남은 작업 ${left}개 보기</button></div>` : ''}`;
   }
   const ghRepoHTML = (x, p) => { const l = (p && p.repos) || []; const r = x.repo || l[0]; return `${I('github', 16)}<b>${esc(r ? r.name : '')}</b>${l.length > 1 ? `<span class="subtle">${(x.index || 0) + 1} / ${l.length}</span>` : ''}`; };
 
-  // 연결한 레포를 분석해 msg.gh 에 담는다. 화면을 떠나도 이어지고, 로그아웃하거나 채팅·프로젝트를 지우거나 보관하면 그만둔다
+  // 연결한 레포에서 새로 생긴 부분(주제로 찾을 때는 그 주제)을 읽어 찾은 작업을 프로젝트에 더한다. 화면을 떠나도 이어지고, 로그아웃하거나 채팅·프로젝트를 지우거나 보관하면 그만둔다
   async function runGithub(chatId, msgId) {
     const u = U(); const c = S.getChat(chatId); const m = c && c.msgs.find((x) => x.id === msgId); if (!m) return;
-    const p = S.getProject(c.projectId);
-    if (!canRead(p)) { const x = C.githubMsg(c.projectId); S.updateMsg(chatId, msgId, { text: x.text, gh: x.gh }); refresh(chatId); return; }
+    const p = S.getProject(c.projectId); const topic = (m.gh || {}).topic || '';
+    if (!canRead(p)) { const x = C.githubMsg(c.projectId, topic); S.updateMsg(chatId, msgId, { text: x.text, gh: x.gh }); refresh(chatId); return; }
     const run = (u.runs[msgId] = { progress: { step: 0, text: '', total: 1, index: 0 } });
-    S.updateMsg(chatId, msgId, { text: C.githubMsg(c.projectId).text, gh: { status: 'running', step: 0, picked: [], drafts: [], madeIds: [], error: '' } });
+    S.updateMsg(chatId, msgId, { text: C.githubMsg(c.projectId, topic).text, gh: { status: 'running', topic, picked: [], madeIds: [], error: '' } });
     refresh(chatId, { jump: true });
     const alive = () => U() === u && u.runs[msgId] === run && !!S.getChat(chatId) && !!S.getProject(p.id);
     let out = null; let error = '';
     try {
-      out = await App.repoFlow.analyze(p.id, { isAlive: alive, onProgress(x) {
+      out = await App.repoFlow.analyze(p.id, { topic, isAlive: alive, onProgress(x) {
         if (!alive()) return; run.progress = x;
         const el = document.querySelector(`[data-gh-steps="${msgId}"]`); if (!el) return;
         el.innerHTML = App.repoFlow.stepsHTML(x); document.querySelector(`[data-gh-repo="${msgId}"]`).innerHTML = ghRepoHTML(x, p);
@@ -187,18 +198,16 @@
     const ok = alive(); if (u.runs[msgId] === run) delete u.runs[msgId];
     if (!ok) return;
     if (!out && !error) { refresh(chatId); return; }
-    if (!out) out = { drafts: [], made: [], errors: [error], commits: 0, prs: 0 };
-    const gh = { status: 'ready', step: 0, drafts: out.drafts, picked: out.drafts.map((d) => d.key), madeIds: [], error: out.errors.join(' ') }; let text;
-    if (out.drafts.length) text = `커밋 ${out.commits}개와 PR ${out.prs}개를 읽고 경험이 될 작업을 ${out.drafts.length}개 찾았어요. 카드로 만들 작업을 골라 주세요.`;
-    else if (out.errors.length) { gh.status = 'error'; text = '레포를 다 읽지 못했어요.'; gh.error = out.errors.join(' '); }
-    else { gh.status = 'empty'; gh.madeIds = out.made.map((x) => x.card.id); text = '새로 만들 경험이 없어요.'; }
-    S.updateMsg(chatId, msgId, { text, gh }); if (gh.status !== 'error') S.nameChat(chatId, C.githubName(p.id, out.drafts.length));
+    if (!out || (out.errors.length && !out.found)) { S.updateMsg(chatId, msgId, { text: '레포를 다 읽지 못했어요.', gh: { status: 'error', topic, picked: [], madeIds: [], error: error || out.errors.join(' ') } }); refresh(chatId); return; }
+    const fresh = S.leftDrafts(p.id).filter((d) => d.run === out.run).map((d) => d.key); // 새로 찾은 작업은 골라 둔다
+    S.updateMsg(chatId, msgId, { text: App.repoFlow.readText(out), gh: { status: 'done', topic, run: out, picked: fresh, madeIds: [], picking: false, error: out.errors.join(' ') } });
+    if (out.found) S.nameChat(chatId, C.githubName(p.id, out.found));
     refresh(chatId);
   }
-  function addGithub(chatId) {
+  function addGithub(chatId, topic) {
     const c = S.getChat(chatId); if (!c) return;
     if (c.msgs.some((m) => U().runs[m.id])) { App.ui.toast('이미 찾고 있어요'); refresh(chatId, { jump: true }); return; }
-    const m = S.addMsg(chatId, C.githubMsg(c.projectId)); if (m.gh.status === 'running') runGithub(chatId, m.id); else refresh(chatId, { jump: true });
+    const m = S.addMsg(chatId, C.githubMsg(c.projectId, topic)); if (m.gh.status === 'running') runGithub(chatId, m.id); else refresh(chatId, { jump: true });
   }
   // 새 채팅에서 바로 찾기. 같은 프로젝트에서 이미 찾는 중이면 그 채팅을 연다
   function startGithubChat(projectId, replace) {
@@ -222,6 +231,7 @@
     const rev = c.last && c.last.rev; const msg = C.respond(c); // 카드에 담고, 할 말을 돌려준다
     if (c.last && c.last.rev !== rev) u.fresh[chatId] = c.last.rev; else delete u.fresh[chatId];
     if (c.last && c.last.rev !== rev) delete u.made[chatId];
+    if (msg.kind === 'github') { addGithub(chatId, msg.gh.topic); return; } // 「배포 관련 작업도 찾아 줘」: 그 주제로 레포에서 더 찾는다
     S.addMsg(chatId, msg); S.nameChat(chatId, C.roomName(c)); // 첫 대화가 끝나면 이름을 짓는다
     refresh(chatId);
   }
@@ -230,7 +240,7 @@
   const aiHTML = (inner, id) => `<div class="chat-m is-ai" ${id ? `data-m-id="${id}"` : ''}><span class="ai-dot" aria-hidden="true"><img src="assets/vita-mark.svg" alt="" /></span><div class="chat-ai"><span class="sr-only">AI</span>${inner}</div></div>`;
   function msgHTML(chat, m) {
     if (m.who === 'me') return `<div class="chat-m is-me" data-m-id="${m.id}"><div class="chat-b"><span class="sr-only">나</span>${esc(m.text)}</div></div>`;
-    return aiHTML(`${m.touch ? touchHTML(m.touch) : ''}<p class="chat-t">${esc(m.kind === 'github' ? ghText(m) : m.text)}</p>${m.kind === 'link' ? linkHTML(chat, m) : m.kind === 'github' ? ghHTML(chat, m) : m.kind === 'confirm' ? confirmHTML(m) : ''}`, m.id);
+    return aiHTML(`${m.touch ? touchHTML(m.touch) : ''}<p class="chat-t">${esc(m.kind === 'github' ? ghText(chat, m) : m.text)}</p>${m.refs ? refsHTML(m.refs) : ''}${m.kind === 'link' ? linkHTML(chat, m) : m.kind === 'github' ? ghHTML(chat, m) : m.kind === 'confirm' ? confirmHTML(m) : ''}`, m.id);
   }
   // 허락을 구하는 답: 바뀔 칸만 앞뒤로 보여 주고(지운 글자는 취소선, 더한 글자는 주황 강조), 허용·항상 허용·거절
   function confirmHTML(m) {
@@ -243,6 +253,9 @@
       C.STAGES.forEach((k) => { if ((b.star[k] || '') !== (a.star[k] || '')) rows += row(C.LABEL[k], diffHTML(b.star[k] || '', a.star[k] || '', show) || '<span class="subtle">비움</span>'); });
       if ((b.keywords || []).join() !== (a.keywords || []).join()) rows += row('역량', `<span class="chat-kws">${kwsHTML(a.keywords, (k) => show && !(b.keywords || []).includes(k))}</span>`);
       if ((b.resumeLine || '') !== (a.resumeLine || '')) rows += row('이력서 한 줄', diffHTML(b.resumeLine || '', a.resumeLine || '', show));
+      const evs = (e) => { const x = e.evidence || {}; return (x.prs || []).map((r) => `PR #${r.number} ${r.title}`).concat((x.commits || []).map((c) => `${c.sha} ${c.message}`)); };
+      const added = evs(a).filter((t) => !evs(b).includes(t)); // 붙인 근거 (PR·커밋)
+      if (added.length) rows += row('근거', added.map((t) => diffHTML('', t, show)).join('<br>'));
     }
     const yes = { create: '만들기', update: '반영하기', delete: '삭제하기' }[p.op];
     const done = { ok: ['허용했어요', 'check'], no: ['거절했어요', 'close'], fail: ['반영하지 못했어요', 'warning'], merged: ['새 말과 합쳐 다시 물었어요', 'chevron-down'] }[st];
@@ -259,6 +272,15 @@
   function touchHTML(t) {
     const names = (t.fields || []).map((f) => C.LABEL[f] || (f === 'keywords' ? '역량' : '')).filter(Boolean);
     return `<button type="button" class="chat-touch${App.ui.cardTone((S.get(t.card) || {}).keywords)}" data-do="see" data-id="${esc(t.card)}">${I('card', 16)}<span class="chat-touch-title">${esc(titleOf(t.card, t.title))}</span>${names.length ? `<span class="chat-touch-f"><span class="sr-only">바뀐 칸: </span>${names.join(', ')}</span>` : ''}</button>`;
+  }
+  // 출처 칩: AI 가 이 답에서 참고한 PR·커밋. 누르면 GitHub 에서 연다 (예시 레포는 실제로 없는 주소라 링크를 걸지 않는다)
+  function refsHTML(refs) {
+    return `<div class="chat-refs"><span class="sr-only">참고한 GitHub 출처: </span>${refs.map((r) => {
+      const label = r.type === 'pr' ? `PR #${r.number}` : String(r.sha).slice(0, 7); const title = r.type === 'pr' ? r.title : r.message;
+      const sample = !!(window.SEED.repoSamples || {})[String(r.repo || '').toLowerCase()];
+      const inner = `${I('github', 14)}<b>${esc(label)}</b><span class="chat-ref-t">${esc(title)}</span>`;
+      return !sample && /^https:\/\//.test(r.url || '') ? `<a class="chat-ref" href="${esc(r.url)}" target="_blank" rel="noopener" title="${esc(title)}">${inner}</a>` : `<span class="chat-ref" title="${esc(title)}">${inner}</span>`;
+    }).join('')}</div>`;
   }
   // GitHub로 이어 주는 단추 (link: 'github'). 레포를 읽을 수 있으면 찾기, 아니면 연결
   const linkHTML = (chat) => `<div>${canRead(S.getProject(chat.projectId)) ? `<button type="button" class="btn" data-do="find-here">${I('github', 16)}GitHub에서 찾기</button>` : `<button type="button" class="btn" data-do="connect-here">${I('github', 16)}${App.repoFlow.connectLabel()}</button>`}</div>`;
@@ -366,7 +388,7 @@
           const el = (key && b.querySelector(key)) || $('[data-col]').lastElementChild; if (el) { if (!el.matches('a, button, input')) el.tabIndex = -1; el.focus({ preventScroll: true }); }
         }
         if (follow) toNewest(); else { b.scrollTop = y; if (!stay && !atEnd(b) && $('[data-col]').lastElementChild.dataset.mId !== lastId) $('[data-do=jump]').hidden = false; }
-        const m = c.msgs[c.msgs.length - 1]; if (m && m.who === 'ai' && m.id !== lastId && !stay) $('[data-live]').textContent = m.kind === 'github' ? ghText(m) : m.text;
+        const m = c.msgs[c.msgs.length - 1]; if (m && m.who === 'ai' && m.id !== lastId && !stay) $('[data-live]').textContent = m.kind === 'github' ? ghText(c, m) : m.text;
       }
       function grow(t) { t.style.height = 'auto'; t.style.height = Math.min(140, t.scrollHeight + 2) + 'px'; t.style.overflowY = t.scrollHeight > 140 ? 'auto' : 'hidden'; const s = $('.chat-send'); if (s) { const busy = !!(cur.chatId && u.typing[cur.chatId]); s.disabled = busy || !t.value.trim(); s.setAttribute('aria-label', busy ? '답을 쓰는 중이라 기다려 주세요' : '보내기'); } }
       function fillDraft(focus) { const t = $('[data-text]'); if (!t) return; t.value = u.drafts[draftKey] || ''; grow(t); if (focus) t.focus({ preventScroll: true }); }
@@ -377,7 +399,7 @@
         if (!S.getProject(cur.projectId)) return;
         if (C.wantsGithub(text) && canRead(S.getProject(cur.projectId))) { startGithubChat(cur.projectId, true); return; }
         const fc = focusOf(null, cur); const c = S.createChat({ projectId: cur.projectId, focus: fc ? fc.id : null });
-        if (fc) { const o = C.opening(fc); S.addMsg(c.id, { who: 'ai', card: fc.id, stage: o.stage, text: o.stage ? `「${fc.title}」 카드를 이어서 채울게요. ${o.text}` : `「${fc.title}」 카드에 더 담고 싶은 일을 적어 주세요.` }); }
+        if (fc) { const o = C.opening(fc); S.addMsg(c.id, Object.assign({ who: 'ai', card: fc.id, stage: o.stage, text: o.stage ? `「${fc.title}」 카드를 이어서 채울게요. ${o.text}` : `「${fc.title}」 카드에 더 담고 싶은 일을 적어 주세요.` }, o.refs ? { refs: o.refs } : {})); }
         S.addMsg(c.id, { who: 'me', text }); answer(c.id);
         location.replace('#/chat/' + c.id);
       }
@@ -386,7 +408,7 @@
       function setPicked(m, keys) { S.updateMsg(cur.chatId, m.id, { gh: Object.assign({}, m.gh, { picked: keys }) }); }
       function afterMade(m, ids) {
         const g = m.gh; const all = [...new Set((g.madeIds || []).concat(ids))];
-        S.updateMsg(cur.chatId, m.id, { text: `경험 카드 ${all.length}장을 만들었어요.`, gh: Object.assign({}, g, { status: 'done', madeIds: all, picked: [] }) });
+        S.updateMsg(cur.chatId, m.id, { gh: Object.assign({}, g, { madeIds: all, picked: [], picking: false }) });
       }
       // 제안을 허용하거나 거절한다. 허용하면 바뀐 칸을 오른쪽 카드에서 보여 준다
       function decideNow(id, yes) {
@@ -445,10 +467,10 @@
         // GitHub
         'gh-run': (id) => runGithub(cur.chatId, id),
         'gh-connect': (id) => { if (canRead(S.getProject(cur.projectId))) runGithub(cur.chatId, id); else connectThenFind(cur.projectId, () => runGithub(cur.chatId, id)); },
-        'gh-all': (id) => { const m = msgOf(id); const left = leftDrafts(m.gh); setPicked(m, left.every((d) => m.gh.picked.includes(d.key)) ? [] : left.map((d) => d.key)); draw({ stay: true }); },
-        'gh-more': (id) => { const m = msgOf(id); S.updateMsg(cur.chatId, id, { text: '남은 작업이에요. 카드로 만들 작업을 골라 주세요.', gh: Object.assign({}, m.gh, { status: 'ready', picked: [] }) }); draw({ stay: true }); },
+        'gh-all': (id) => { const m = msgOf(id); const left = S.leftDrafts(cur.projectId); setPicked(m, left.every((d) => m.gh.picked.includes(d.key)) ? [] : left.map((d) => d.key)); draw({ stay: true }); },
+        'gh-more': (id) => { const m = msgOf(id); S.updateMsg(cur.chatId, id, { gh: Object.assign({}, m.gh, { picking: true, picked: [] }) }); draw({ stay: true }); },
         'gh-make': (id) => {
-          const m = msgOf(id); const made = App.repoFlow.saveDrafts(cur.projectId, leftDrafts(m.gh).filter((d) => m.gh.picked.includes(d.key)));
+          const m = msgOf(id); const made = S.makeCards(cur.projectId, m.gh.picked);
           if (!made.length) { App.ui.toast('만들 카드가 없어요'); draw({ stay: true }); return; }
           afterMade(m, made.map((e) => e.id)); u.made[cur.chatId] = made.map((e) => e.id); S.setFocus(cur.chatId, null); drawPanel(); App.ui.toast(`경험 카드 ${made.length}장을 만들었어요`); draw({ jump: true }); drawTree();
         },
@@ -464,7 +486,7 @@
         if (t.matches('[data-draft]')) {
           const id = t.closest('[data-m-id]').dataset.mId; const m = msgOf(id); const k = t.dataset.draft;
           setPicked(m, t.checked ? m.gh.picked.concat(k) : m.gh.picked.filter((x) => x !== k));
-          t.closest('.rf-draft').classList.toggle('is-on', t.checked); $(`[data-gh-foot="${id}"]`).innerHTML = ghFootHTML(msgOf(id));
+          t.closest('.rf-draft').classList.toggle('is-on', t.checked); $(`[data-gh-foot="${id}"]`).innerHTML = ghFootHTML(chatNow(), msgOf(id));
         }
       };
       const onSubmit = (ev) => { if (!ev.target.matches('[data-form]')) return; ev.preventDefault(); submit($('[data-text]').value); };

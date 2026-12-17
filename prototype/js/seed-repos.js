@@ -1,9 +1,10 @@
 /* 시드: 예시 GitHub 계정(window.SEED.github)과 레포 분석 예시(window.SEED.repoSamples). 담당: 레포 분석
    example · moyeobom-team · cse-capstone · campus-hack 은 실제로 없는 예시예요. 근거(커밋·PR·코드 줄)의 모양은 실제 분석 결과와 같다.
-   data.js 바로 다음에 실행되어 프로젝트의 연결 레포(repos), 대화로 만든 카드의 GitHub 근거, 레포에서 만든 카드(g1~g3)를 채운다. */
+   data.js 바로 다음에 실행되어 프로젝트의 연결 레포(repos)와 찾은 작업(drafts), 대화로 만든 카드의 GitHub 근거, 레포에서 만든 카드(g1~g3)를 채운다. */
 (function (SEED) {
   const clone = (o) => JSON.parse(JSON.stringify(o));
-  // 레포 하나의 예시 분석 결과를 만드는 도우미
+  // 레포 하나의 예시 분석 결과를 만드는 도우미. info = { commits, prs: 레포의 커밋·PR 수, hidden: 처음 분석이 고르지 않아 주제로 찾을 때만 나오는 작업 }
+  // head: 레포의 마지막 커밋. 예시 레포에는 새 커밋이 생기지 않아 한 번 읽은 뒤에는 「새로 생긴 커밋이 없어요」
   const sample = (owner, name, info, build) => {
     const repo = `${owner}/${name}`; const base = `https://github.com/${repo}`;
     const h = {
@@ -15,19 +16,21 @@
       c: (sha, date, message) => ({ sha, message, date, url: `${base}/commit/${sha}` }),
       pr: (number, date, title) => ({ number, title, date, url: `${base}/pull/${number}` }),
       draft: (rule, d) => {
-        const key = `gh:${repo}:${rule}`;
         return {
-          key, title: d.title, resumeLine: d.resumeLine, star: Object.assign({ situation: '', task: '', action: '', result: '' }, d.star), keywords: d.keywords,
-          evidence: { repo, keys: [key], commits: d.commits, prs: d.prs, files: d.files },
+          key: `gh:${repo}:${rule}`, repo, title: d.title, resumeLine: d.resumeLine, star: Object.assign({ situation: '', task: '', action: '', result: '' }, d.star), keywords: d.keywords,
+          evidence: { repo, commits: d.commits, prs: d.prs, files: d.files },
         };
       },
     };
-    return { repo: Object.assign({ owner, name, url: base, branch: 'main' }, info), drafts: build ? build(h) : [] };
+    const drafts = build ? build(h) : [];
+    const last = drafts.flatMap((d) => d.evidence.commits).sort((a, b) => b.date.localeCompare(a.date))[0];
+    const head = last ? last.sha : [...repo].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7).toString(16).padStart(7, '0').slice(0, 7);
+    return { repo: { owner, name, url: base, branch: 'main', head, commits: info.commits, prs: info.prs }, hidden: info.hidden || [], drafts };
   };
 
   /* ---------------- 모여봄 백엔드 (p1) ---------------- */
   const J = 'src/main/java/com/moyeobom';
-  const moyeobom = sample('moyeobom-team', 'moyeobom-backend', { analyzedAt: '2026-11-18', commits: 87, prs: 34 }, ({ f, c, pr, draft }) => [
+  const moyeobom = sample('moyeobom-team', 'moyeobom-backend', { commits: 87, prs: 34, hidden: ['spring_test'] }, ({ f, c, pr, draft }) => [
     draft('jpa_fetch_join', {
       title: '검색 API N+1을 fetch join으로 해결', keywords: ['문제 해결력', '분석적 사고'],
       resumeLine: '모임 검색에서 주최자·지역을 모임 수만큼 다시 조회하던 쿼리를 fetch join으로 묶고 검색 조건 인덱스 추가',
@@ -296,7 +299,7 @@ class MeetingSearchIntegrationTest {
 
   /* ---------------- 빈강의실 (p3) ---------------- */
   const K = 'src/main/java/kr/ac/emptyclassroom';
-  const classroom = sample('cse-capstone', 'empty-classroom', { analyzedAt: '2026-11-14', commits: 64, prs: 21 }, ({ f, c, pr, draft }) => [
+  const classroom = sample('cse-capstone', 'empty-classroom', { commits: 64, prs: 21, hidden: ['docker_compose'] }, ({ f, c, pr, draft }) => [
     draft('optimistic_lock', {
       title: '유니크 제약 + 낙관적 락으로 중복 예약 방지', keywords: ['문제 해결력', '의사결정 능력'],
       resumeLine: '같은 강의실·시간에 예약이 두 건 들어가지 않도록 DB 유니크 제약과 버전 필드 적용',
@@ -443,7 +446,7 @@ services:
   ]);
 
   /* ---------------- 슬랙봇 (아직 프로젝트에 연결하지 않은 레포) ---------------- */
-  const budgetBot = sample('example', 'budget-bot', { analyzedAt: '2026-11-18', commits: 41, prs: 9 }, ({ f, c, pr, draft }) => [
+  const budgetBot = sample('example', 'budget-bot', { commits: 41, prs: 9 }, ({ f, c, pr, draft }) => [
     draft('scheduler', {
       title: '주간 지출 리포트 자동 발송', keywords: ['기획력', '실행력'],
       resumeLine: '매주 월요일 아침 지난주 지출을 분류별로 모아 슬랙 채널에 보내는 작업 제작',
@@ -548,7 +551,7 @@ module.exports = function verifySlack(req, res, next) {
   ]);
 
   /* ---------------- 해커톤 · 그 밖의 레포 ---------------- */
-  const lostFound = sample('campus-hack', 'lost-found-server', { analyzedAt: '2026-11-18', commits: 23, prs: 3 }, ({ f, c, pr, draft }) => [
+  const lostFound = sample('campus-hack', 'lost-found-server', { commits: 23, prs: 3 }, ({ f, c, pr, draft }) => [
     draft('domain_event', {
       title: '분실물 등록 알림을 이메일로 분리', keywords: ['의사결정 능력', '실행력'],
       resumeLine: '분실물이 등록되면 이벤트를 받아 이메일을 보내도록 알림을 등록 처리에서 분리',
@@ -569,9 +572,9 @@ module.exports = function verifySlack(req, res, next) {
     }),
   ]);
   const plain = [
-    sample('moyeobom-team', 'moyeobom-frontend', { analyzedAt: '2026-11-18', commits: 2, prs: 0 }),
-    sample('example', 'algorithm-notes', { analyzedAt: '2026-11-18', commits: 58, prs: 0 }),
-    sample('example', 'dotfiles', { analyzedAt: '2026-11-18', commits: 12, prs: 0 }),
+    sample('moyeobom-team', 'moyeobom-frontend', { commits: 2, prs: 0 }),
+    sample('example', 'algorithm-notes', { commits: 58, prs: 0 }),
+    sample('example', 'dotfiles', { commits: 12, prs: 0 }),
   ];
 
   SEED.repoSamples = {};
@@ -611,25 +614,30 @@ module.exports = function verifySlack(req, res, next) {
     ],
   };
 
-  // AI 답변 종류 모아 보기(seed-replies.js)가 쓰는 레포 분석 초안
-  SEED.repoDrafts = { p1: clone(moyeobom.drafts), p3: clone(classroom.drafts) };
-
   /* ---------------- 프로젝트 · 카드에 연결 ---------------- */
-  const link = (pid, s) => { const p = SEED.projects.find((x) => x.id === pid); if (p) p.repos = [clone(s.repo)]; };
-  link('p1', moyeobom); link('p3', classroom);
+  const draftOf = (s, rule) => s.drafts.find((d) => d.key.endsWith(':' + rule));
+  // 레포를 연결하고 한 번 읽어 둔 상태: 읽은 곳(analyzedSha)과 찾은 작업. made = { 작업: 그 작업으로 만든(이어 붙인) 카드 }
+  const link = (pid, s, at, made) => {
+    const p = SEED.projects.find((x) => x.id === pid); const { owner, name, url, branch, head } = s.repo;
+    p.repos = [{ owner, name, url, branch, analyzedAt: `${at}T21:00:00+09:00`, analyzedSha: head }];
+    p.drafts = s.drafts.filter((d) => !s.hidden.some((h) => d.key.endsWith(':' + h))).map((d) => Object.assign(clone(d), { run: 'seed_' + pid, foundAt: `${at} 21:00`, cardId: made[d.key.split(':').pop()] || null }));
+  };
+  link('p1', moyeobom, '2026-11-18', { jpa_fetch_join: 'e1', spring_cache: 'g1', jwt_security: 'e10', pessimistic_lock: 'g2', api_docs: 'e8', 'pr-63': 'e11' }); // gh_actions 는 아직 카드가 아니다
+  link('p3', classroom, '2026-11-14', { optimistic_lock: 'e9', concurrency_test: 'e9', 'pr-5': 'e13', jpa_index: 'g3' });
 
   const pick = (s, rules) => {
-    const list = rules.map((rule) => s.drafts.find((d) => d.key.endsWith(':' + rule))); const all = (k) => clone(list.flatMap((d) => d.evidence[k]));
-    return { repo: list[0].evidence.repo, keys: all('keys'), commits: all('commits'), prs: all('prs'), files: all('files') };
+    const list = rules.map((rule) => draftOf(s, rule)); const all = (k) => clone(list.flatMap((d) => d.evidence[k]));
+    return { repo: list[0].evidence.repo, commits: all('commits'), prs: all('prs'), files: all('files') };
   };
-  // 대화로 만든 카드에 이어 붙인 GitHub 근거 (keys 가 있어 다시 분석해도 같은 카드를 또 만들지 않는다)
+  // 대화로 만든 카드에 채팅이 붙인 GitHub 근거 (그 작업은 이 카드에 이어 붙어 있다: link 의 made)
   [['e1', moyeobom, ['jpa_fetch_join']], ['e8', moyeobom, ['api_docs']], ['e10', moyeobom, ['jwt_security']], ['e11', moyeobom, ['pr-63']],
     ['e9', classroom, ['optimistic_lock', 'concurrency_test']], ['e13', classroom, ['pr-5']]].forEach(([id, s, rules]) => {
     const e = SEED.experiences.find((x) => x.id === id); if (e) e.evidence = pick(s, rules);
   });
   // 레포 분석으로 만든 카드
   const card = (id, projectId, s, rule, at) => {
-    return Object.assign(clone(s.drafts.find((x) => x.key.endsWith(':' + rule))), { id, projectId, retrospect: '', source: 'github', createdAt: at, updatedAt: at });
+    const d = draftOf(s, rule);
+    return { id, projectId, title: d.title, resumeLine: d.resumeLine, star: clone(d.star), keywords: clone(d.keywords), evidence: clone(d.evidence), retrospect: '', source: 'github', createdAt: at, updatedAt: at };
   };
   SEED.experiences.push(
     card('g1', 'p1', moyeobom, 'spring_cache', '2026-11-18'),
@@ -637,13 +645,14 @@ module.exports = function verifySlack(req, res, next) {
     card('g3', 'p3', classroom, 'jpa_index', '2026-11-14'),
   );
   // 레포 분석은 프로젝트마다 대화방 하나에 남는다: 만든 카드 목록을 보여 주는 GitHub 메시지 하나
+  const read = { p1: moyeobom.repo, p3: classroom.repo };
   [...new Set(['g1', 'g2', 'g3'].map((id) => SEED.experiences.find((x) => x.id === id).projectId))].forEach((projectId) => {
     const made = SEED.experiences.filter((e) => e.projectId === projectId && /^g\d+$/.test(e.id));
     const at = `${made[0].createdAt} 21:00`;
     SEED.chats.push({
       id: 'c_gh_' + projectId, projectId, title: `${{ p1: 'moyeobom-backend', p3: 'empty-classroom' }[projectId]}에서 찾은 경험 ${made.length}개`, focus: made[made.length - 1].id, createdAt: at, updatedAt: at,
-      msgs: [{ id: 'm_gh_' + projectId + '_1', who: 'ai', at, kind: 'github', text: `경험 카드 ${made.length}장을 만들었어요.`,
-        gh: { status: 'done', step: 0, picked: [], drafts: [], madeIds: made.map((e) => e.id), error: '' } }],
+      msgs: [{ id: 'm_gh_' + projectId + '_1', who: 'ai', at, kind: 'github', text: '',
+        gh: { status: 'done', topic: '', run: { run: 'seed_' + projectId, found: SEED.projects.find((p) => p.id === projectId).drafts.length, commits: read[projectId].commits, prs: read[projectId].prs, full: true, nothing: false, topic: '', errors: [], sample: true }, picked: [], madeIds: made.map((e) => e.id), picking: false, error: '' } }],
     });
   });
 })(window.SEED);

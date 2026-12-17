@@ -166,6 +166,12 @@
 
 /* ---------- 채팅 안의 GitHub ---------- */
 .chat-gh-repo { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+/* 출처 칩: 이 답에서 참고한 PR·커밋 */
+.chat-refs { display: flex; flex-wrap: wrap; gap: 6px; }
+.chat-ref { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 32px; padding: 4px 12px; border: 1px solid var(--border); border-radius: var(--radius-pill); color: var(--text-2); font-size: var(--fs-sm); text-decoration: none; }
+.chat-ref b { color: var(--text); font-weight: 600; white-space: nowrap; }
+.chat-ref-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 28ch; }
+a.chat-ref:hover { border-color: var(--primary); color: var(--primary-ink); }
 .chat-gh-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .chat-ai :is(.chat-gh-foot, .chat-made + div) > .btn-ghost { margin-left: -13px; }
 .chat-gh-btns { display: flex; gap: 8px; margin-left: auto; flex-wrap: wrap; }

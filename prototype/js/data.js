@@ -23,7 +23,9 @@ window.SEED = (function () {
     consents: ['terms', 'privacy', 'marketing'].map((kind) => ({ kind, version: '2026-12', agreed: kind !== 'marketing', at: '2026-09-01 10:00' })) };
 
   /* 프로젝트 = 채팅과 경험 카드를 묶는 단위. 해커톤·팀과제·아르바이트·스터디도 모두 하나의 프로젝트다. category 는 App.categories 중 하나, details 는 카테고리별 항목(js/project-form.js)
-     repos: 이 프로젝트에 연결한 GitHub 레포 [{ owner, name, url, branch, analyzedAt, commits, prs }] — seed-repos.js 에서 채운다 */
+     repos: 이 프로젝트에 연결한 GitHub 레포 [{ owner, name, url, branch, analyzedAt, analyzedSha }] — analyzedSha: 어디까지 읽었나
+     drafts: 레포에서 찾은 작업 [{ key, repo, title, resumeLine, star, keywords, evidence, run, foundAt, cardId }] — cardId: 이 작업으로 만든(이어 붙인) 카드
+     둘 다 seed-repos.js 에서 채운다 */
   const projects = [
     {
       id: 'p1',
@@ -34,7 +36,7 @@ window.SEED = (function () {
       details: { edu: '○○ 부트캠프', team: 'team', teamSize: 4 },
       stack: ['Java', 'Spring Boot', 'JPA', 'MySQL', 'Redis', 'Docker'],
       summary: '부트캠프 최종 프로젝트로 4인 팀(프론트 2, 백엔드 2)이 8주간 동네 기반 소모임 매칭 서비스를 개발 중.',
-      repos: [],
+      repos: [], drafts: [],
       createdAt: '2026-09-08',
       updatedAt: '2026-11-10',
     },
@@ -47,7 +49,7 @@ window.SEED = (function () {
       details: { team: 'solo' },
       stack: ['Node.js', 'PostgreSQL'],
       summary: '친구들과 공동 생활비를 관리하려고, 슬랙 메시지로 지출을 기록하고 주간 리포트를 받는 봇을 만들고 있다.',
-      repos: [],
+      repos: [], drafts: [],
       createdAt: '2026-10-21',
       updatedAt: '2026-11-04',
     },
@@ -60,7 +62,7 @@ window.SEED = (function () {
       details: { school: '○○대학교', major: '컴퓨터공학과' },
       stack: ['Java', 'Spring Boot', 'JPA'],
       summary: '학과 캡스톤으로 3인 팀이 빈 강의실을 찾아 예약하는 웹앱을 만들어 학과 공식 서비스로 시범 운영했다.',
-      repos: [],
+      repos: [], drafts: [],
       createdAt: '2025-03-10',
       updatedAt: '2025-06-13',
     },
@@ -73,7 +75,7 @@ window.SEED = (function () {
       details: { task: '바리스타 (주말 오픈조)' },
       stack: [],
       summary: '주말 오픈조 3명이 일하던 카페에서 1년 동안 바리스타로 일했다.',
-      repos: [],
+      repos: [], drafts: [],
       createdAt: '2026-11-02',
       updatedAt: '2026-11-11',
     },
@@ -86,7 +88,7 @@ window.SEED = (function () {
       details: { task: '야간 물류 검수, 매장 운영' },
       stack: [],
       summary: '새벽 물류 검수와 매장 운영을 맡은 야간 아르바이트.',
-      repos: [],
+      repos: [], drafts: [],
       createdAt: '2026-11-14',
       updatedAt: '2026-11-17',
     },
@@ -99,7 +101,7 @@ window.SEED = (function () {
       details: { edu: '○○대학교 컴퓨터공학과', team: 'team', teamSize: 6 },
       stack: ['Java'],
       summary: '학과 알고리즘 스터디를 10개월 동안 이끌었다.',
-      repos: [],
+      repos: [], drafts: [],
       createdAt: '2026-10-20',
       updatedAt: '2026-11-17',
     },
@@ -112,7 +114,7 @@ window.SEED = (function () {
       details: { school: '○○대학교', major: '컴퓨터공학과' },
       stack: ['MySQL'],
       summary: '데이터베이스 수업에서 4인 팀으로 진행한 팀과제.',
-      repos: [],
+      repos: [], drafts: [],
       createdAt: '2026-11-15',
       updatedAt: '2026-11-15',
     },
@@ -125,7 +127,7 @@ window.SEED = (function () {
       details: { host: '○○대학교', team: 'team', teamSize: 3, award: '장려상' },
       stack: ['Java', 'Spring Boot'],
       summary: '24시간 교내 해커톤에서 분실물 찾기 서비스를 만들어 장려상을 받았다.',
-      repos: [],
+      repos: [], drafts: [],
       createdAt: '2026-10-28',
       updatedAt: '2026-11-16',
     },

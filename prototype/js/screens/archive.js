@@ -42,7 +42,7 @@
       const redraw = () => App.rerender();
       function project(a, act) {
         const p = a.project; const n = S.shelf(p.id).length; const all = inside(a).concat(n ? [`보관한 카드 ${n}장`] : []);
-        if (act === 'out') { const had = (p.repos || []).length; S.unarchive(p.id); redraw(); App.ui.toast(`「${p.title}」 프로젝트를 꺼냈어요${(p.repos || []).length < had ? '. 다른 프로젝트에 연결된 레포는 뺐어요' : ''}`, { action: '프로젝트 보기', onAction: () => App.navigate('#/vault/p/' + encodeURIComponent(p.id)) }); return; }
+        if (act === 'out') { const had = p.repos.length; S.unarchive(p.id); redraw(); App.ui.toast(`「${p.title}」 프로젝트를 꺼냈어요${p.repos.length < had ? '. 다른 프로젝트에 연결된 레포는 뺐어요' : ''}`, { action: '프로젝트 보기', onAction: () => App.navigate('#/vault/p/' + encodeURIComponent(p.id)) }); return; }
         App.ui.confirmRemove({ title: '프로젝트를 삭제할까요?', body: `<p>「${esc(p.title)}」${all.length ? ` 안의 ${all.join(', ')}도 함께 삭제돼요.` : ' 프로젝트를 삭제해요.'}</p>`, onConfirm() { S.removeArchived(p.id); redraw(); App.ui.toast(`「${p.title}」 프로젝트를 삭제했어요`); } });
       }
       function card(e, act) {
