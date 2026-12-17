@@ -98,10 +98,10 @@ window.App = window.App || {};
     },
     // 회고: 사용자가 직접 쓰는 글. AI 는 읽어서 고치지 않는다
     setRetrospect(id, text) { const e = this.get(id); if (!e) return null; e.retrospect = String(text || '').trim(); emit(); return e; },
-    // 이력서 한 줄: 사용자가 고치면 그대로 남는다. 마스터 이력서에 담긴(직접 고치지 않은) 줄도 같이 바뀐다
+    // 이력서 한 줄을 직접 고친다. 마스터 이력서에 담긴(직접 고치지 않은) 줄도 같이 바뀐다
     setResumeLine(id, text) {
       const e = this.get(id); if (!e) return null;
-      e.resumeLine = String(text || '').trim().replace(/\s+/g, ' '); e.resumeLineEdited = true; e.rev = uid('r'); this._syncLine(e); emit(); return e;
+      e.resumeLine = String(text || '').trim().replace(/\s+/g, ' '); e.rev = uid('r'); this._syncLine(e); emit(); return e;
     },
     _syncLine(e) { if (e.resumeLine) state.resume.entries.forEach((en) => en.bullets.forEach((b) => { if (b.source && b.source.type === 'card' && b.source.expId === e.id && !b.edited) b.text = e.resumeLine; })); },
     // 경험 카드를 지운다 (되살릴 수 없다). 대화방은 프로젝트의 것이라 그대로 남는다
@@ -218,7 +218,7 @@ window.App = window.App || {};
       const before = e ? clone(e) : null;
       if (!e) {
         if (!changes.some((ch) => ch.field in EMPTY_STAR() && ch.add)) return null; // 빈 카드는 만들지 않는다
-        e = this.create({ projectId: c.projectId, title: title || '제목 없는 카드', auto: true }); if (!e) return null; // auto: 이력서 한 줄을 이야기에 맞춰 다시 쓴다
+        e = this.create({ projectId: c.projectId, title: title || '제목 없는 카드', auto: true }); if (!e) return null; // auto: 대화로 만든 카드. 가짜 AI 가 이야기 전체로 제목·역량·이력서 한 줄을 다시 쓴다 (chat.js settle)
       }
       const join = (cur, add) => (cur && cur.trim() ? (cur.includes(add.trim()) ? cur : `${cur.trim()} ${add.trim()}`) : add.trim());
       changes.forEach((ch) => { const o = ch.field in EMPTY_STAR() ? e.star : ['summary', 'role', 'title'].includes(ch.field) ? e : null; if (o) o[ch.field] = ch.add != null ? join(o[ch.field], ch.add) : ch.after; });

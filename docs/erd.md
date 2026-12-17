@@ -253,13 +253,19 @@ erDiagram
 **누가 무엇을 쓰나**
 | 칸 | 만들 때 | 그 뒤 |
 |---|---|---|
-| 제목 | 대화·GitHub는 AI, 직접 만들기는 사용자 | 사용자가 직접 고치거나 채팅으로 부탁할 때만. **AI가 스스로 다시 짓지 않는다** |
-| STAR | 대화·GitHub 초안에서 AI가 채운다 | 대화하며 AI가 채운다. 사용자도 직접 고친다. 모르는 수치는 지어내지 않고 빈칸 |
-| 역량 | AI가 고른다(직접 만들기는 비어 있음) | STAR가 새로 채워지면 AI가 다시 고르되 사용자가 고른 것은 빼지 않는다 |
-| 이력서 한 줄 | 상황·행동·결과가 채워지면 AI가 쓴다(직접 만들기는 비어 있음) | 사용자가 직접 고치면 AI가 덮어쓰지 않고, 채팅에서 부탁할 때만 바뀐다 |
+| 제목 | 대화·GitHub는 AI, 직접 만들기는 사용자 | 이야기가 쌓여 더 맞는 제목이 있으면 AI가 바꾼다 |
+| STAR | 대화·GitHub 초안에서 AI가 채운다 | 대화하며 AI가 채운다. 모르는 수치는 지어내지 않고 빈칸 |
+| 역량 | AI가 고른다(직접 만들기는 비어 있음) | 이야기에 더 맞는 역량이 있으면 AI가 바꾼다 |
+| 이력서 한 줄 | 상황·행동·결과가 채워지면 AI가 쓴다(직접 만들기는 비어 있음) | 더 맞는 문장이 있으면 AI가 다시 쓴다 |
 | 회고 | 비어 있음 | **사용자만** 쓴다. AI는 만들지도 고치지도 않는다 |
 
-이 규칙은 서버의 카드 갱신 코드가 지킨다. DB는 누가 바꿨는지 가리지 못하므로, 말을 카드에 담는 처리는 `title`·`retrospect`를 고치지 않고, `resume_line_edited`가 참이면 `resume_line`도 고치지 않는다.
+**AI가 바꾸는 규칙은 하나다.**
+- AI는 누가 마지막에 고쳤는지 보지 않고, 더 맞다고 판단한 값을 낸다. 사용자가 고친 칸도 마찬가지다.
+- 반영할지는 「카드 바꾸기 전에 묻기」(`users.card_perm`)가 정한다. 켜면 바꾸기 전에 앞뒤를 보여 주고 묻고(`card_change_proposals`), 끄면 바로 반영된다. 바로 반영된 것은 「되돌리기」로 돌린다.
+- 사용자가 카드에서 직접 고치거나 채팅으로 부탁하면 AI 판단과 상관없이 그대로 바뀐다.
+- 회고만은 예외다. 사람의 글이라 AI가 바꾸지 않는다.
+
+그래서 칸마다 누가 정했는지 표시하는 열(잠금)이 없다.
 
 ### `experience_cards`
 | 열 | 형 | 설명 |
@@ -270,7 +276,6 @@ erDiagram
 | title | varchar(50) **NOT NULL** | 비울 수 없다 |
 | star_situation / star_task / star_action / star_result | text **NOT NULL** default '' | 장면 속 내 역할은 과제(T)에 쓴다 |
 | resume_line | varchar(200) **NOT NULL** default '' | 명사형 종결. **마스터 이력서와 같은 문장을 공유하는 원본** |
-| resume_line_edited | boolean default false | 사용자가 이력서 한 줄을 직접 고쳤다 |
 | retrospect | text **NOT NULL** default '' | |
 | source | enum(`chat`,`github`,`manual`) | 만든 경로. 바꾸지 않는다. 잔디 계산에 쓴다. GitHub 배지는 근거가 있는지로 판단한다 |
 | version | int default 1 | 낙관적 잠금. 제목·STAR·역량·이력서 한 줄이 바뀔 때마다 +1. 회고만 고치면 올리지 않는다 |
@@ -303,10 +308,8 @@ erDiagram
 |---|---|---|
 | card_id | uuid FK→experience_cards CASCADE | **PK (card_id, competency_id)** |
 | competency_id | smallint FK→competencies | |
-| picked_by | enum(`ai`,`user`) | 카드에서 고르거나 채팅으로 부탁했으면 `user` |
 
 - 카드당 최대 3개(서버가 지킨다). 최소는 없다.
-- AI가 다시 고를 때는 `picked_by='ai'`인 행만 바꾼다. `user` 역량이 3개면 AI는 건드리지 않는다. 사용자가 빼면 행을 지운다.
 
 ### `card_source_keys` — GitHub 초안 중복 방지
 | 열 | 형 | 설명 |
@@ -488,7 +491,7 @@ GitHub 초안으로 만든 카드에 붙는다. 레포 연결을 풀거나 레�
 | added_at | timestamptz | |
 
 - **UNIQUE (entry_id, card_id)**.
-- 카드 줄은 문장을 따로 갖지 않는다. 늘 `experience_cards.resume_line`을 보여 주고, 이력서에서 고치면 카드의 이력서 한 줄을 고친다(`resume_line_edited=true`).
+- 카드 줄은 문장을 따로 갖지 않는다. 늘 `experience_cards.resume_line`을 보여 주고, 이력서에서 고치면 카드의 이력서 한 줄을 고친다.
 
 ### `resume_versions` — 버전 저장·비교·복원
 | 열 | 형 | 설명 |
@@ -559,7 +562,6 @@ GitHub 초안으로 만든 카드에 붙는다. 레포 연결을 풀거나 레�
 
 | 기획 (이 문서) | 프로토타입 |
 |---|---|
-| 역량: STAR가 새로 채워지면 AI가 다시 고르고, 사용자가 고른 것은 남긴다 | 있던 역량은 모두 두고 빈자리만 채운다. 누가 골랐는지 모른다 |
 | 카드에 한 줄 요약·역할이 없다. 미리보기는 이력서 한 줄, 없으면 상황 | `summary`·`role`을 저장하고, 미리보기는 이력서 한 줄 다음에 `summary` |
 | 「프로젝트 완료」는 종료일을 오늘로 | 지난 종료일이 있으면 두고, 시작일이 미래면 시작일로 |
 | 대화방 이름은 첫 대화가 끝나면 AI가 짓는다 | 방을 만들 때 첫 말을 18자로 줄여 넣는다 |

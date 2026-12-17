@@ -189,11 +189,11 @@
     S.restoreResumeVersion(v.id);
     // 경험 카드의 이력서 한 줄도 그 버전의 문장으로 (이력서와 카드는 같은 문장을 쓴다)
     const lines = [];
-    v.snapshot.entries.forEach((e) => { if (WIKI.has(e.section)) e.bullets.forEach((b) => { const c = expIdOf(b) && S.get(expIdOf(b)); if (!c || !b.text || c.resumeLine === b.text) return; lines.push({ id: c.id, line: c.resumeLine, edited: !!c.resumeLineEdited }); S.setResumeLine(c.id, b.text); }); });
+    v.snapshot.entries.forEach((e) => { if (WIKI.has(e.section)) e.bullets.forEach((b) => { const c = expIdOf(b) && S.get(expIdOf(b)); if (!c || !b.text || c.resumeLine === b.text) return; lines.push({ id: c.id, line: c.resumeLine }); S.setResumeLine(c.id, b.text); }); });
     if (redraw) redraw();
     undoToast(`「${v.name}」 버전으로 복원했어요${lines.length ? `. 경험 카드 ${lines.length}장의 이력서 한 줄도 바뀌었어요` : ''}`, () => {
       Object.assign(S.resume(), prev);
-      lines.forEach((x) => { const c = S.get(x.id); if (c) Object.assign(c, { resumeLine: x.line, resumeLineEdited: x.edited }); });
+      lines.forEach((x) => { const c = S.get(x.id); if (c) c.resumeLine = x.line; });
       S.touch();
     });
   }

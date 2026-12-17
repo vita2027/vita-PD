@@ -117,11 +117,13 @@
     if (!id) return 'gone'; if (S.get(id)) return 'alive';
     return S.archivedCard(id) ? 'archive' : 'gone';
   }
-  // 담은 뒤의 카드에서 요약과 이력서 한 줄을 정한다. 제목은 만들 때 한 번만 짓고, 사용자가 직접 고친 이력서 한 줄은 건드리지 않는다
+  /* 담은 뒤의 카드에서 AI 가 더 맞다고 보는 제목·요약·이력서 한 줄을 정한다. 누가 마지막에 고쳤는지는 보지 않는다 (반영할지는 「카드 바꾸기 전에 묻기」가 정한다).
+     가짜 AI 의 판단 흉내: 대화로 만든 카드(auto)는 이야기 전체로 다시 쓰고, 다른 카드는 새로 들은 결과의 수치만 이력서 한 줄에 덧붙인다 */
   function settle(added) {
     return (e) => {
-      if (e.auto || !e.summary) e.summary = shorten(unlead(e.star.action || e.star.situation || e.star.result || e.star.task), 80);
-      if (e.resumeLineEdited) return;
+      const lead = e.star.action || e.star.situation || e.star.result || e.star.task;
+      if (e.auto) e.title = draftTitle(lead);
+      if (e.auto || !e.summary) e.summary = shorten(unlead(lead), 80);
       let line = (!e.auto && e.resumeLine) || App.ai.resumeLine(e);
       // 결과에 수치가 있으면 뒤에 붙인다 (이미 다듬어진 카드에는 이번에 들은 결과만)
       const from = e.auto ? e.star.result : added.result || '';
@@ -135,12 +137,15 @@
   function feed(chat, card) {
     const c = collect(chat, card); if (!c.msgs.length) return null;
     const changes = STAGES.filter((f) => c.fields[f]).map((f) => ({ field: f, add: c.fields[f].map(polish).join(' ') }));
-    const keywords = App.keywords.clean([...(card ? card.keywords : []), ...App.ai.extractKeywords(c.text)]).slice(0, MAX_KW);
+    // 역량도 AI 가 더 맞다고 보는 것으로: 대화로 만든 카드는 이야기 전체에서 다시 고르고, 다른 카드는 빈자리만 채운다
+    const whole = card && card.auto ? App.ai.extractKeywords(`${STAGES.map((f) => card.star[f]).join(' ')} ${c.text}`) : [];
+    const keywords = whole.length ? whole : App.keywords.clean([...(card ? card.keywords : []), ...App.ai.extractKeywords(c.text)]).slice(0, MAX_KW);
     const added = {}; changes.forEach((ch) => { added[ch.field] = ch.add; });
     const seed = (c.fields.action || c.fields.situation || c.fields.result || c.fields.task)[0];
     const r = S.feed(chat.id, { cardId: card ? card.id : null, changes, keywords, title: card ? '' : draftTitle(seed), patch: settle(added) }); if (!r) return null;
     c.msgs.forEach((m) => S.updateMsg(chat.id, m.id, { done: true, card: r.card.id }));
-    return Object.assign(r, { fields: changes.map((ch) => ch.field) });
+    const also = r.before ? [['title', r.before.title !== r.card.title], ['keywords', r.before.keywords.join() !== r.card.keywords.join()]].filter(([, x]) => x).map(([f]) => f) : [];
+    return Object.assign(r, { fields: changes.map((ch) => ch.field).concat(also) });
   }
   // 담은 뒤에 할 말: 그 카드의 다음 빈칸. 어느 카드의 어느 칸에 담았는지는 touch 로 답 위에 붙는다 (같은 말을 두 번 하지 않는다)
   function told(chat, r, focus) {
@@ -187,20 +192,20 @@
       if (next.length > MAX_KW) return say(`역량은 ${MAX_KW}개까지 고를 수 있어요. 뺄 역량을 먼저 알려 주세요.`);
       return next.join() === had.join() ? same() : done('바꿨어요', { keywords: next });
     }
-    const set = (v) => done('바꿨어요', f === 'resumeLine' ? { patch: (e) => { e.resumeLine = v; e.resumeLineEdited = true; } }
+    const set = (v) => done('바꿨어요', f === 'resumeLine' ? { patch: (e) => { e.resumeLine = v; } }
       : { changes: [{ field: f, after: v }], patch: star ? settle({ [f]: v }) : null });
     const now = star ? card.star[f] : card[f];
     if (del && /^[가-힣]+(\s?[가-힣]+)?$/.test(rest) && new RegExp(`^(?:다|모두|전부)?\\s?${DEL.source}`).test(rest)) {
       if (f === 'title') return say('제목은 비울 수 없어요. 바꿀 제목을 알려 주세요.');
       if (!now) return say('이미 비어 있어요.');
-      if (f === 'resumeLine') return done('비웠어요', { patch: (e) => { e.resumeLine = ''; e.resumeLineEdited = true; } });
+      if (f === 'resumeLine') return done('비웠어요', { patch: (e) => { e.resumeLine = ''; } });
       return Object.assign(done('비웠어요', { changes: [{ field: f, after: '' }], patch: settle({}) }), { stage: f });
     }
     const to = rest.match(new RegExp(`^["'「“‘]?(.+?)["'」”’]?\\s?(?:(?:으로|로|이?라고)\\s?(?:바꿔|고쳐|변경해|수정해|해)|이?라고\\s?(?:써|적어))${ASK}$`));
     if (to && !del) { const v = star ? sentence(to[1]) : to[1]; if (f === 'title' && v.length > 50) return say('제목은 50자까지 쓸 수 있어요.'); return v === now ? same() : set(v); }
     if (f === 'resumeLine' && (MAKE.test(rest) || SET.test(rest)) && /^(?:다시|새로|하나)?\s?[가-힣]+(?:\s[가-힣]+)*$/.test(rest)) {
       if (!App.ai.starFilled(card)) return say('아직 이력서 한 줄을 쓸 이야기가 부족해요. 어떤 일을 했는지 먼저 들려주세요.');
-      const v = App.ai.resumeLine(card); return v === now ? same() : done('썼어요', { patch: (e) => { e.resumeLine = v; e.resumeLineEdited = false; } });
+      const v = App.ai.resumeLine(card); return v === now ? same() : done('썼어요', { patch: (e) => { e.resumeLine = v; } });
     }
     const add = star && h[2] === '에' && !del && rest.match(new RegExp(`^["'「“‘]?(.+?)["'」”’]?(?:을|를|도|이?라고)?\\s?(?:추가해|넣어|더해|덧붙여|적어|써)${ASK}$`));
     if (add) return now && now.includes(add[1]) ? same() : done('바꿨어요', { changes: [{ field: f, add: sentence(add[1]) }], patch: settle({ [f]: add[1] }) });
