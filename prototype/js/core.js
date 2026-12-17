@@ -1,13 +1,13 @@
 /* App core: store, router, ui helpers, mock AI. 모든 화면이 이 API만 사용한다. */
 window.App = window.App || {};
 (function (App) {
-  const dataKey = (accountId) => `rewrite-proto-v17:${accountId}`; // 저장하는 모양이 바뀌면 번호를 올려 새로 시작한다
+  const dataKey = (accountId) => `rewrite-proto-v18:${accountId}`; // 저장하는 모양이 바뀌면 번호를 올려 새로 시작한다
   const clone = (o) => JSON.parse(JSON.stringify(o));
   // 프로젝트 카테고리 13개 고정 (docs/requirements.md 5.0). 새로 만들 수 없다. 카테고리별 입력 항목은 js/project-form.js
   App.categories = ['직장', '인턴', '아르바이트', '공모전 및 대회', '대외활동', '동아리', '학업', '스터디 및 교육', '사이드 프로젝트', '봉사 활동', '해외 경험', '창업 및 프리랜서', '기타'];
 
   /* ---------------- Store ---------------- */
-  const blank = (me) => ({ user: { name: (me && me.name) || '', email: (me && me.email) || '', targetJob: '', onboarded: false }, projects: [], experiences: [], chats: [], github: null, applications: [], resume: Object.assign(EMPTY_RESUME(), { profile: Object.assign(EMPTY_RESUME().profile, { name: (me && me.name) || '', email: (me && me.email) || '' }) }), archive: [], shelf: [] });
+  const blank = (me) => ({ user: { name: (me && me.name) || '', email: (me && me.email) || '', targetJob: '', onboarded: false, consents: [] }, projects: [], experiences: [], chats: [], github: null, applications: [], resume: Object.assign(EMPTY_RESUME(), { profile: Object.assign(EMPTY_RESUME().profile, { name: (me && me.name) || '', email: (me && me.email) || '' }) }), archive: [], shelf: [] });
   let owner = null; // 지금 state 가 누구의 것인지 (다른 탭에서 계정이 바뀐 뒤 남의 저장소에 쓰지 않도록)
   function load() {
     const me = App.auth.current(); owner = me ? me.id : null;
@@ -408,6 +408,10 @@ window.App = window.App || {};
     removeResumeVersion(id) { state.resume.versions = state.resume.versions.filter((x) => x.id !== id); emit(); },
 
     // 사용자
+    /* 약관·수신 동의 이력: user.consents = [{ kind:'terms'|'privacy'|'marketing', version, agreed, at }]. 고치지 않고 더하기만 한다. 지금 상태는 kind 마다 가장 최근 것 */
+    TERMS_VERSION: '2026-12',
+    consentOf(kind) { const l = state.user.consents.filter((c) => c.kind === kind); return l[l.length - 1] || null; },
+    addConsents(agreed) { const at = nowAt(); Object.entries(agreed).forEach(([kind, v]) => state.user.consents.push({ kind, version: this.TERMS_VERSION, agreed: !!v, at })); emit(); },
     updateUser(patch) { Object.assign(state.user, patch); if (patch.name) App.auth.rename(patch.name); emit(); },
   };
 

@@ -1,4 +1,4 @@
-/* 설정: 프로필 · GitHub 계정 · 계정. 프로필은 저장 버튼으로 */
+/* 설정: 프로필 · GitHub 계정 · 알림 · 계정. 프로필은 저장 버튼으로 */
 (function (App) {
   const esc = (s) => App.ui.esc(s); const S = App.store; const I = App.icon;
   const meId = () => (App.auth.current() || {}).id;
@@ -10,6 +10,11 @@
     return row('GitHub 계정', gh ? `<span class="set-value">${esc(gh.login)}${gh.source === 'sample' ? ' <span class="tag">예시</span>' : ''}</span><a class="btn btn-sm" href="#/github">연결 관리</a>`
       : '<span class="set-value subtle">연결하지 않았어요</span><a class="btn btn-sm" href="#/github">GitHub 계정 연결하기</a>');
   }
+  // 마케팅 수신: 켜고 끌 때마다 동의 이력이 남고, 바꾼 날을 알려 준다
+  function marketingHTML() {
+    const c = S.consentOf('marketing'); const on = !!(c && c.agreed);
+    return row('마케팅 수신', `<span class="set-value subtle" data-mk-at>${c ? `${App.ui.date(c.at.slice(0, 10))} ${on ? '동의' : '거부'}` : ''}</span><label class="switch"><input type="checkbox" id="set-marketing" data-act="marketing" ${on ? 'checked' : ''} aria-label="마케팅 수신" /><span></span></label>`);
+  }
   function view() {
     const u = S.state.user; const me = App.auth.current() || {};
     return `<div class="page page-narrow set"><header class="page-head"><h1>설정</h1></header>
@@ -18,6 +23,7 @@
         ${row('목표 직무', `<div class="set-field" data-wr>${App.ui.jobPicker('set-job', u.targetJob, 'data-user="targetJob"')}${App.ui.wrFoot()}</div>`, 'set-job')}
       </div></section>
       <section class="section"><h2 class="section-title">GitHub 연결</h2><div class="set-rows">${githubHTML()}</div></section>
+      <section class="section"><h2 class="section-title">알림</h2><div class="set-rows">${marketingHTML()}</div></section>
       <section class="section"><h2 class="section-title">계정</h2><div class="set-rows">
         ${row('로그인 계정', `<span class="set-value">${me.demo ? '예시 계정' : `카카오${me.email ? ` (${esc(me.email)})` : ''}`}</span>`)}
         ${row('로그아웃', '<span class="set-value"></span><button type="button" class="btn btn-sm" data-logout>로그아웃</button>')}
@@ -56,6 +62,10 @@
       function onClick(ev) {
         const b = ev.target.closest('[data-act]'); if (!b) return; const act = b.dataset.act;
         if (act === 'leave') leave();
+        if (act === 'marketing') {
+          const on = b.checked; S.addConsents({ marketing: on }); const day = App.ui.date(S.consentOf('marketing').at.slice(0, 10));
+          root.querySelector('[data-mk-at]').textContent = `${day} ${on ? '동의' : '거부'}`; App.ui.toast(`${day}에 마케팅 수신${on ? '에 동의' : '을 거부'}했어요`);
+        }
       }
       function saveUser(i) {
         const key = i.getAttribute('data-user'); const v = i.value.trim(); const field = i.parentElement;

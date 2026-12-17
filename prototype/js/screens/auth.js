@@ -55,7 +55,32 @@
       onOpen(m) { const i = m.querySelector('#au-nick'); i.oninput = () => { if (i.hasAttribute('aria-invalid')) { i.removeAttribute('aria-invalid'); m.querySelector('#au-nick-e').hidden = true; } }; i.focus(); },
       onConfirm(m) {
         const i = m.querySelector('#au-nick'); const v = i.value.trim(); if (!v) { App.ui.fieldError(i, '카카오 닉네임을 적어 주세요.'); return false; }
-        setTimeout(() => { App.auth.loginKakao(v); App.afterLogin(); }, 0); return true;
+        setTimeout(() => consentModal(v), 0); return true;
+      },
+    });
+  }
+  /* ---------- 처음 가입: 약관 동의. 동의해야 가입된다 ---------- */
+  const TERMS = [['terms', '이용약관', true], ['privacy', '개인정보 수집·이용', true], ['marketing', '마케팅 정보 수신', false]];
+  function consentModal(nickname) {
+    const item = ([k, label, need]) => `<label class="choice"><input type="checkbox" data-c="${k}" /><span class="choice-main"><span class="choice-title">${label} <span class="subtle">${need ? '(필수)' : '(선택)'}</span></span>${k === 'marketing' ? '<span class="choice-sub">새 기능과 혜택을 앱 푸시로 알려 드려요. 설정에서 언제든 끌 수 있어요.</span>' : ''}</span></label>`;
+    App.ui.modal({
+      title: '약관 동의', confirmText: '동의하고 시작하기',
+      body: `<label class="choice au-all"><input type="checkbox" data-c="all" /><span class="choice-main"><span class="choice-title">모두 동의</span></span></label>
+        <div class="au-terms" role="group" aria-label="약관" aria-describedby="au-terms-e">${TERMS.map(item).join('')}</div><p class="field-error" id="au-terms-e" role="alert" hidden></p>`,
+      onOpen(m) {
+        const box = (k) => m.querySelector(`[data-c="${k}"]`); const err = m.querySelector('#au-terms-e');
+        m.addEventListener('change', (ev) => {
+          const k = ev.target.dataset.c; if (!k) return;
+          if (k === 'all') TERMS.forEach(([x]) => { box(x).checked = ev.target.checked; });
+          box('all').checked = TERMS.every(([x]) => box(x).checked);
+          if (TERMS.every(([x, , need]) => !need || box(x).checked)) err.hidden = true;
+        });
+      },
+      onConfirm(m) {
+        const on = (k) => m.querySelector(`[data-c="${k}"]`).checked;
+        if (!TERMS.every(([k, , need]) => !need || on(k))) { const err = m.querySelector('#au-terms-e'); err.innerHTML = `${App.icon('warning', 15)}필수 항목에 동의해 주세요.`; err.hidden = false; return false; }
+        const agreed = Object.fromEntries(TERMS.map(([k]) => [k, on(k)]));
+        setTimeout(() => { App.auth.loginKakao(nickname); App.store.addConsents(agreed); App.afterLogin(); }, 0); return true;
       },
     });
   }

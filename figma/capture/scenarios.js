@@ -27,6 +27,9 @@
   const first = { as: 'none', prep: () => localStorage.removeItem('rewrite-kakao') }; // 가입한 적이 없는 브라우저
   s('A17', '카카오 로그인', '#/login', '프로토타입에서만 보이는 창. 실제 서비스에서는 카카오의 로그인 화면으로 간다.\n처음 한 번만 닉네임을 묻고, 가입한 뒤에는 바로 로그인된다.', Object.assign({ run: (T) => T.click('[data-kakao]') }, first));
   s('A18', '카카오 로그인: 닉네임을 적지 않음', '#/login', '', Object.assign({ run: (T) => steps(T, () => T.click('[data-kakao]'), () => T.ok()) }, first));
+  s('A19', '처음 가입: 약관 동의', '#/login', '카카오에서 돌아오면 처음 한 번 묻는다. 필수 두 개에 동의해야 가입된다. 선택 항목은 미리 체크해 두지 않는다.', Object.assign({ run: (T) => steps(T, () => T.click('[data-kakao]'), () => T.type('#au-nick', '이민서'), () => T.ok()) }, first));
+  s('A20', '약관 동의: 필수를 빠뜨림', '#/login', '', Object.assign({ run: (T) => steps(T, () => T.click('[data-kakao]'), () => T.type('#au-nick', '이민서'), () => T.ok(), () => T.click('[data-c=terms]'), () => T.ok()) }, first));
+  s('A21', '약관 동의: 모두 동의', '#/login', '「모두 동의」는 항목을 모두 켜고 끈다. 항목을 하나라도 끄면 함께 꺼진다.', Object.assign({ run: (T) => steps(T, () => T.click('[data-kakao]'), () => T.type('#au-nick', '이민서'), () => T.ok(), () => T.click('[data-c=all]')) }, first));
 
 
   /* ============================================================ */
@@ -442,6 +445,7 @@
   s('Q02', '설정: GitHub 연결 전', '#/settings', '', { prep: (S) => S.setGithub(null) });
   s('Q03', '설정: 이름을 고치는 중', '#/settings', 'Enter로도 저장한다.', { focus: true, run: (T) => { T.$('#set-name').focus(); return T.type('#set-name', '김준호2'); } });
   s('Q04', '설정: 저장함', '#/settings', '사이드바의 이름도 바로 바뀐다.', { run: (T) => steps(T, () => T.type('#set-job', '서버 개발자'), () => T.$('#set-job').dispatchEvent(new CustomEvent('wr-save', { bubbles: true }))) });
+  s('Q14', '알림: 마케팅 수신 동의', '#/settings', '켜고 끌 때마다 동의 이력이 남고, 바꾼 날을 알려 준다. 앱 푸시로만, 08–21시에만 보낸다.', { run: (T) => T.click('#set-marketing') });
   s('Q05', '설정: 이름이 빔', '#/settings', '', { run: (T) => steps(T, () => T.type('#set-name', ''), () => T.$('#set-name').dispatchEvent(new CustomEvent('wr-save', { bubbles: true }))) });
   s('Q06', '회원 탈퇴', '#/settings', '실제 서비스에서는 카카오로 한 번 더 로그인해 본인을 확인한다.', { as: 'new', run: (T) => T.click('[data-act=leave]') });
   s('Q09', '알림: 탈퇴했어요', '#/settings', '', { as: 'new', run: (T) => steps(T, () => T.click('[data-act=leave]'), () => T.ok(), () => T.wait(250)) });

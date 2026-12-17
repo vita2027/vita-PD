@@ -68,3 +68,7 @@
   .auth-form { overflow: visible; }
   .au-char-sm { display: block; width: 104px; height: 94px; margin: 0 0 12px -6px; object-fit: contain; }
 }
+
+/* 약관 동의 (처음 가입) */
+.au-all { margin-bottom: 12px; font-weight: 600; }
+.au-terms { padding-left: 12px; }

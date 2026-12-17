@@ -18,7 +18,7 @@ window.SEED = (function () {
     { name: '협업능력', tone: 'blue', desc: '여러 사람과 역할을 나누고 함께 결과를 낸 경험', hints: ['같이', '분담', '함께', '협업', '역할을', '합의', '나눠 맡'] },
   ];
 
-  const user = { name: '김준호', targetJob: '백엔드 개발자', onboarded: true };
+  const user = { name: '김준호', targetJob: '백엔드 개발자', onboarded: true, consents: ['terms', 'privacy', 'marketing'].map((kind) => ({ kind, version: '2026-12', agreed: kind !== 'marketing', at: '2026-09-01 10:00' })) };
 
   /* 프로젝트 = 채팅과 경험 카드를 묶는 단위. 해커톤·팀과제·아르바이트·스터디도 모두 하나의 프로젝트다. category 는 App.categories 중 하나, details 는 카테고리별 항목(js/project-form.js)
      repos: 이 프로젝트에 연결한 GitHub 레포 [{ owner, name, url, branch, analyzedAt, commits, prs }] — seed-repos.js 에서 채운다 */
