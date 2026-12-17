@@ -1,7 +1,7 @@
 /* App core: store, router, ui helpers, mock AI. 모든 화면이 이 API만 사용한다. */
 window.App = window.App || {};
 (function (App) {
-  const dataKey = (accountId) => `rewrite-proto-v16:${accountId}`; // 저장하는 모양이 바뀌면 번호를 올려 새로 시작한다
+  const dataKey = (accountId) => `rewrite-proto-v17:${accountId}`; // 저장하는 모양이 바뀌면 번호를 올려 새로 시작한다
   const clone = (o) => JSON.parse(JSON.stringify(o));
   // 프로젝트 카테고리 13개 고정 (docs/requirements.md 5.0). 새로 만들 수 없다. 카테고리별 입력 항목은 js/project-form.js
   App.categories = ['직장', '인턴', '아르바이트', '공모전 및 대회', '대외활동', '동아리', '학업', '스터디 및 교육', '사이드 프로젝트', '봉사 활동', '해외 경험', '창업 및 프리랜서', '기타'];
@@ -171,7 +171,10 @@ window.App = window.App || {};
     // focus: 오른쪽에서 펼쳐 보는 카드 (사용자가 고르거나, AI 가 방금 고친 카드). 그 프로젝트의 카드는 모두 오른쪽에 보인다
     // msg.card: 그 말이 담긴(me) / 그 말이 묻는(ai) 경험 카드 · ai.touch: { card, created, fields:[...] } 이 답에서 바꾼 카드와 칸
     // me 메시지: done 카드에 담은 말 · command 카드에 담지 않는 말
-    rename(chatId, title) { const c = this.getChat(chatId); if (!c || c.daily) return; c.title = title; c.named = true; emit(); },
+    rename(chatId, title) { const c = this.getChat(chatId); if (!c || c.daily) return; c.title = title; emit(); },
+    // 대화방 이름: 비어 있으면 「새 채팅」. 첫 대화가 끝나면 AI 가 한 번 짓고 (이름이 있으면 짓지 않는다), 그 뒤로는 사용자만 바꾼다
+    chatTitle(c) { return c.title || '새 채팅'; },
+    nameChat(chatId, title) { const c = this.getChat(chatId); if (!c || c.title || !title) return; c.title = title.slice(0, 40); emit(); },
     // AI 채팅에 보이는 대화방 (오늘의 질문 방은 프로젝트 화면에서만 보인다)
     chats() { return state.chats.filter((c) => !c.daily).reverse().sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || '')); },
     chatsOf(projectId) { return this.chats().filter((c) => c.projectId === projectId); },
@@ -192,7 +195,7 @@ window.App = window.App || {};
     },
     getChat(id) { return state.chats.find((c) => c.id === id) || null; },
     createChat(partial = {}) {
-      const c = Object.assign({ id: uid('c'), projectId: null, title: '새 채팅', focus: null, msgs: [], createdAt: nowAt(), updatedAt: nowAt() }, clone(partial));
+      const c = Object.assign({ id: uid('c'), projectId: null, title: '', focus: null, msgs: [], createdAt: nowAt(), updatedAt: nowAt() }, clone(partial));
       state.chats.push(c); emit(); return c;
     },
     // 오른쪽에서 펼칠 카드 (null 이면 모든 카드)

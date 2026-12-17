@@ -107,12 +107,14 @@
     const first = unlead(polish(String(seed).split(/(?<=[.!?])\s+/)[0])).replace(/[.!?]$/, '');
     const name = App.ai.resumeLine(first);
     if (name.length <= 34) return name;
-    const tail = name.split(/(?<=(?:어서|아서|해서|하고|면서|지만))\s+/).pop(); // 길면 마지막 절
+    const tail = name.split(/(?<=(?:어서|아서|해서|려서|워서|와서|져서|하고|면서|지만|는데|니까))\s+/).pop(); // 길면 마지막 절
     if (tail.length >= 8 && tail.length <= 34) return tail;
     return shorten(name, 30);
   }
   // 카드 이야기 → 이력서 한 줄: 행동(없으면 상황·결과·과제)의 첫 문장으로
   const lineOf = (e) => App.ai.resumeLine(shorten(unlead(e.star.action || e.star.situation || e.star.result || e.star.task), 80)) || e.title;
+  // 첫 대화가 끝난 방의 이름: 사용자의 첫 말로 카드 제목처럼 짓는다
+  function roomName(chat) { const me = chat.msgs.find((m) => m.who === 'me'); return me ? draftTitle(me.text) : ''; }
   function shorten(t, max) { const x = App.ai.brief(t, max); return /…$/.test(x) ? x.slice(0, -1).replace(/\s+\S*$/, '') : x; }
   // 카드가 지금 어디에 있는가: 'alive' | 'archive' | 'gone'
   function cardState(id) {
@@ -244,7 +246,12 @@
 
   // ---------- GitHub ----------
   // msg.gh = { status:'running'|'ready'|'done'|'error'|'empty'|'connect', step, picked:[key], drafts:[초안], madeIds:[카드 id], error }
-  const GH_TITLE = 'GitHub에서 찾은 경험';
+  // GitHub 를 읽은 방의 이름: 「moyeobom-backend에서 찾은 경험 3개」 (레포가 여럿이면 「레포 2개에서…」)
+  function githubName(projectId, n) {
+    const repos = (S.getProject(projectId) || {}).repos || []; if (!repos.length) return '';
+    const from = repos.length > 1 ? `레포 ${repos.length}개` : App.ai.brief(repos[0].name, 24);
+    return `${from}에서 찾은 경험${n ? ` ${n}개` : ''}`;
+  }
   const GH = /(깃허브|깃헙|github|레포)/i;
   const wantsGithub = (text) => { const t = plain(text); return t.length <= 40 && GH.test(t) && (isAsk(t) || /(찾기|분석|연결)$/.test(t) || /(찾아|분석해|가져와|읽어|훑어|살펴)\s?(봐|볼래요?)?$/.test(t) || /(하고 싶(어요|은데요?)|(올|할|볼|을) 수 있(어요?|나요|을까요))$/.test(t)); };
   function githubMsg(projectId) {
@@ -336,5 +343,5 @@
     return { changed: true, msg: Object.assign({ who: 'ai' }, p.next) };
   }
 
-  App.chat = { undo, opening, respond, decide, cardState, missingOf, githubMsg, wantsGithub, GH_TITLE, LABEL, STAGES };
+  App.chat = { undo, opening, respond, decide, cardState, missingOf, githubMsg, githubName, roomName, wantsGithub, LABEL, STAGES };
 })(window.App);

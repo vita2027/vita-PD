@@ -641,7 +641,7 @@ module.exports = function verifySlack(req, res, next) {
     const made = SEED.experiences.filter((e) => e.projectId === projectId && /^g\d+$/.test(e.id));
     const at = `${made[0].createdAt} 21:00`;
     SEED.chats.push({
-      id: 'c_gh_' + projectId, projectId, title: 'GitHub에서 찾은 경험', focus: made[made.length - 1].id, createdAt: at, updatedAt: at,
+      id: 'c_gh_' + projectId, projectId, title: `${{ p1: 'moyeobom-backend', p3: 'empty-classroom' }[projectId]}에서 찾은 경험 ${made.length}개`, focus: made[made.length - 1].id, createdAt: at, updatedAt: at,
       msgs: [{ id: 'm_gh_' + projectId + '_1', who: 'ai', at, kind: 'github', text: `경험 카드 ${made.length}장을 만들었어요.`,
         gh: { status: 'done', step: 0, picked: [], drafts: [], madeIds: made.map((e) => e.id), error: '' } }],
     });

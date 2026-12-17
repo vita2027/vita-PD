@@ -339,7 +339,7 @@ GitHub 초안으로 만든 카드에 붙는다. 레포 연결을 풀거나 레�
 | id | uuid **PK** | |
 | user_id | uuid FK→users CASCADE | |
 | project_id | uuid **NOT NULL** FK→projects CASCADE | 한 프로젝트에 여러 개 |
-| title | varchar(40)? | 비어 있으면 「새 채팅」. 첫 대화(내 말 + AI 답)가 끝나면 AI가 한 번 짓고, 그 뒤로는 사용자만 바꾼다. 카드 제목과 무관 |
+| title | varchar(40)? | 비어 있으면 「새 채팅」. 첫 대화(내 말 + AI 답)가 끝나면 AI가 한 번 짓고, 그 뒤로는 사용자만 바꾼다. GitHub에서 찾기로 시작한 방은 읽기가 끝나면 짓는다(「moyeobom-backend에서 찾은 경험 3개」, 읽지 못했으면 짓지 않는다). 카드 제목과 무관 |
 | is_daily | boolean default false | 오늘의 질문 방 |
 | last_change | jsonb? | 「되돌리기」용 `{card_id, before, version}`. AI가 이 방에서 마지막으로 바꾼 카드 하나. 새로 만든 카드면 `before`가 비어 있다 |
 | created_at / last_message_at | timestamptz | |
@@ -558,11 +558,10 @@ GitHub 초안으로 만든 카드에 붙는다. 레포 연결을 풀거나 레�
 
 ## 11. 프로토타입과 다른 점
 
-프로토타입(`prototype/js/core.js`, 저장 키 `rewrite-proto-v16`)은 계정마다 JSON 하나를 localStorage에 둔다. 서버가 없어서 생기는 차이(카카오 모의 창, 공개 API로 GitHub 읽기, 레포를 `소유자/이름`으로 구분, 코드 원문 저장, 예시 계정)는 빼고, **기획과 다르게 움직이는 것**만 적는다.
+프로토타입(`prototype/js/core.js`, 저장 키 `rewrite-proto-v17`)은 계정마다 JSON 하나를 localStorage에 둔다. 서버가 없어서 생기는 차이(카카오 모의 창, 공개 API로 GitHub 읽기, 레포를 `소유자/이름`으로 구분, 코드 원문 저장, 예시 계정)는 빼고, **기획과 다르게 움직이는 것**만 적는다.
 
 | 기획 (이 문서) | 프로토타입 |
 |---|---|
-| 대화방 이름은 첫 대화가 끝나면 AI가 짓는다 | 방을 만들 때 첫 말을 18자로 줄여 넣는다 |
 | 이력서 카드 줄은 카드 문장을 그대로 쓴다 | 줄마다 문장을 복사해 두고 맞춰 준다(`_syncLine`, `edited`) |
 | 프로젝트 상태는 계산한다 | `status`를 저장하고 불러올 때 고친다 |
 | 오늘의 질문은 0시 배치로 만든다 | 프로젝트 화면을 열 때 만든다 |

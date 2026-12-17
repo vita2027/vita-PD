@@ -46,7 +46,7 @@
   /* ---------------- 왼쪽: 프로젝트 › 채팅 ---------------- */
   const menu = (label, items, size = 18) => `<div class="menu"><button type="button" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(label)}">${I('more', size)}</button><div class="menu-list">${items}</div></div>`;
   const act = (name, id, icon, text, danger) => `<button type="button" data-do="${name}" data-id="${id}" ${danger ? 'class="is-danger"' : ''}>${I(icon, 16)}${text}</button>`;
-  const chatMenu = (c) => menu(`「${c.title}」 대화방 메뉴`, `${act('rename', c.id, 'edit', '이름 바꾸기')}<hr>${act('del-chat', c.id, 'trash', '삭제하기', true)}`);
+  const chatMenu = (c) => menu(`「${S.chatTitle(c)}」 대화방 메뉴`, `${act('rename', c.id, 'edit', '이름 바꾸기')}<hr>${act('del-chat', c.id, 'trash', '삭제하기', true)}`);
   const projectMenu = (p) => menu(`「${p.title}」 프로젝트 메뉴`, `<a href="#/vault/p/${p.id}">${I('folder', 16)}프로젝트 열기</a>${canRead(p) ? act('find', p.id, 'github', 'GitHub에서 찾기') : act('connect', p.id, 'github', App.repoFlow.connectLabel())}${act('put-project', p.id, 'archive', '보관함으로 옮기기')}<hr>${act('del-project', p.id, 'trash', '삭제하기', true)}`);
 
   function treeHTML(cur) {
@@ -61,7 +61,7 @@
             <button type="button" class="chat-proj-btn" data-do="fold" data-id="${p.id}" aria-expanded="${!closed}">${I(closed ? 'chevron-right' : 'chevron-down', 16)}<span class="chat-proj-name">${esc(p.title)}</span>${hasRepos(p) ? `<span class="chat-proj-gh" title="레포 연결됨">${I('github', 14)}<span class="sr-only">레포 연결됨</span></span>` : ''}</button>
             <div class="chat-row-acts"><button type="button" class="icon-btn" data-do="new-chat" data-id="${p.id}" aria-label="「${esc(p.title)}」에서 새 채팅">${I('plus')}</button>${projectMenu(p)}</div>
           </div>
-          ${closed ? '' : `<div class="chat-rows">${isNew ? `<div class="chat-row is-on"><span class="chat-row-link" aria-current="page"><span class="chat-row-title">새 채팅</span></span></div>` : ''}${shown.map((c) => `<div class="chat-row ${c.id === cur.chatId ? 'is-on' : ''}"><a class="chat-row-link" href="#/chat/${c.id}" ${c.id === cur.chatId ? 'aria-current="page"' : ''}><span class="chat-row-title" title="${esc(c.title)}">${esc(c.title)}</span></a><div class="chat-row-acts">${chatMenu(c)}</div></div>`).join('')}
+          ${closed ? '' : `<div class="chat-rows">${isNew ? `<div class="chat-row is-on"><span class="chat-row-link" aria-current="page"><span class="chat-row-title">새 채팅</span></span></div>` : ''}${shown.map((c) => `<div class="chat-row ${c.id === cur.chatId ? 'is-on' : ''}"><a class="chat-row-link" href="#/chat/${c.id}" ${c.id === cur.chatId ? 'aria-current="page"' : ''}><span class="chat-row-title" title="${esc(S.chatTitle(c))}">${esc(S.chatTitle(c))}</span></a><div class="chat-row-acts">${chatMenu(c)}</div></div>`).join('')}
             ${!chats.length && !isNew ? '<p class="chat-none">아직 대화방이 없어요</p>' : ''}
             ${chats.length > shown.length ? `<button type="button" class="chat-more" data-do="more" data-id="${p.id}">${chats.length - shown.length}개 더 보기</button>` : ''}</div>`}
         </div>`;
@@ -192,7 +192,8 @@
     if (out.drafts.length) text = `커밋 ${out.commits}개와 PR ${out.prs}개를 읽고 경험이 될 작업을 ${out.drafts.length}개 찾았어요. 카드로 만들 작업을 골라 주세요.`;
     else if (out.errors.length) { gh.status = 'error'; text = '레포를 다 읽지 못했어요.'; gh.error = out.errors.join(' '); }
     else { gh.status = 'empty'; gh.madeIds = out.made.map((x) => x.card.id); text = '새로 만들 경험이 없어요.'; }
-    S.updateMsg(chatId, msgId, { text, gh }); refresh(chatId);
+    S.updateMsg(chatId, msgId, { text, gh }); if (gh.status !== 'error') S.nameChat(chatId, C.githubName(p.id, out.drafts.length));
+    refresh(chatId);
   }
   function addGithub(chatId) {
     const c = S.getChat(chatId); if (!c) return;
@@ -203,7 +204,7 @@
   function startGithubChat(projectId, replace) {
     if (!S.getProject(projectId)) return;
     const busy = S.chatsOf(projectId).find((c) => c.msgs.some((m) => U().runs[m.id]));
-    const c = busy || S.createChat({ projectId, title: C.GH_TITLE });
+    const c = busy || S.createChat({ projectId });
     if (!busy) addGithub(c.id);
     if (replace) location.replace('#/chat/' + c.id); else App.navigate('#/chat/' + c.id);
   }
@@ -221,7 +222,7 @@
     const rev = c.last && c.last.rev; const msg = C.respond(c); // 카드에 담고, 할 말을 돌려준다
     if (c.last && c.last.rev !== rev) u.fresh[chatId] = c.last.rev; else delete u.fresh[chatId];
     if (c.last && c.last.rev !== rev) delete u.made[chatId];
-    S.addMsg(chatId, msg);
+    S.addMsg(chatId, msg); S.nameChat(chatId, C.roomName(c)); // 첫 대화가 끝나면 이름을 짓는다
     refresh(chatId);
   }
 
@@ -275,7 +276,7 @@
   }
   const panelBtn = () => `<button type="button" class="btn btn-sm chat-head-card" data-do="panel" aria-label="경험 카드 보기">${I('card', 16)}<span>경험 카드</span></button>`;
   function roomHTML(chat) {
-    return `${headHTML({ projectId: chat.projectId, title: chat.title, right: `${panelBtn()}${chatMenu(chat)}` })}
+    return `${headHTML({ projectId: chat.projectId, title: S.chatTitle(chat), right: `${panelBtn()}${chatMenu(chat)}` })}
       <div class="chat-body" data-body tabindex="0" aria-label="대화"><div class="chat-col" data-col>${bodyHTML(chat)}</div></div>
       <button type="button" class="btn btn-sm chat-jump" data-do="jump" hidden>${I('chevron-down', 16)}새 답변</button>
       <p class="sr-only" role="status" data-live></p>
@@ -353,7 +354,7 @@
       function ping() { const b = $('.chat-head-card'); if (!b || !b.offsetParent || root.querySelector('.is-card-open') || !motionOK()) return; b.animate([{ boxShadow: '0 0 0 0 var(--primary)' }, { boxShadow: '0 0 0 6px transparent' }], { duration: 700, iterations: 2, easing: 'ease-out' }); }
       // stay: 제자리 고치기(스크롤 그대로) · jump: 새 말로 이동 · 둘 다 없으면 끝을 보고 있을 때만 따라간다
       function draw({ stay, jump } = {}) {
-        const c = chatNow(); if (!c) return; drawPanel(); const h1 = $('.chat-head h1'); if (h1) h1.textContent = c.title;
+        const c = chatNow(); if (!c) return; drawPanel(); const h1 = $('.chat-head h1'); if (h1) h1.textContent = S.chatTitle(c);
         const b = $('[data-body]'); const y = b.scrollTop; const follow = jump || (!stay && atEnd(b));
         const open = [...b.querySelectorAll('details[open]')].map((d) => { const k = d.closest('.rf-draft'); const i = k && k.querySelector('[data-draft]'); return i ? i.dataset.draft : ''; }).filter(Boolean);
         const a = document.activeElement; const key = a && b.contains(a) ? ['data-do', 'data-id', 'data-kw'].map((k) => (a.hasAttribute(k) ? `[${k}="${CSS.escape(a.getAttribute(k))}"]` : '')).join('') : '';
@@ -375,7 +376,7 @@
         if (!cur.isNew) { if (!chatNow()) return; S.addMsg(cur.chatId, { who: 'me', text }); answer(cur.chatId); return; }
         if (!S.getProject(cur.projectId)) return;
         if (C.wantsGithub(text) && canRead(S.getProject(cur.projectId))) { startGithubChat(cur.projectId, true); return; }
-        const fc = focusOf(null, cur); const c = S.createChat({ projectId: cur.projectId, title: App.ai.brief(text, 18), focus: fc ? fc.id : null });
+        const fc = focusOf(null, cur); const c = S.createChat({ projectId: cur.projectId, focus: fc ? fc.id : null });
         if (fc) { const o = C.opening(fc); S.addMsg(c.id, { who: 'ai', card: fc.id, stage: o.stage, text: o.stage ? `「${fc.title}」 카드를 이어서 채울게요. ${o.text}` : `「${fc.title}」 카드에 더 담고 싶은 일을 적어 주세요.` }); }
         S.addMsg(c.id, { who: 'me', text }); answer(c.id);
         location.replace('#/chat/' + c.id);
@@ -409,7 +410,7 @@
         },
         'del-chat': (id) => {
           const c = S.getChat(id); if (!c) return;
-          App.ui.confirmRemove({ title: '대화방을 삭제할까요?', body: `<p>「${esc(c.title)}」 대화가 모두 삭제돼요. 경험 카드는 그대로 남아요.</p>`, onConfirm() { S.removeChat(id); left(id === cur.chatId); App.ui.toast('대화방을 삭제했어요'); } });
+          App.ui.confirmRemove({ title: '대화방을 삭제할까요?', body: `<p>「${esc(S.chatTitle(c))}」 대화가 모두 삭제돼요. 경험 카드는 그대로 남아요.</p>`, onConfirm() { S.removeChat(id); left(id === cur.chatId); App.ui.toast('대화방을 삭제했어요'); } });
         },
         'put-project': (id) => App.ui.archiveProject(S.getProject(id), () => left(id === cur.projectId)),
         'del-project': (id) => App.ui.removeProject(S.getProject(id), () => left(id === cur.projectId)),
