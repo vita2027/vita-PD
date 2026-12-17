@@ -174,6 +174,10 @@
   s('F32', '레포로 만들기: 아무것도 찾지 못함', '#/vault', '설명도 코드도 없는 레포.', { prep: (S) => { const o = S.github().owners[0]; o.repos[0] = Object.assign({}, o.repos[0], { name: 'new-project', description: '' }); CAP.net = (u) => CAP.res(200, /git\/trees/.test(u) ? { tree: [] } : { name: 'new-project', owner: { login: o.repos[0].owner }, description: '', default_branch: 'main' }); }, run: (T) => steps(T, open, () => T.click('.rf-repo input[value*="new-project"]'), () => T.ok(), () => T.until('[data-pf-ai]', '찾지 못했어요')) });
   s('F33', '레포로 만들기: 레포 두 개', '#/vault', '이름은 먼저 고른 레포로, 개요는 처음 찾은 것으로, 기술 스택은 모두 합쳐서 채운다.', { run: (T) => steps(T, open, () => T.click('.rf-repo input[value*="lost-found"]'), () => T.click('.rf-repo input[value*="budget-bot"]'), () => T.ok(), () => T.until('[data-pf-ai]', '채웠어요')) });
   s('F34', '새 프로젝트: GitHub 계정 연결 전', '#/vault', 'GitHub 계정이 없으면 「직접 만들기」가 선택된 채로 열린다.', { prep: (S) => S.setGithub(null), run: open });
+  s('F35', '직접 만들기: 시작일 달력', '#/vault', '날짜는 달력에서만 고른다. 시작일은 오늘까지만 고를 수 있다. 방향키로 옮기고 Enter로 고르고 Esc로 닫는다.', { run: (T) => steps(T, pickCat('동아리'), () => T.click('#pf-start')) });
+  s('F36', '직접 만들기: 달 고르기', '#/vault', '달력 제목을 누르면 달을, 한 번 더 누르면 해를 고른다.', { run: (T) => steps(T, pickCat('동아리'), () => T.click('#pf-start'), () => T.click('.dp [data-dp=up]')) });
+  s('F37', '직접 만들기: 해 고르기', '#/vault', '12년씩 넘긴다.', { run: (T) => steps(T, pickCat('동아리'), () => T.click('#pf-start'), () => T.click('.dp [data-dp=up]'), () => T.click('.dp [data-dp=up]')) });
+  s('F38', '직접 만들기: 종료일 달력', '#/vault', '종료일은 시작일부터 고른다. 앞으로 끝낼 날도 고를 수 있다.', { run: (T) => steps(T, pickCat('동아리'), () => T.type('#pf-start', '2026-11-03'), () => T.click('#pf-end')) });
 
   /* ============================================================ */
   group('프로젝트');
@@ -301,6 +305,7 @@
 
   s('K33', '이력서 한 줄이 없는 카드', '#/resume', '문장을 쓰기 전에는 체크할 수 없다.', { prep: (S) => { S.get('e1').resumeLine = ''; }, run: entry('re1') });
   s('K34', '지난 버전: 복원한 뒤', '#/resume', '복원하기 전 이력서가 목록에 남아 있다.', { prep: changed, run: (T) => steps(T, () => T.click('[data-top=versions]'), () => T.click('[data-v=restore]'), () => { document.getElementById('toast-root').innerHTML = ''; }, () => T.click('[data-top=versions]')) });
+  s('K35', '기간 달 고르기', '#/resume', '달은 달력에서만 고른다. 끝은 시작한 달부터. 「지우기」로 비우면 진행 중이다.', { run: (T) => steps(T, entry('re2'), () => T.click('[data-act=form]'), () => T.click('[data-ef=end][data-id=re2]')) });
 
   /* ============================================================ */
   group('지원 기업');
@@ -328,6 +333,8 @@
   s('L22', '지원 기업 수정', '#/apply/a1', '', { run: (T) => T.click('[data-act=edit]') });
   s('L23', '기업 메뉴', '#/apply/a1', '', { run: menuIn('.ap-head') });
   s('L25', '알림: 공고 내용을 지웠어요', '#/apply/a1', '비운 채 저장하면 지워진다. 되돌릴 수 있다.', { run: (T) => steps(T, () => T.click('[data-ov=jd-edit]'), () => T.type('#ap-jd', ''), () => T.click('[data-ov=jd-save]')) });
+  s('L26', '지원 기업 추가: 마감일 달력', '#/apply', '', { run: (T) => steps(T, () => T.click('[data-act=add]'), () => T.click('#ap-f-deadline')) });
+  s('L27', '지원 기업 수정: 마감일 달력', '#/apply/a1', '고른 날을 「지우기」로 비울 수 있다.', { run: (T) => steps(T, () => T.click('[data-act=edit]'), () => T.click('#ap-f-deadline')) });
 
   /* ============================================================ */
   group('자소서');

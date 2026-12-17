@@ -144,7 +144,7 @@
       title: a ? '지원 기업 수정' : '지원 기업 추가', confirmText: a ? '저장' : '추가',
       body: `${field('company', `기업 이름 ${App.ui.REQ}`, `maxlength="40" autocomplete="off" value="${esc(v.company)}"`, '기업 이름을 적어 주세요.')}
         ${field('job', `직무 ${App.ui.REQ}`, `maxlength="50" autocomplete="off" value="${esc(v.job)}"`, '직무를 적어 주세요.')}
-        ${field('deadline', `마감일 ${App.ui.OPT}`, `type="date" value="${esc(v.deadline)}"`)}
+        <div class="field"><label class="label" for="ap-f-deadline">마감일 ${App.ui.OPT}</label>${App.ui.dateField('ap-f-deadline', v.deadline, { clear: true })}</div>
         ${field('url', `채용공고 링크 ${App.ui.OPT}`, `inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${URL_PH}" value="${esc(v.url)}"`, URL_ERR)}
         ${a ? '' : '<div class="field"><label class="label" for="ap-f-jd">공고 내용 ' + App.ui.OPT + '</label><textarea class="textarea" id="ap-f-jd" rows="4" placeholder="주요 업무, 자격 요건, 우대 사항"></textarea></div>'}`,
       onConfirm(root) {

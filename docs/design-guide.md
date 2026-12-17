@@ -97,6 +97,9 @@ ${App.ui.pillRow([{ v: '', label: '전체' }, { v: '학업', label: '학업' }],
   <p class="field-error" id="em-e">${I('warning',15)}이메일 주소를 끝까지 입력해 주세요.</p></div>
 <div class="input-icon">${I('search',16)}<input class="input" placeholder="카드 검색"></div>
 <label class="switch"><input type="checkbox" aria-label="이력서에 포함"><span></span></label>
+<!-- 날짜: 브라우저의 날짜 칸(type=date/month)은 쓰지 않는다. 누르면 아래에 달력이 펼쳐지고 고른 값은 버튼의 value('2026-09-07', month 면 '2026-09')
+     min·max 밖은 흐리게, clear 면 「지우기」. 코드에서 값을 바꿀 때는 App.ui.dateSet(btn, v) -->
+<label class="label" for="pf-start">시작일</label>${App.ui.dateField('pf-start', '2026-09-07', { max: App.store.localDay() })}
 
 <span class="chip"><span>Spring Boot</span><button class="chip-x" aria-label="Spring Boot 지우기">${I('close',14)}</button></span>
 <span class="tag tag-warn">확인 필요</span> <!-- tag-danger. 프로젝트의 진행 중·완료는 배지로 표시하지 않고 기간으로 안다: 「2026.09.07 ~」 / 「2026.09.07 ~ 2026.12.15」 --> <span class="dot" data-status="preparing"></span> <!-- applied passed failed -->

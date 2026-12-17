@@ -24,7 +24,7 @@
   const T = (CAP.T = {
     wait, $: need,
     async click(sel, text) { need(sel, text).click(); await wait(); },
-    async type(sel, v) { const e = need(sel); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); await wait(20); },
+    async type(sel, v) { const e = need(sel); if (e.matches('[data-date]')) App.ui.dateSet(e, v); else e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); await wait(20); },
     async ok() { need('#modal-root [data-m=ok]').click(); await wait(80); },
     async menu(sel = '#screen') { need(`${sel} [aria-haspopup]`).click(); await wait(); },
     async hover(sel, text) { need(sel, text).dispatchEvent(new PointerEvent('pointerover', { bubbles: true })); await wait(30); },
@@ -127,11 +127,9 @@
       if (!seen(el) || ['checkbox', 'radio', 'hidden'].includes(el.type)) continue; const cs = getComputedStyle(el); const r = el.getBoundingClientRect();
       let text = el.tagName === 'SELECT' ? (el.selectedOptions[0] || {}).text || '' : el.value; let hint = false;
       if (el.type === 'password') text = '•'.repeat(text.length);
-      if (el.type === 'date') text = text ? text.split('-').join('. ') + '.' : '연도. 월. 일.';
-      if (el.type === 'month') text = text ? `${text.slice(0, 4)}년 ${Number(text.slice(5))}월` : '----년 --월';
-      if (!text) { text = el.placeholder || ''; hint = true; } if (!text) { if (!/date|month/.test(el.type)) continue; }
+      if (!text) { text = el.placeholder || ''; hint = true; } if (!text) continue;
       const one = el.tagName !== 'TEXTAREA'; const d = document.createElement('div'); const px = (k) => parseFloat(cs[k]) || 0;
-      const ic = /date|month/.test(el.type) ? 24 : 0; const iw = r.width - px('paddingLeft') - px('paddingRight') - px('borderLeftWidth') - px('borderRightWidth') - ic;
+      const iw = r.width - px('paddingLeft') - px('paddingRight') - px('borderLeftWidth') - px('borderRightWidth');
       d.style.cssText = `position:absolute;left:${r.left + scrollX + px('borderLeftWidth') + px('paddingLeft')}px;top:${r.top + scrollY}px;width:${iw}px;white-space:${one ? 'pre' : 'pre-wrap'};word-break:${cs.wordBreak};overflow-wrap:${cs.overflowWrap};font:${cs.font};letter-spacing:${cs.letterSpacing};line-height:${cs.lineHeight};text-align:${cs.textAlign};z-index:-1`;
       d.textContent = text; document.body.appendChild(d); const node = d.firstChild; const lines = []; const g = document.createRange();
       for (let i = 0; i < text.length; i++) { g.setStart(node, i); g.setEnd(node, i + 1); const c = [...g.getClientRects()].pop(); const L = lines[lines.length - 1]; if (text[i] === '\n') { lines.push({ t: '', x: r.left + px('borderLeftWidth') + px('paddingLeft'), r: 0, y: null }); continue; } if (!c) continue; if (!L || (L.y != null && Math.abs(c.top - L.y) > 3)) lines.push({ t: text[i], x: c.left, r: c.right, y: c.top }); else { if (L.y == null) { L.y = c.top; L.x = c.left; } L.t += text[i]; L.r = c.right; } }
@@ -140,7 +138,6 @@
       const fits = one ? lines : lines.slice(0, Math.max(1, Math.floor((r.height - px('paddingTop')) / lh + 0.2)));
       const color = hint ? getComputedStyle(el, '::placeholder').color : cs.color;
       if (text) put(el, { k: 'tx', t: fits.map((l) => l.t.replace(/\s+$/, '')).join('\n'), b: [x + scrollX, top + scrollY, Math.min(maxW, iw), lh * fits.length], lh, cut: one && maxW > iw + 1, color });
-      if (ic) put(el, { k: 'bg', s: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4" stroke="${cs.color}" stroke-width="2" stroke-linejoin="round"/></svg>`, b: [r.right + scrollX - 14 - 16, r.top + scrollY + (r.height - 16) / 2, 16, 16] });
     }
     return { out, title: document.title, text: document.body.innerText };
   };

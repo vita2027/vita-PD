@@ -245,8 +245,8 @@
   function formHTML(e) {
     const F = FIELDS[e.section]; const ph = PLACEHOLDER[e.section] || {}; const id = esc(e.id); const p = e.period || {};
     const f = (k, wide) => (F[k] ? `<div class="${wide ? 'rs-wide' : ''}"><label class="label" for="rs-${id}-${k}">${F[k]}</label><input class="input" id="rs-${id}-${k}" data-ef="${k}" data-id="${id}" value="${esc(e[k])}" placeholder="${esc(ph[k] || '')}" autocomplete="off"></div>` : '');
-    const m = (k, label) => `<div><label class="label" for="rs-${id}-${k}">${label}</label><input class="input" type="month" id="rs-${id}-${k}" data-ef="${k}" data-id="${id}" value="${esc(p[k])}" placeholder="2026-03" max="2099-12"></div>`;
-    return `<div class="rs-grid rs-form">${f('title', true)}${f('org')}${f('role')}${e.section === 'award' ? m('start', '취득한 달') : `${m('start', '시작')}${m('end', '끝 (비우면 진행 중)')}`}<p class="field-error rs-wide" data-perr="${id}" role="alert" hidden>${I('warning', 15)}끝나는 달이 시작보다 빨라요.</p></div>`;
+    const m = (k, label) => `<div><label class="label" for="rs-${id}-${k}">${label}</label>${App.ui.dateField(`rs-${e.id}-${k}`, p[k] || '', { month: true, clear: true, min: k === 'end' ? p.start : '', attrs: `data-ef="${k}" data-id="${id}"` })}</div>`;
+    return `<div class="rs-grid rs-form" data-dp-host>${f('title', true)}${f('org')}${f('role')}${e.section === 'award' ? m('start', '취득한 달') : `${m('start', '시작')}${m('end', '끝 (비우면 진행 중)')}`}<p class="field-error rs-wide" data-perr="${id}" role="alert" hidden>${I('warning', 15)}끝나는 달이 시작보다 빨라요.</p></div>`;
   }
   function cardRowHTML(e, r, i, n) {
     const a = `data-e="${esc(e.id)}" data-key="${esc(r.key)}"`;
@@ -415,9 +415,9 @@
         else if (d.ef) {
           const e = S.resumeEntry(d.id); if (!e) return; const v = t.value;
           if (d.ef === 'start' || d.ef === 'end') {
-            const iso = v.replace(/[./]/, '-'); if (iso && !/^\d{4}-(0[1-9]|1[0-2])$/.test(iso)) return;
-            const val = (k) => { const el = editor.querySelector(`[data-ef=${k}][data-id="${CSS.escape(d.id)}"]`); return el ? el.value.replace(/[./]/, '-') : ''; };
-            const p = e.section === 'award' ? { start: iso, end: iso } : { start: val('start'), end: val('end') };
+            const val = (k) => { const el = editor.querySelector(`[data-ef=${k}][data-id="${CSS.escape(d.id)}"]`); return el ? el.value : ''; };
+            if (d.ef === 'start') { const end = editor.querySelector(`[data-ef=end][data-id="${CSS.escape(d.id)}"]`); if (end) end.dataset.min = v; } // 끝은 시작부터 고른다
+            const p = e.section === 'award' ? { start: v, end: v } : { start: val('start'), end: val('end') };
             const bad = !!(p.start && p.end && p.end < p.start); editor.querySelector(`[data-perr="${CSS.escape(d.id)}"]`).hidden = !bad; if (bad) return;
             S.updateResumeEntry(d.id, { period: p });
           } else {

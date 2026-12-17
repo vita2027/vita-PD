@@ -19,7 +19,6 @@
   };
   const keysOf = (category) => BY_CATEGORY[category] || [];
   const TEAM = { solo: '개인', team: '팀' };
-  const isDay = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); if (!m || +m[1] < 1900) return false; const d = new Date(+m[1], m[2] - 1, +m[3]); return d.getMonth() === m[2] - 1 && d.getDate() === +m[3]; };
   const splitStack = (s) => [...new Set(String(s || '').split(/[,\n]/).map((x) => x.trim()).filter(Boolean))].slice(0, 20);
   const url = (s) => { try { const u = new URL(/^[a-z][a-z\d+.-]*:/i.test(s) ? s : 'https://' + s); return /^https?:$/.test(u.protocol) && u.hostname.includes('.') ? u.href : ''; } catch (e) { return ''; } };
 
@@ -39,10 +38,10 @@
       <div class="field"><label class="label" for="pf-category">카테고리 ${REQ}</label><select class="select" id="pf-category" data-pf="category" aria-required="true">
         <option value="" disabled${d.category ? '' : ' selected'}>카테고리를 골라 주세요</option>${App.categories.map((c) => `<option${c === d.category ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>${err('pf-category')}</div>
       <div class="field"><label class="label" for="pf-title">프로젝트 이름 ${REQ}</label><input class="input" id="pf-title" data-pf="title" maxlength="50" autocomplete="off" aria-required="true" value="${esc(d.title)}" />${err('pf-title')}</div>
-      <div class="field" role="group" aria-labelledby="pf-period-l"><div class="pf-row"><span class="label" id="pf-period-l">활동 기간 ${REQ}</span>
+      <div class="field" role="group" aria-labelledby="pf-period-l" data-dp-host><div class="pf-row"><span class="label" id="pf-period-l">활동 기간 ${REQ}</span>
           <label class="pf-check"><input type="checkbox" id="pf-ongoing" ${d.ongoing ? 'checked' : ''} /><span>진행 중</span></label></div>
-        <div class="pf-two"><div><label class="pf-sub" for="pf-start">시작일</label><input class="input" type="date" max="${App.store.localDay()}" id="pf-start" data-pf="start" aria-required="true" placeholder="2026-03-02" value="${esc(d.start)}" />${err('pf-start')}</div>
-          <div><label class="pf-sub" for="pf-end">종료일</label><input class="input" type="date" max="2099-12-31" id="pf-end" data-pf="end" placeholder="2026-06-30" />${err('pf-end')}</div></div></div>
+        <div class="pf-two"><div><label class="pf-sub" for="pf-start">시작일</label>${App.ui.dateField('pf-start', d.start, { max: App.store.localDay(), attrs: 'data-pf="start" aria-required="true"' })}${err('pf-start')}</div>
+          <div><label class="pf-sub" for="pf-end">종료일</label>${App.ui.dateField('pf-end', '', { min: d.start, attrs: 'data-pf="end"' })}${err('pf-end')}</div></div></div>
       <div class="field"><label class="label" for="pf-summary">프로젝트 개요 ${OPT}</label><textarea class="textarea pf-summary" id="pf-summary" data-pf="summary" maxlength="200" rows="3">${esc(d.summary)}</textarea></div>
       ${withStack ? `<div class="field"><label class="label" for="pf-stack">기술 스택 ${OPT}</label><input class="input" id="pf-stack" data-pf="stack" maxlength="300" autocomplete="off" placeholder="쉼표로 나눠 적어 주세요" value="${esc(d.stack)}" /></div>` : ''}
       <div class="pf-ai" data-pf-ai role="status"></div>
@@ -60,7 +59,7 @@
       $('[data-pf-more]').innerHTML = keys.length ? `<fieldset class="pf-more"><legend>${esc(d.category)} 정보 ${OPT}</legend>${keys.map(extraHTML).join('')}</fieldset>` : '';
     }
     // 진행 중이면 종료 칸을 잠근다. 적어 둔 값은 풀었을 때 돌아온다
-    function syncEnd() { const e = $('#pf-end'); e.disabled = d.ongoing; e.value = d.ongoing ? '' : d.end; if (d.ongoing) setError('pf-end', ''); }
+    function syncEnd() { const e = $('#pf-end'); e.disabled = d.ongoing; App.ui.dateSet(e, d.ongoing ? '' : d.end); if (d.ongoing) setError('pf-end', ''); }
     function setError(id, msg) {
       const i = $('#' + id); const e = $(`#${id}-e`); if (!i || !e) return;
       e.hidden = !msg; e.innerHTML = msg ? I('warning', 15) + `<span>${esc(msg)}</span>` : '';
@@ -88,6 +87,7 @@
     el.oninput = (ev) => {
       const t = ev.target; const k = t.dataset.pf; const x = t.dataset.detail;
       if (k) d[k] = t.value; else if (x) d.details[x] = t.value; else return;
+      if (k === 'start') $('#pf-end').dataset.min = t.value; // 종료일은 시작일부터 고른다
       setError(t.id, '');
     };
     el.onchange = (ev) => {
@@ -107,8 +107,8 @@
       const title = d.title.trim(); const end = d.ongoing ? '' : d.end;
       if (!App.categories.includes(d.category)) fail('pf-category', '카테고리를 골라 주세요.');
       if (!title) fail('pf-title', '프로젝트 이름을 적어 주세요.');
-      if (!isDay(d.start)) fail('pf-start', d.start ? '2026-03-02처럼 적어 주세요.' : '시작일을 골라 주세요.'); else if (d.start > App.store.localDay()) fail('pf-start', '시작일은 오늘이나 그 전으로 골라 주세요.'); // 달력은 오늘까지만 고르게 한다. 직접 쳐서 넣은 경우만
-      if (!d.ongoing) { if (!isDay(end)) fail('pf-end', end ? '2026-06-30처럼 적어 주세요.' : '종료일을 고르거나 진행 중을 선택해 주세요.'); else if (isDay(d.start) && end < d.start) fail('pf-end', '종료일이 시작일보다 빨라요.'); }
+      if (!d.start) fail('pf-start', '시작일을 골라 주세요.');
+      if (!d.ongoing) { if (!end) fail('pf-end', '종료일을 고르거나 진행 중을 선택해 주세요.'); else if (end < d.start) fail('pf-end', '종료일이 시작일보다 빨라요.'); }
       const details = {};
       keysOf(d.category).forEach((k) => {
         const f = FIELDS[k]; if (k === 'teamSize' && d.details.team !== 'team') return;

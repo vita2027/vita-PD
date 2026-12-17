@@ -694,7 +694,7 @@ window.App = window.App || {};
       let wrote = false; const dismiss = () => { if (!wrote) { close(); return; } this.toast('쓰던 내용이 있어요. 닫으려면 「취소」를 눌러 주세요'); };
       const onKey = (ev) => {
         if (root.firstElementChild !== me) { document.removeEventListener('keydown', onKey, true); return; }
-        if (ev.key === 'Escape') { ev.stopPropagation(); dismiss(); return; }
+        if (ev.key === 'Escape') { if (ev.target.closest && ev.target.closest('.dp')) return; ev.stopPropagation(); dismiss(); return; } // 펼친 달력은 달력이 닫는다
         if (ev.key !== 'Tab') return;
         const f = [...box.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex="0"]')].filter((x) => x.offsetParent !== null); if (!f.length) return;
         const first = f[0], last = f[f.length - 1];
@@ -704,7 +704,7 @@ window.App = window.App || {};
       const cancel = root.querySelector('[data-m=cancel]'); const ok = root.querySelector('[data-m=ok]');
       if (cancel) cancel.onclick = close;
       me.onmousedown = (ev) => { if (ev.target === me) { ev.preventDefault(); dismiss(); } };
-      if (cancel) box.addEventListener('input', (ev) => { const t = ev.target; if (t.matches('textarea, input:not([type=checkbox]):not([type=radio]):not([type=search])')) wrote = t.value !== t.defaultValue || wrote; });
+      if (cancel) box.addEventListener('input', (ev) => { const t = ev.target; if (t.matches('textarea, input:not([type=checkbox]):not([type=radio]):not([type=search]), [data-date]')) wrote = t.value !== t.defaultValue || wrote; });
       if (ok) ok.onclick = async () => { const r = o.onConfirm && o.onConfirm(root); if (r && r.then) { ok.disabled = true; const v = await r.catch(() => false); ok.disabled = false; if (v !== false) close(); } else if (r !== false) close(); };
       box.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !ev.isComposing && ok && ev.target.matches('input:not([type=checkbox]):not([type=radio]):not([type=search])') && !ev.target.closest('form')) { ev.preventDefault(); ok.click(); } });
       if (o.onOpen) o.onOpen(root, close);
