@@ -25,11 +25,11 @@
     const now = nowM();
     return S.projects().map((p) => {
       const cards = S.cardsOf(p.id).sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
-      const start = Math.min(ym(p.period && p.period.start) ?? ym(p.createdAt) ?? Infinity, now);
+      const start = Math.min(ym(p.period.start), now);
       const ongoing = p.status !== 'done';
-      const end = ongoing ? now : Math.min(Math.max(ym(p.period && p.period.end) ?? start, start), now);
+      const end = ongoing ? now : Math.min(Math.max(ym(p.period.end), start), now);
       return { p, start, end, ongoing, cards };
-    }).filter((b) => Number.isFinite(b.start)).sort((a, b) => a.start - b.start || a.end - b.end);
+    }).sort((a, b) => a.start - b.start || a.end - b.end);
   }
 
   /* ---------------- 그리기 ---------------- */

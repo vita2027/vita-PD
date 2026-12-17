@@ -14,7 +14,7 @@
   }
 
   function rowHTML(a) {
-    const p = a.project; const period = (p.period || {}).start ? App.ui.period(p.period) : ''; const name = esc(p.title); const n = a.experiences.length; const on = n > 0 && open.has(p.id); const id = esc(p.id);
+    const p = a.project; const period = App.ui.period(p.period); const name = esc(p.title); const n = a.experiences.length; const on = n > 0 && open.has(p.id); const id = esc(p.id);
     const title = n ? `<button type="button" class="ar-open" data-act="toggle" aria-expanded="${on}" aria-controls="ar-in-${id}">${name}${App.icon('chevron-down', 16)}</button>` : name;
     return `<li class="list-row ar-row" data-id="${id}">${App.icon('folder')}
       <div class="list-row-main"><div class="list-row-title">${title}</div>

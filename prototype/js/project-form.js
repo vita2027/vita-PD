@@ -25,8 +25,7 @@
 
   const blank = () => ({ category: '', title: '', start: '', end: '', ongoing: false, summary: '', stack: '', details: {} });
   function draftOf(p) {
-    const per = p.period || {};
-    return { category: p.category, title: p.title, start: per.start || '', end: per.end || '', ongoing: p.status !== 'done' && !per.end, summary: p.summary || '', stack: (p.stack || []).join(', '), details: Object.assign({}, p.details) };
+    return { category: p.category, title: p.title, start: p.period.start, end: p.period.end, ongoing: p.status !== 'done' && !p.period.end, summary: p.summary || '', stack: (p.stack || []).join(', '), details: Object.assign({}, p.details) };
   }
 
   const { REQ, OPT } = App.ui;

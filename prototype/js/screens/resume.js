@@ -203,7 +203,7 @@
   function importModal(sec) {
     const add = (ps) => {
       const ids = ps.filter((p) => p && !S.resume().entries.some((e) => e.projectId === p.id)).map((p) => {
-        const e = S.addResumeEntry({ section: sec, title: p.title, period: { start: String((p.period || {}).start || '').slice(0, 7), end: String((p.period || {}).end || '').slice(0, 7) }, org: S.projectOrg(p), role: S.projectRole(p), projectId: p.id, order: Math.max(-1, ...S.resume().entries.map((x) => x.order || 0)) + 1 });
+        const e = S.addResumeEntry({ section: sec, title: p.title, period: { start: p.period.start.slice(0, 7), end: p.period.end.slice(0, 7) }, org: S.projectOrg(p), role: S.projectRole(p), projectId: p.id, order: Math.max(-1, ...S.resume().entries.map((x) => x.order || 0)) + 1 });
         ensureBullets(e); return e.id;
       });
       if (!ids.length || !ui) return; ui.open[sec] = true; ids.forEach((id) => { ui.entry[id] = true; });

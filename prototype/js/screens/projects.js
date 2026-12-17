@@ -23,7 +23,7 @@
   App.ui.setProjectDone = function (id, done) {
     const p = S.getProject(id); if (!p) return; const who = me(); const before = { status: p.status, period: Object.assign({}, p.period) };
     S.setProjectDone(id, done); App.rerender();
-    const late = done && (p.period || {}).start > S.localDay() ? '. 종료일은 시작일로 적었어요' : '';
+    const late = done && p.period.start > S.localDay() ? '. 종료일은 시작일로 적었어요' : '';
     App.ui.toast(done ? `「${p.title}」 프로젝트를 완료했어요${late}` : `「${p.title}」 프로젝트를 다시 진행해요${before.period.end ? '. 종료일은 지웠어요' : ''}`, { action: '되돌리기', onAction: () => { if (me() !== who || !S.getProject(id)) return; S.updateProject(id, before); App.rerender(); } });
   };
 
@@ -46,9 +46,8 @@
   /* ---------- 머리 ---------- */
   const infoHTML = (p) => { const rows = App.projectForm.info(p); return rows.length ? `<dl class="pj-info">${rows.map(([l, v]) => `<div><dt>${esc(l)}</dt><dd>${v}</dd></div>`).join('')}</dl>` : ''; };
   function headHTML(p) {
-    const period = (p.period || {}).start ? App.ui.period(p.period) : '';
     return `<header class="page-head pj-head"><div><h1>${esc(p.title)}</h1>
-        <div class="meta pj-meta"><span class="tag tag-cat">${esc(p.category || '기타')}</span>${period ? `<span>${App.icon('calendar', 15)}${esc(period)}</span>` : ''}</div>
+        <div class="meta pj-meta"><span class="tag tag-cat">${esc(p.category)}</span><span>${App.icon('calendar', 15)}${esc(App.ui.period(p.period))}</span></div>
         ${p.summary ? `<p class="pj-summary">${esc(p.summary)}</p>` : ''}${infoHTML(p)}</div>
       <div class="page-head-actions">${p.status === 'done' ? `<button type="button" class="btn btn-ghost" data-act="reopen">${App.icon('restore', 16)}다시 진행하기</button>` : `<button type="button" class="btn" data-act="done">${App.icon('check', 16)}프로젝트 완료</button>`}
         <div class="menu"><button type="button" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-label="프로젝트 메뉴">${App.icon('more')}</button>

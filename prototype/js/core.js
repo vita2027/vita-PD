@@ -15,7 +15,7 @@ window.App = window.App || {};
     let s = null;
     try { const raw = localStorage.getItem(dataKey(me.id)); if (raw) s = JSON.parse(raw); } catch (e) { /* ignore */ }
     if (!s) s = me.demo ? seeded(me) : blank(me);
-    s.projects.forEach((p) => { const end = (p.period || {}).end; if (p.status !== 'done' && end && end <= fmtDay(new Date())) p.status = 'done'; }); // 미리 적어 둔 종료일이 되면 완료
+    s.projects.forEach((p) => { const { end } = p.period; if (p.status !== 'done' && end && end <= fmtDay(new Date())) p.status = 'done'; }); // 미리 적어 둔 종료일이 되면 완료
     return s;
   }
   // 지우거나 보관한 프로젝트·카드를 가리키던 연결을 끊는다: 대화방이 펼쳐 둔 카드, 자소서·면접에 고른 카드, 이력서의 줄과 프로젝트 항목. 보관함에서 꺼내도 돌아오지 않는다
@@ -148,7 +148,7 @@ window.App = window.App || {};
     projectOrg(p) { const d = (p && p.details) || {}; return d.company || d.workplace || d.host || d.club || d.school || d.edu || d.place || ''; },
     // 어디서나 같은 순서: 진행 중(최근에 바뀐 것부터) → 완료(최근에 끝난 것부터)
     projects() {
-      const at = (p) => String((p.status === 'done' && (p.period || {}).end) || p.updatedAt || '');
+      const at = (p) => String((p.status === 'done' && p.period.end) || p.updatedAt || '');
       return state.projects.slice().reverse().sort((a, b) => (a.status === 'done') - (b.status === 'done') || at(b).localeCompare(at(a)));
     },
     getProject(id) { return state.projects.find((p) => p.id === id) || null; },
@@ -161,7 +161,7 @@ window.App = window.App || {};
     updateProject(id, patch) { const p = this.getProject(id); if (!p) return null; Object.assign(p, clone(patch), { updatedAt: stamp() }); emit(); return p; },
     // 완료: 종료일이 비어 있거나 아직 오지 않았으면 오늘로 적는다 (시작일이 아직 오지 않았으면 시작일로). 다시 진행하면 종료일을 지운다
     setProjectDone(id, done) {
-      const p = this.getProject(id); if (!p) return null; const { start = '', end = '' } = p.period || {}; const now = today();
+      const p = this.getProject(id); if (!p) return null; const { start, end } = p.period; const now = today();
       return this.updateProject(id, { status: done ? 'done' : 'ongoing', period: { start, end: !done ? '' : end && end <= now ? end : start > now ? start : now } });
     },
     // 프로젝트를 지운다: 그 안의 채팅·경험 카드까지 (되살릴 수 없다)
@@ -524,7 +524,7 @@ window.App = window.App || {};
     esc,
     keywordChip(name, matched) { return `<span class="kw${matched ? ' is-match' : ''}" data-kw="${esc(name)}">${esc(name)}</span>`; },
     // 프로젝트 기간은 어디서나 이 모양: 진행 중이면 「2026.09.07 ~」, 끝났으면 「2026.09.07 ~ 2026.12.15」. 상태 배지는 따로 두지 않는다
-    period(p) { if (!p || !p.start) return '기간 미입력'; const f = (s) => s.replace(/-/g, '.'); return `${f(p.start)} ~${p.end ? ` ${f(p.end)}` : ''}`; },
+    period(p) { const f = (s) => s.replace(/-/g, '.'); return `${f(p.start)} ~${p.end ? ` ${f(p.end)}` : ''}`; },
     // 날짜도 어디서나 2026.09.07 (시각이 붙어 있으면 뗀다)
     date(s) { return String(s || '').slice(0, 10).replace(/-/g, '.'); },
     // 어느 프로젝트의 카드인지 — 경험 카드가 보이는 모든 곳에 붙인다. opts.link 면 프로젝트로 가는 링크
@@ -540,7 +540,7 @@ window.App = window.App || {};
       return `<article class="exp-card${this.cardTone(e.keywords)}" data-href="#/card/${e.id}">
         <div class="exp-card-face"><a class="exp-card-title${e.title.length <= 7 ? ' is-short' : ''}" href="#/card/${e.id}">${esc(e.title)}</a>
           <span class="exp-card-glow"></span>${this.character(e.keywords, 'exp-card-char')}<div class="exp-card-kws">${rows}</div></div>
-        <div class="exp-card-top"><span class="proj-chip"><img src="assets/figma/folder-orange.svg" width="11" height="10" alt="" /><span>${esc(p ? p.title : '지워진 프로젝트')}</span></span>${opts.period === false || !p || !(p.period || {}).start ? '' : `<span class="exp-card-period" title="프로젝트 기간">${esc(this.period(p.period))}</span>`}</div>
+        <div class="exp-card-top"><span class="proj-chip"><img src="assets/figma/folder-orange.svg" width="11" height="10" alt="" /><span>${esc(p ? p.title : '지워진 프로젝트')}</span></span>${opts.period === false || !p ? '' : `<span class="exp-card-period" title="프로젝트 기간">${esc(this.period(p.period))}</span>`}</div>
         <p class="exp-card-sum">${esc(e.resumeLine || e.summary)}</p>
       </article>`;
     },
@@ -553,7 +553,7 @@ window.App = window.App || {};
       const href = `#/vault/p/${encodeURIComponent(p.id)}`; const repos = p.repos || []; const id = esc(p.id);
       const act = (a, icon, label, cls = '') => `<button type="button" class="${cls}" data-act="${a}" data-id="${id}">${App.icon(icon, 16)}${label}</button>`;
       return `<article class="folder" data-href="${href}"><span class="folder-count">카드 ${App.store.cardsOf(p.id).length}장</span>
-        <img class="folder-shape" src="assets/figma/folder-shape.svg" alt="" /><span class="tag tag-cat">${esc(p.category || '기타')}</span>
+        <img class="folder-shape" src="assets/figma/folder-shape.svg" alt="" /><span class="tag tag-cat">${esc(p.category)}</span>
         <div class="folder-body"><a class="folder-name" href="${href}" title="${esc(p.title)}">${esc(p.title)}</a><span class="folder-period">${esc(this.period(p.period))}</span></div>
         ${repos.length ? `<span class="folder-repo"><img src="assets/figma/github-fill.svg" width="16" height="16" alt="GitHub 레포" /><span class="truncate">${esc(repos[0].owner)}/${esc(repos[0].name)}</span>${repos.length > 1 ? `<span>외 ${repos.length - 1}개</span>` : ''}</span>` : ''}
         <div class="menu"><button type="button" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(p.title)} 메뉴"><img src="assets/figma/more-vertical.svg" width="16" height="16" alt="" /></button>
