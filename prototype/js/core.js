@@ -1,7 +1,7 @@
 /* App core: store, router, ui helpers, mock AI. 모든 화면이 이 API만 사용한다. */
 window.App = window.App || {};
 (function (App) {
-  const dataKey = (accountId) => `rewrite-proto-v15:${accountId}`; // 저장하는 모양이 바뀌면 번호를 올려 새로 시작한다
+  const dataKey = (accountId) => `rewrite-proto-v16:${accountId}`; // 저장하는 모양이 바뀌면 번호를 올려 새로 시작한다
   const clone = (o) => JSON.parse(JSON.stringify(o));
   // 프로젝트 카테고리 13개 고정 (docs/requirements.md 5.0). 새로 만들 수 없다. 카테고리별 입력 항목은 js/project-form.js
   App.categories = ['직장', '인턴', '아르바이트', '공모전 및 대회', '대외활동', '동아리', '학업', '스터디 및 교육', '사이드 프로젝트', '봉사 활동', '해외 경험', '창업 및 프리랜서', '기타'];
@@ -76,11 +76,10 @@ window.App = window.App || {};
     create(partial = {}) {
       const p = this.getProject(partial.projectId); if (!p) return null; // 카드는 반드시 프로젝트 안에
       const exp = Object.assign({
-        id: uid('e'), projectId: null, title: '제목 없는 카드', role: this.projectRole(p), summary: '',
+        id: uid('e'), projectId: null, title: '제목 없는 카드',
         star: EMPTY_STAR(), resumeLine: '', retrospect: '', keywords: [], source: 'chat', evidence: null, createdAt: today(), updatedAt: stamp(),
       }, clone(partial));
       exp.star = Object.assign(EMPTY_STAR(), exp.star); exp.keywords = cleanKw(exp.keywords);
-        if (!exp.resumeLine && App.ai.starFilled(exp)) exp.resumeLine = App.ai.resumeLine(exp);
       state.experiences.push(exp); p.updatedAt = stamp();
       emit(); return exp;
     },
@@ -221,7 +220,7 @@ window.App = window.App || {};
         e = this.create({ projectId: c.projectId, title: title || '제목 없는 카드', auto: true }); if (!e) return null; // auto: 대화로 만든 카드. 가짜 AI 가 이야기 전체로 제목·역량·이력서 한 줄을 다시 쓴다 (chat.js settle)
       }
       const join = (cur, add) => (cur && cur.trim() ? (cur.includes(add.trim()) ? cur : `${cur.trim()} ${add.trim()}`) : add.trim());
-      changes.forEach((ch) => { const o = ch.field in EMPTY_STAR() ? e.star : ['summary', 'role', 'title'].includes(ch.field) ? e : null; if (o) o[ch.field] = ch.add != null ? join(o[ch.field], ch.add) : ch.after; });
+      changes.forEach((ch) => { const o = ch.field in EMPTY_STAR() ? e.star : ch.field === 'title' ? e : null; if (o) o[ch.field] = ch.add != null ? join(o[ch.field], ch.add) : ch.after; });
       if (keywords) e.keywords = cleanKw(keywords);
       if (patch) patch(e);
       this._syncLine(e);
@@ -286,7 +285,7 @@ window.App = window.App || {};
       const p = this.getProject(projectId); if (!p) return null; const k = `${owner}/${name}`.toLowerCase();
       p.repos = (p.repos || []).filter((r) => `${r.owner}/${r.name}`.toLowerCase() !== k); emit(); return p;
     },
-    // 레포 분석 결과(STAR 초안) → 경험 카드. drafts: [{ key, title, summary, star, keywords, evidence }]. key 가 같은 카드가 이미 있으면 건너뛴다
+    // 레포 분석 결과(STAR 초안) → 경험 카드. drafts: [{ key, title, resumeLine, star, keywords, evidence }]. key 가 같은 카드가 이미 있으면 건너뛴다
     addGithubCards(projectId, drafts) {
       // 같은 작업으로 만든 카드가 보관함에 있으면 다시 만들지 않는다
       return drafts.filter((d) => !this.cardByKey(d.key) && !this.archivedByKey(d.key)).map((d) => this.create(Object.assign({}, d, { projectId, source: 'github' }))).filter(Boolean);
@@ -440,8 +439,6 @@ window.App = window.App || {};
       return this.rankCards(state.experiences).map((exp) => ({ exp, matched: exp.keywords.filter((k) => (keywords || []).includes(k)) }))
         .filter((r) => r.matched.length).sort((a, b) => b.matched.length - a.matched.length);
     },
-    // 경험 카드 → 이력서 한 줄 (essay-writer.js 가 제공한다)
-    resumeLine(exp) { return exp.summary || exp.title; },
     // 채워진 STAR 칸 수 (0~4)
     starFilled(e) { return ['situation', 'task', 'action', 'result'].filter((k) => (e.star || {})[k]).length; },
     // 대표 카드 순서: STAR 가 더 채워지고 결과에 수치가 있는 카드 먼저, 같으면 최근 수정순
@@ -541,7 +538,7 @@ window.App = window.App || {};
         <div class="exp-card-face"><a class="exp-card-title${e.title.length <= 7 ? ' is-short' : ''}" href="#/card/${e.id}">${esc(e.title)}</a>
           <span class="exp-card-glow"></span>${this.character(e.keywords, 'exp-card-char')}<div class="exp-card-kws">${rows}</div></div>
         <div class="exp-card-top"><span class="proj-chip"><img src="assets/figma/folder-orange.svg" width="11" height="10" alt="" /><span>${esc(p ? p.title : '지워진 프로젝트')}</span></span>${opts.period === false || !p ? '' : `<span class="exp-card-period" title="프로젝트 기간">${esc(this.period(p.period))}</span>`}</div>
-        <p class="exp-card-sum">${esc(e.resumeLine || e.summary)}</p>
+        <p class="exp-card-sum">${esc(e.resumeLine || e.star.situation)}</p>
       </article>`;
     },
     // 캐릭터: 첫 역량이 「분석적 사고」면 돋보기를 든 보라, 그 밖에는 퍼즐을 든 파랑

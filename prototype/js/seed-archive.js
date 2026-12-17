@@ -1,6 +1,6 @@
 /* 예시 데이터: 보관함. 프로젝트 2개(안의 카드·대화방과 함께)와 따로 보관한 카드 2장 */
 (function (SEED) {
-  const card = (id, projectId, title, day, keywords, star, resumeLine, retrospect = '') => ({ id, projectId, title, role: '', summary: resumeLine, star: { situation: star[0], task: star[1], action: star[2], result: star[3] || '' }, retrospect, keywords, resumeLine, source: 'chat', evidence: null, createdAt: day, updatedAt: day });
+  const card = (id, projectId, title, day, keywords, star, resumeLine, retrospect = '') => ({ id, projectId, title, star: { situation: star[0], task: star[1], action: star[2], result: star[3] || '' }, retrospect, keywords, resumeLine, source: 'chat', evidence: null, createdAt: day, updatedAt: day });
   const chat = (id, projectId, title, focus, at, lines) => ({ id, projectId, title, focus, createdAt: at, updatedAt: at, msgs: lines.map(([who, text], i) => Object.assign({ id: `${id}_${i + 1}`, card: focus, who, text, at }, who === 'me' ? { done: true } : {})) });
 
   SEED.archive = [

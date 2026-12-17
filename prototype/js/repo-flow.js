@@ -182,7 +182,7 @@
     return drafts.map((d) => {
       const ev = App.ui.evidence(d.evidence); const on = picked.has(d.key);
       return `<div class="rf-draft"><label class="choice ${on ? 'is-on' : ''}"><input type="checkbox" data-draft="${esc(d.key)}" ${on ? 'checked' : ''} ${opts.disabled ? 'disabled' : ''} />
-          <span class="choice-main"><span class="choice-title">${esc(d.title)}</span><span class="choice-sub">${esc(App.ai.resumeLine(d))}</span>
+          <span class="choice-main"><span class="choice-title">${esc(d.title)}</span><span class="choice-sub">${esc(d.resumeLine)}</span>
             <span class="rf-draft-kws">${d.keywords.map((k) => `<span class="exp-kw" data-kw="${esc(k)}"># ${esc(k)}</span>`).join('')}</span></span></label>
         <details class="rf-draft-more"><summary>${App.icon('chevron-right', 16)}자세히 보기${ev ? `<span class="meta">${ev.counts}</span>` : ''}</summary>
           <dl class="rf-star">${STAR.map(([k, l]) => `<div><dt>${l}</dt><dd>${d.star[k] ? esc(d.star[k]) : '<span class="subtle">없음</span>'}</dd></div>`).join('')}</dl>

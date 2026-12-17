@@ -60,7 +60,7 @@
   function score(e, text) {
     const p = S.getProject(e.projectId); const skip = new Set(tokens(p ? p.title : '')); const tt = new Set(tokens(text).filter((w) => !skip.has(w)));
     const hit = new Set(tokens(e.title).filter((w) => tt.has(w))).size; // close: 제목이 꽤 겹친다
-    const body = new Set(tokens([e.summary, e.resumeLine, e.star.situation, e.star.task, e.star.action, e.star.result].join(' ')));
+    const body = new Set(tokens([e.title, e.resumeLine, e.star.situation, e.star.task, e.star.action, e.star.result].join(' ')));
     return { hit, close: hit >= 3 || (hit === 2 && hit / new Set(tokens(e.title)).size >= 0.4), total: hit * 3 + [...tt].filter((w) => body.has(w)).length };
   }
   // 같은 프로젝트에서 이 말과 가장 닮은 카드
@@ -105,30 +105,31 @@
   const unlead = (t) => String(t || '').replace(/^((그래서|그때|제가|저는|저희는|우리는)\s+)+/, '');
   function draftTitle(seed) {
     const first = unlead(polish(String(seed).split(/(?<=[.!?])\s+/)[0])).replace(/[.!?]$/, '');
-    const name = App.ai.resumeLine({ summary: first, title: first });
+    const name = App.ai.resumeLine(first);
     if (name.length <= 34) return name;
     const tail = name.split(/(?<=(?:어서|아서|해서|하고|면서|지만))\s+/).pop(); // 길면 마지막 절
     if (tail.length >= 8 && tail.length <= 34) return tail;
     return shorten(name, 30);
   }
+  // 카드 이야기 → 이력서 한 줄: 행동(없으면 상황·결과·과제)의 첫 문장으로
+  const lineOf = (e) => App.ai.resumeLine(shorten(unlead(e.star.action || e.star.situation || e.star.result || e.star.task), 80)) || e.title;
   function shorten(t, max) { const x = App.ai.brief(t, max); return /…$/.test(x) ? x.slice(0, -1).replace(/\s+\S*$/, '') : x; }
   // 카드가 지금 어디에 있는가: 'alive' | 'archive' | 'gone'
   function cardState(id) {
     if (!id) return 'gone'; if (S.get(id)) return 'alive';
     return S.archivedCard(id) ? 'archive' : 'gone';
   }
-  /* 담은 뒤의 카드에서 AI 가 더 맞다고 보는 제목·요약·이력서 한 줄을 정한다. 누가 마지막에 고쳤는지는 보지 않는다 (반영할지는 「카드 바꾸기 전에 묻기」가 정한다).
+  /* 담은 뒤의 카드에서 AI 가 더 맞다고 보는 제목·이력서 한 줄을 정한다. 누가 마지막에 고쳤는지는 보지 않는다 (반영할지는 「카드 바꾸기 전에 묻기」가 정한다).
      가짜 AI 의 판단 흉내: 대화로 만든 카드(auto)는 이야기 전체로 다시 쓰고, 다른 카드는 새로 들은 결과의 수치만 이력서 한 줄에 덧붙인다 */
   function settle(added) {
     return (e) => {
       const lead = e.star.action || e.star.situation || e.star.result || e.star.task;
       if (e.auto) e.title = draftTitle(lead);
-      if (e.auto || !e.summary) e.summary = shorten(unlead(lead), 80);
-      let line = (!e.auto && e.resumeLine) || App.ai.resumeLine(e);
+      let line = (!e.auto && e.resumeLine) || lineOf(e);
       // 결과에 수치가 있으면 뒤에 붙인다 (이미 다듬어진 카드에는 이번에 들은 결과만)
       const from = e.auto ? e.star.result : added.result || '';
       let res = /\d/.test(from) ? shorten(String(from).split(/(?<=[.!?])\s+/).find((x) => /\d/.test(x)).replace(/^(그 결과|결과로|결과적으로|덕분에)\s+/, ''), 48).replace(/[.!?]$/, '') : '';
-      if (res) res = App.ai.resumeLine({ summary: res, title: res });
+      if (res) res = App.ai.resumeLine(res);
       if (res && !line.includes(res) && line.length + res.length <= 100) line = `${line.replace(/[.,]$/, '')}, ${res}`;
       e.resumeLine = line;
     };
@@ -205,7 +206,7 @@
     if (to && !del) { const v = star ? sentence(to[1]) : to[1]; if (f === 'title' && v.length > 50) return say('제목은 50자까지 쓸 수 있어요.'); return v === now ? same() : set(v); }
     if (f === 'resumeLine' && (MAKE.test(rest) || SET.test(rest)) && /^(?:다시|새로|하나)?\s?[가-힣]+(?:\s[가-힣]+)*$/.test(rest)) {
       if (!App.ai.starFilled(card)) return say('아직 이력서 한 줄을 쓸 이야기가 부족해요. 어떤 일을 했는지 먼저 들려주세요.');
-      const v = App.ai.resumeLine(card); return v === now ? same() : done('썼어요', { patch: (e) => { e.resumeLine = v; } });
+      const v = lineOf(card); return v === now ? same() : done('썼어요', { patch: (e) => { e.resumeLine = v; } });
     }
     const add = star && h[2] === '에' && !del && rest.match(new RegExp(`^["'「“‘]?(.+?)["'」”’]?(?:을|를|도|이?라고)?\\s?(?:추가해|넣어|더해|덧붙여|적어|써)${ASK}$`));
     if (add) return now && now.includes(add[1]) ? same() : done('바꿨어요', { changes: [{ field: f, add: sentence(add[1]) }], patch: settle({ [f]: add[1] }) });

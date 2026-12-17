@@ -613,7 +613,7 @@
     const others = commits.filter((c) => cleanTitle(c.message) !== title).slice(0, 3); // 제목과 같은 커밋은 되풀이하지 않는다
     if (!sec.action && others.length) parts.push(`관련 커밋은 ${quoted(others.map((c) => c.message))}.`);
     return {
-      key, title: cut(title, 50), summary: cut((act ? act.replace(/함(?=\s*\(|\.$)/, '했다') : '') || App.ai.brief(sec.action || `${meta.full}에서 「${cut(title, 60)}」 작업을 진행했다.`, 90), 110),
+      key, title: cut(title, 50), resumeLine: App.ai.resumeLine(cut((act ? act.replace(/함(?=\s*\(|\.$)/, '했다') : '') || App.ai.brief(sec.action || `${meta.full}에서 「${cut(title, 60)}」 작업을 진행했다.`, 90), 110)),
       star: { situation, task, action: parts.join(' '), result: sec.result || '' },
       keywords: App.keywords.clean(keywords).slice(0, 3),
       evidence: { repo: meta.full, keys: [key], commits: commits.map(evCommit), prs: prs.map(evPr), files },
@@ -701,7 +701,7 @@
     return res;
   }
 
-  // → { repo:{ owner, name, url, branch, analyzedAt, commits, prs }, drafts:[{ key, title, summary, star, keywords, evidence }], source:'github'|'sample' }
+  // → { repo:{ owner, name, url, branch, analyzedAt, commits, prs }, drafts:[{ key, title, resumeLine, star, keywords, evidence }], source:'github'|'sample' }
   async function analyzeRepo(repo, opts = {}) {
     const report = reporter(opts, STEPS);
     const parsed = repo && repo.owner && repo.name ? { owner: repo.owner, name: repo.name, branch: repo.branch } : parseUrl(repo && repo.url);

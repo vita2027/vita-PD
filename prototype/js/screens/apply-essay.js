@@ -57,7 +57,7 @@
     const used = usedIn(app, q, e.id);
     return `<label class="choice ae-choice"><input type="checkbox" data-ae-card="${esc(e.id)}" ${idsOf(q).includes(e.id) ? 'checked' : ''}>
       <span class="choice-main"><span class="ae-choice-top">${App.ui.projChip(e.projectId)}${used.length ? `<span class="ae-used">${used.join(', ')}번 문항에서 사용</span>` : ''}</span>
-        <span class="choice-title">${esc(e.title)}</span><span class="choice-sub">${esc(e.resumeLine || e.summary)}</span>
+        <span class="choice-title">${esc(e.title)}</span><span class="choice-sub">${esc(e.resumeLine || e.star.situation)}</span>
         <span class="ae-kws">${e.keywords.map((k) => `<span class="exp-kw${matched.includes(k) ? ' is-match' : ''}"># ${esc(k)}</span>`).join('')}</span></span>
       <a class="icon-btn" href="#/card/${esc(e.id)}" target="_blank" rel="noopener" title="카드 열기" aria-label="「${esc(e.title)}」 카드 새 창에서 열기">${I('external', 16)}</a></label>`;
   }
@@ -68,7 +68,7 @@
   }
   function otherList(app, q, find) {
     const t = find.trim().toLowerCase();
-    const groups = otherCards(q).map((l) => l.filter((e) => !t || [e.title, e.summary, e.resumeLine, (App.store.getProject(e.projectId) || {}).title, ...e.keywords].join(' ').toLowerCase().includes(t))).filter((l) => l.length);
+    const groups = otherCards(q).map((l) => l.filter((e) => !t || [e.title, e.resumeLine, ...Object.values(e.star), (App.store.getProject(e.projectId) || {}).title, ...e.keywords].join(' ').toLowerCase().includes(t))).filter((l) => l.length);
     return groups.length ? groups.map((l) => `<div class="ae-group">${l.map((e) => choice(app, q, e, [])).join('')}</div>`).join('') : '<p class="subtle ae-none">찾는 카드가 없어요.</p>';
   }
   function cardsHtml(app, q, st) {
@@ -181,7 +181,7 @@
       async function write(q) {
         const a = cur(); const acct = (App.auth.current() || {}).id; const key = keyOf(q.id); if (writing.has(key)) return;
         const ids = liveIds(q);
-        const cards = ids.map((id) => { const e = App.store.get(id); return { title: e.title, projectTitle: App.store.projectName(App.store.getProject(e.projectId)), role: e.role, summary: e.summary, star: e.star, keywords: e.keywords }; });
+        const cards = ids.map((id) => { const e = App.store.get(id); return { title: e.title, projectTitle: App.store.projectName(App.store.getProject(e.projectId)), star: e.star, keywords: e.keywords }; });
         const ask = { question: q.text, keywords: q.keywords || [], limit: q.limit || 0, cards, company: a.company, job: a.job };
         writing.add(key); qui(ui, q).pick = false; drawCards(); drawDraft(); drawNav(); // 목록을 접어 고른 카드와 초안이 한눈에 보이게
         const box = $('[data-ae-cards]'); if (box && box.getBoundingClientRect().top < 56) box.scrollIntoView({ block: 'start' });

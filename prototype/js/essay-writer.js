@@ -1,7 +1,7 @@
 /* 자소서 초안 템플릿(모의 AI). 카드에 적힌 사실만 쓴다. 모르는 것은 [ ] 로 남긴다.
    polite(text)  : 음슴체·명사형·~다·해요체 → ~습니다
    writeEssay({ question, keywords, limit, cards, company, job }) → string (문단은 \n\n)
-   resumeLineOf(card) : 새 카드용 「이력서 한 줄」 (card.resumeLine 이 없을 때) */
+   App.ai.resumeLine(text) : 문장 하나 → 「이력서 한 줄」 꼴 */
 (function (App) {
 
 /* ---------- 한글 조각 ---------- */
@@ -120,9 +120,10 @@ function eOverlap(sentence, base) {
   const w = String(sentence).replace(/[‘’"“”.,()]/g, ' ').split(/\s+/).filter((x) => x.length > 1);
   return w.length > 0 && w.filter((x) => base.includes(x.length > 2 ? x.slice(0, -1) : x)).length / w.length >= 0.6;
 }
+const leadOf = (card) => splitSentences((card.star || {}).action || '')[0] || '';
 function eLead(card, mode, word) {
-  // mode: 'first' 첫 카드 / 'same' 앞과 같은 프로젝트 / 'next' 다른 프로젝트
-  const raw = card.summary || ''; let body = polite(raw);
+  // mode: 'first' 첫 카드 / 'same' 앞과 같은 프로젝트 / 'next' 다른 프로젝트. 두괄식 첫 문장은 행동의 첫 문장 (뒤에서 되풀이하지 않는다)
+  const raw = leadOf(card); let body = polite(raw);
   const t = String(card.projectTitle || '').split(' — ')[0].trim();
   const dup = !t || raw.includes(t.split(/\s+/).pop()) || raw.includes(t);
   if (!body) body = `${withJosa(`‘${String(card.title || '').split(' — ')[0]}’`, '을', '를')} 맡아 진행했습니다.`;
@@ -165,7 +166,8 @@ function writeEssay({ question, keywords, limit, cards, company, job }) {
     if (n === 0 && star(c, 'task') && !/작업을 맡음/.test(star(c, 'task'))) add(polite(star(c, 'task')), base + 7, lead);
     const sitHead = units.find((u) => u.id > lead.id && u.para === para && u.req === lead.id);
     let prevA = lead; let firstA = null;
-    splitSentences(polite(star(c, 'action'))).forEach((s, i) => { prevA = add(s, base + (i ? 5 + i * 0.1 : 4), prevA) || prevA; firstA = firstA || prevA; });
+    const acts = splitSentences(star(c, 'action')); if (acts.length && acts[0] === leadOf(c)) { acts.shift(); firstA = lead; } // 첫 문장은 이미 두괄식으로 썼다
+    acts.map(polite).forEach((s, i) => { prevA = add(s, base + (i ? 5 + i * 0.1 : 4), prevA) || prevA; firstA = firstA || prevA; });
     if (n > 0 && sitHead) sitHead.req = firstA ? firstA.id : -1; // 뒤 카드의 상황은 행동까지 들어갈 때만 쓴다 (문제만 말하고 끝나지 않게)
     const res = splitSentences(polite(star(c, 'result'))); let prevR = n === 0 ? lead : firstA || lead; // 뒤 카드의 결과는 행동이 있을 때만 (요약과 겹치지 않게)
     res.forEach((s, i) => {
@@ -202,13 +204,13 @@ function writeEssay({ question, keywords, limit, cards, company, job }) {
 }
 
 /* ---------- 이력서 한 줄 (새 카드용): 요약의 끝을 명사형으로 ---------- */
-function resumeLineOf(card, max = 80) {
+function resumeLineOf(text, max = 80) {
   const VERB = [
     [/줄었(?:다|음)$/, '감소'], [/늘었(?:다|음)$/, '증가'], [/없앴(?:다|음)$/, '제거'], [/빨라졌(?:다|음)$/, '단축'], [/[을를] 크게 줄였(?:다|음)$/, ' 크게 감소'], [/줄였(?:다|음)$/, '단축'], [/늘렸(?:다|음)$/, '확대'], [/(?:만들어 ?냈|만들었)(?:다|음)$/, '제작'], [/막았(?:다|음)$/, '방지'], [/(?:바꿨|바꾸었)(?:다|음)$/, '변경'],
     [/고쳤(?:다|음)$/, '개선'], [/(?:골랐|정했)(?:다|음)$/, '선정'], [/찾았(?:다|음)$/, '발견'], [/([가-힣]*상)을 받았(?:다|음)$/, '$1 수상'], [/게 했(?:다|음)$/, '게 함'], [/받았(?:다|음)$/, '획득'], [/지켰(?:다|음)$/, '유지'],
     [/나눴(?:다|음)$/, '분담'], [/썼(?:다|음)$/, '작성'], [/끝냈(?:다|음)$/, '완료'], [/맡았(?:다|음)$/, '담당'],
   ];
-  let s = String(card.summary || card.title || '').trim().split(/(?<=[.])\s+/)[0].replace(/[.。]+$/, '');
+  let s = String(text || '').trim().split(/(?<=[.])\s+/)[0].replace(/[.。]+$/, '');
   const hit = VERB.find(([re]) => re.test(s));
   if (hit) s = /상을 받았(?:다|음)$|게 했(?:다|음)$|크게 줄였(?:다|음)$|줄었(?:다|음)$|늘었(?:다|음)$|빨라졌(?:다|음)$/.test(s) ? s.replace(hit[0], hit[1]) : s.replace(/[을를] ([가-힣]+)$/, ' $1').replace(hit[0], hit[1]);
   else if (/(?:했다|했음|함)$/.test(s)) s = s.replace(/(?:을|를)?\s?([가-힣]+?)(?:했다|했음|함)$/, ' $1').replace(/\s+/g, ' ');
@@ -218,6 +220,6 @@ function resumeLineOf(card, max = 80) {
   return s;
 }
   App.essay = { writeEssay };
-  // 새 카드의 이력서 한 줄 (카드에 resumeLine 이 없을 때)
-  App.ai.resumeLine = (card) => resumeLineOf(card) || card.title;
+  // 문장 하나 → 이력서 한 줄 꼴 (새 카드, 레포 분석 초안)
+  App.ai.resumeLine = (text) => resumeLineOf(text);
 })(window.App);

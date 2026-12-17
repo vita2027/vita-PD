@@ -11,7 +11,7 @@
 
   // 지운 카드 (지우기를 허락한 뒤의 모습)
   const gone = {
-    id: 'e_gone', projectId: 'p1', title: '모임 공지 푸시 알림 붙이기', role: '백엔드', summary: '',
+    id: 'e_gone', projectId: 'p1', title: '모임 공지 푸시 알림 붙이기',
     star: { situation: '모임 공지를 올려도 참여자가 늦게 확인함.', task: '', action: 'FCM으로 공지 푸시 알림을 붙임.', result: '' },
     resumeLine: 'FCM 공지 푸시 알림 도입', retrospect: '', keywords: ['실행력'], source: 'chat', evidence: null, createdAt: '2026-10-30', updatedAt: '2026-10-30',
   };

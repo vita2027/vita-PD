@@ -17,7 +17,7 @@
       draft: (rule, d) => {
         const key = `gh:${repo}:${rule}`;
         return {
-          key, title: d.title, summary: d.summary, star: Object.assign({ situation: '', task: '', action: '', result: '' }, d.star), keywords: d.keywords,
+          key, title: d.title, resumeLine: d.resumeLine, star: Object.assign({ situation: '', task: '', action: '', result: '' }, d.star), keywords: d.keywords,
           evidence: { repo, keys: [key], commits: d.commits, prs: d.prs, files: d.files },
         };
       },
@@ -30,7 +30,7 @@
   const moyeobom = sample('moyeobom-team', 'moyeobom-backend', { analyzedAt: '2026-11-18', commits: 87, prs: 34 }, ({ f, c, pr, draft }) => [
     draft('jpa_fetch_join', {
       title: '검색 API N+1을 fetch join으로 해결', keywords: ['문제 해결력', '분석적 사고'],
-      summary: '모임 검색에서 주최자·지역을 모임 수만큼 다시 조회하던 쿼리를 fetch join으로 묶고 검색 조건 인덱스를 추가했다.',
+      resumeLine: '모임 검색에서 주최자·지역을 모임 수만큼 다시 조회하던 쿼리를 fetch join으로 묶고 검색 조건 인덱스 추가',
       star: {
         situation: '모임 목록을 불러올 때 주최자·지역이 지연 로딩되어 모임 수만큼 추가 쿼리가 나가고 있었음.',
         task: '「검색 API N+1 문제 해결」(PR #31) 작업을 맡음.',
@@ -59,7 +59,7 @@ public class Meeting extends BaseTimeEntity {`, [16]),
     }),
     draft('spring_cache', {
       title: 'Redis 캐시로 인기 모임 목록 조회 개선', keywords: ['문제 해결력', '의사결정 능력'],
-      summary: '홈에서 매번 불리는 인기 모임 목록을 지역별로 Redis에 캐시하고, 모임이 바뀌면 캐시를 비우게 했다.',
+      resumeLine: '홈에서 매번 불리는 인기 모임 목록을 지역별로 Redis에 캐시하고, 모임이 바뀌면 캐시를 비우게 함',
       star: {
         situation: '홈 화면에 들어올 때마다 인기 모임 목록을 DB에서 다시 조회하고 있었음.',
         task: '「인기 모임 목록 캐시 적용」(PR #42) 작업을 맡음.',
@@ -96,7 +96,7 @@ public class Meeting extends BaseTimeEntity {`, [16]),
     }),
     draft('jwt_security', {
       title: 'JWT + Refresh Token 인증 구현', keywords: ['의사결정 능력', '실행력'],
-      summary: 'Spring Security 필터 체인에 JWT 인증 필터와 Refresh Token 재발급을 구성했다.',
+      resumeLine: 'Spring Security 필터 체인에 JWT 인증 필터와 Refresh Token 재발급 구성',
       star: {
         situation: '팀 프로젝트 초기에 로그인·인증 구조를 만들어야 했음.',
         task: '「JWT 로그인 및 토큰 재발급」(PR #9) 작업을 맡음.',
@@ -147,7 +147,7 @@ public class Meeting extends BaseTimeEntity {`, [16]),
     }),
     draft('pessimistic_lock', {
       title: '모임 정원 초과 참여를 비관적 락으로 방지', keywords: ['문제 해결력', '실행력'],
-      summary: '정원이 얼마 남지 않은 모임에 동시에 참여하면 정원을 넘길 수 있는 문제를 비관적 락으로 막고 동시 참여 테스트로 확인했다.',
+      resumeLine: '정원이 얼마 남지 않은 모임에 동시에 참여하면 정원을 넘길 수 있는 문제를 비관적 락으로 막고 동시 참여 테스트로 확인',
       star: {
         situation: '정원이 1자리 남은 모임에 여러 명이 동시에 참여하면 정원 확인을 함께 통과할 수 있는 상태였음.',
         task: '「동시 참여 시 정원 초과 방지」(PR #47) 작업을 맡음.',
@@ -178,7 +178,7 @@ public class Meeting extends BaseTimeEntity {`, [16]),
     }),
     draft('api_docs', {
       title: 'Swagger로 API 명세 먼저 공유', keywords: ['협업능력', '커뮤니케이션'],
-      summary: '컨트롤러에 OpenAPI 명세를 붙여 구현 전에 프론트와 API 형식을 확인할 수 있게 했다.',
+      resumeLine: '컨트롤러에 OpenAPI 명세를 붙여 구현 전에 프론트와 API 형식을 확인할 수 있게 함',
       star: {
         situation: '프론트와 API 응답 형식을 맞춰 가며 개발하고 있었음.',
         task: '「Swagger 명세 우선 작성」(PR #38) 작업을 맡음.',
@@ -203,7 +203,7 @@ public class Meeting extends BaseTimeEntity {`, [16]),
     }),
     draft('pr-63', {
       title: '배포 후 이미지 업로드 500 에러 수정', keywords: ['문제 해결력', '실행력'],
-      summary: '운영 설정에 빠져 있던 파일 크기 제한을 추가해 이미지 업로드 500 에러를 고치고 배포 체크리스트를 넣었다.',
+      resumeLine: '운영 설정에 빠져 있던 파일 크기 제한을 추가해 이미지 업로드 500 에러를 고치고 배포 체크리스트를 넣었음',
       star: {
         situation: '배포 직후 이미지 업로드가 500 에러로 실패함.',
         task: '「이미지 업로드 500 에러 수정」(PR #63) 작업을 맡음.',
@@ -221,7 +221,7 @@ public class Meeting extends BaseTimeEntity {`, [16]),
     }),
     draft('gh_actions', {
       title: 'GitHub Actions 배포 자동화', keywords: ['실행력', '추진력'],
-      summary: 'main에 병합되면 테스트, 이미지 빌드, 서버 배포가 이어지도록 GitHub Actions와 Docker Compose를 구성했다.',
+      resumeLine: 'main에 병합되면 테스트, 이미지 빌드, 서버 배포가 이어지도록 GitHub Actions와 Docker Compose 구성',
       star: {
         situation: '백엔드·MySQL·Redis를 서버에 함께 올려야 했음.',
         task: '「배포 자동화」(PR #52) 작업을 맡음.',
@@ -264,7 +264,7 @@ services:
     }),
     draft('spring_test', {
       title: 'Testcontainers로 검색·참여 통합 테스트 구성', keywords: ['실행력'],
-      summary: '운영과 같은 MySQL 컨테이너에서 검색·참여 API를 검증하는 통합 테스트를 만들었다.',
+      resumeLine: '운영과 같은 MySQL 컨테이너에서 검색·참여 API를 검증하는 통합 테스트 제작',
       star: {
         situation: '검색·참여 API를 바꿀 때 실제 MySQL에서 동작하는지 확인할 테스트가 필요했음.',
         task: '「검색·참여 통합 테스트 추가」(PR #55) 작업을 맡음.',
@@ -299,7 +299,7 @@ class MeetingSearchIntegrationTest {
   const classroom = sample('cse-capstone', 'empty-classroom', { analyzedAt: '2026-11-14', commits: 64, prs: 21 }, ({ f, c, pr, draft }) => [
     draft('optimistic_lock', {
       title: '유니크 제약 + 낙관적 락으로 중복 예약 방지', keywords: ['문제 해결력', '의사결정 능력'],
-      summary: '같은 강의실·시간에 예약이 두 건 들어가지 않도록 DB 유니크 제약과 버전 필드를 적용했다.',
+      resumeLine: '같은 강의실·시간에 예약이 두 건 들어가지 않도록 DB 유니크 제약과 버전 필드 적용',
       star: {
         situation: '같은 강의실·시간에 예약이 두 건 저장되는 문제가 이슈로 올라옴.',
         task: '「중복 예약 방지」(PR #14) 작업을 맡음.',
@@ -335,7 +335,7 @@ public class Reservation {
     }),
     draft('concurrency_test', {
       title: '동시 예약 재현 테스트 작성', keywords: ['분석적 사고', '실행력'],
-      summary: '스레드 10개가 같은 강의실·시간을 동시에 예약하는 재현 테스트를 작성했다.',
+      resumeLine: '스레드 10개가 같은 강의실·시간을 동시에 예약하는 재현 테스트 작성',
       star: {
         situation: '동시에 들어온 예약에서 생기는 문제를 눈으로만 확인하고 있었음.',
         task: '「동시 예약 재현 테스트」(PR #13) 작업을 맡음.',
@@ -367,7 +367,7 @@ public class Reservation {
     }),
     draft('pr-5', {
       title: '시간표 PDF 파싱으로 강의실 데이터 적재', keywords: ['문제 해결력', '실행력'],
-      summary: '시간표 PDF를 PDFBox로 파싱해 강의실 사용 정보를 만드는 파서를 작성했다.',
+      resumeLine: '시간표 PDF를 PDFBox로 파싱해 강의실 사용 정보를 만드는 파서 작성',
       star: {
         situation: '시간표 데이터를 PDF 파일로만 구할 수 있었음.',
         task: '「시간표 PDF 파서」(PR #5) 작업을 맡음.',
@@ -392,7 +392,7 @@ public class Reservation {
     }),
     draft('jpa_index', {
       title: '빈 강의실 검색 쿼리와 복합 인덱스', keywords: ['분석적 사고', '문제 해결력'],
-      summary: '수업·예약이 없는 강의실을 한 번의 쿼리로 찾게 하고 예약 테이블에 복합 인덱스를 추가했다.',
+      resumeLine: '수업·예약이 없는 강의실을 한 번의 쿼리로 찾게 하고 예약 테이블에 복합 인덱스 추가',
       star: {
         situation: '빈 강의실을 찾으려면 수업과 예약을 모두 확인해야 했고, 강의실마다 따로 조회하고 있었음.',
         task: '「빈 강의실 검색 쿼리 개선」(PR #9) 작업을 맡음.',
@@ -413,7 +413,7 @@ public class Reservation {
     }),
     draft('docker_compose', {
       title: 'Docker Compose + Nginx로 학과 서버 배포', keywords: ['실행력'],
-      summary: '프론트·백엔드·DB를 Docker Compose로 묶고 Nginx를 앞에 둬 학과 서버에 배포했다.',
+      resumeLine: '프론트·백엔드·DB를 Docker Compose로 묶고 Nginx를 앞에 둬 학과 서버에 배포',
       star: {
         situation: '시범 운영을 위해 프론트·백엔드·DB를 학과 서버 한 대에 올려야 했음.',
         task: '「학과 서버 배포 구성」(PR #18) 작업을 맡음.',
@@ -446,7 +446,7 @@ services:
   const budgetBot = sample('example', 'budget-bot', { analyzedAt: '2026-11-18', commits: 41, prs: 9 }, ({ f, c, pr, draft }) => [
     draft('scheduler', {
       title: '주간 지출 리포트 자동 발송', keywords: ['기획력', '실행력'],
-      summary: '매주 월요일 아침 지난주 지출을 분류별로 모아 슬랙 채널에 보내는 작업을 만들었다.',
+      resumeLine: '매주 월요일 아침 지난주 지출을 분류별로 모아 슬랙 채널에 보내는 작업 제작',
       star: {
         situation: '지출은 슬랙 메시지로 쌓이지만 한 주 동안 얼마를 썼는지는 직접 세어야 했음.',
         task: '「주간 리포트 자동 발송」(PR #6) 작업을 맡음.',
@@ -467,7 +467,7 @@ cron.schedule('0 9 * * 1', async () => {
     }),
     draft('js_transaction', {
       title: '지출과 정산 내역을 트랜잭션으로 함께 저장', keywords: ['문제 해결력', '실행력'],
-      summary: '지출 저장과 사람별 정산 금액 저장을 한 트랜잭션으로 묶어 중간에 실패하면 모두 되돌리게 했다.',
+      resumeLine: '지출 저장과 사람별 정산 금액 저장을 한 트랜잭션으로 묶어 중간에 실패하면 모두 되돌리게 함',
       star: {
         situation: '지출을 저장한 뒤 정산 내역 저장이 실패하면 지출만 남는 경우가 있었음.',
         task: '「지출·정산 저장을 트랜잭션으로 묶기」(PR #4) 작업을 맡음.',
@@ -495,7 +495,7 @@ async function withTransaction(fn) {
     }),
     draft('pr-2', {
       title: '자유롭게 쓴 지출 메시지 해석하기', keywords: ['분석적 사고', '기획력'],
-      summary: '"장보기 3만2천"처럼 사람마다 다르게 쓰는 지출 메시지를 금액과 분류로 나누는 파서를 만들고 테스트로 묶었다.',
+      resumeLine: '"장보기 3만2천"처럼 사람마다 다르게 쓰는 지출 메시지를 금액과 분류로 나누는 파서를 만들고 테스트로 묶었음',
       star: {
         situation: '지출 메시지가 「32,000원」, 「3만2천」처럼 사람마다 다른 형식으로 들어옴.',
         task: '「지출 메시지 파서」(PR #2) 작업을 맡음.',
@@ -524,7 +524,7 @@ test.each([
     }),
     draft('request_verify', {
       title: '슬랙 요청 서명 검증', keywords: ['실행력', '학습능력'],
-      summary: '슬랙이 보낸 요청인지 서명과 시간을 확인한 뒤에만 지출을 처리하게 했다.',
+      resumeLine: '슬랙이 보낸 요청인지 서명과 시간을 확인한 뒤에만 지출을 처리하게 함',
       star: {
         situation: '봇 주소를 알면 누구나 요청을 보낼 수 있는 상태였음.',
         task: '「슬랙 요청 서명 검증」(PR #8) 작업을 맡음.',
@@ -551,7 +551,7 @@ module.exports = function verifySlack(req, res, next) {
   const lostFound = sample('campus-hack', 'lost-found-server', { analyzedAt: '2026-11-18', commits: 23, prs: 3 }, ({ f, c, pr, draft }) => [
     draft('domain_event', {
       title: '분실물 등록 알림을 이메일로 분리', keywords: ['의사결정 능력', '실행력'],
-      summary: '분실물이 등록되면 이벤트를 받아 이메일을 보내도록 알림을 등록 처리에서 분리했다.',
+      resumeLine: '분실물이 등록되면 이벤트를 받아 이메일을 보내도록 알림을 등록 처리에서 분리',
       star: {
         situation: '분실물이 등록되면 찾는 사람에게 알려 주는 기능이 필요했음.',
         task: '「등록 알림 이메일로 대체」(PR #3) 작업을 맡음.',
@@ -628,13 +628,13 @@ module.exports = function verifySlack(req, res, next) {
     const e = SEED.experiences.find((x) => x.id === id); if (e) e.evidence = pick(s, rules);
   });
   // 레포 분석으로 만든 카드
-  const card = (id, projectId, role, s, rule, at) => {
-    return Object.assign(clone(s.drafts.find((x) => x.key.endsWith(':' + rule))), { id, projectId, role, retrospect: '', source: 'github', createdAt: at, updatedAt: at });
+  const card = (id, projectId, s, rule, at) => {
+    return Object.assign(clone(s.drafts.find((x) => x.key.endsWith(':' + rule))), { id, projectId, retrospect: '', source: 'github', createdAt: at, updatedAt: at });
   };
   SEED.experiences.push(
-    card('g1', 'p1', '백엔드', moyeobom, 'spring_cache', '2026-11-18'),
-    card('g2', 'p1', '백엔드', moyeobom, 'pessimistic_lock', '2026-11-18'),
-    card('g3', 'p3', '백엔드 + 팀장', classroom, 'jpa_index', '2026-11-14'),
+    card('g1', 'p1', moyeobom, 'spring_cache', '2026-11-18'),
+    card('g2', 'p1', moyeobom, 'pessimistic_lock', '2026-11-18'),
+    card('g3', 'p3', classroom, 'jpa_index', '2026-11-14'),
   );
   // 레포 분석은 프로젝트마다 대화방 하나에 남는다: 만든 카드 목록을 보여 주는 GitHub 메시지 하나
   [...new Set(['g1', 'g2', 'g3'].map((id) => SEED.experiences.find((x) => x.id === id).projectId))].forEach((projectId) => {
