@@ -2,6 +2,7 @@
 
 > 기준: [requirements.md](requirements.md) v0.4, [chat-replies.md](chat-replies.md). 2026-12-17에 새로 썼다.
 > 실제 서버의 관계형 DB(PostgreSQL)를 그린다. 서비스는 웹과 앱(iOS·Android)을 함께 지원한다.
+> 2026-12-18: 레포 분석은 새로 생긴 부분만 읽고, 찾은 작업은 프로젝트에 쌓는다(`github_drafts`). `card_source_keys`를 없앴다. 채팅에서 근거를 붙이고 참고한 출처를 남긴다(`chat_messages.refs`).
 > 프로토타입이 아직 기획과 다르게 움직이는 곳은 [11장](#11-프로토타입과-다른-점)에 모았다. 이 문서는 기획을 따른다.
 
 ## 0. 공통 규칙
@@ -33,10 +34,10 @@ erDiagram
     projects ||--|{ chat_rooms : "대화방 (오늘의 질문 방 1개 포함)"
     projects ||--o{ experience_cards : "카드"
     projects ||--o{ github_runs : "레포 분석"
+    projects ||--o{ github_drafts : "찾은 작업"
 
     experience_cards ||--o{ card_competencies : ""
     competencies ||--o{ card_competencies : ""
-    experience_cards ||--o{ card_source_keys : "GitHub 초안 키"
     experience_cards ||--o{ evidence_commits : "근거"
     experience_cards ||--o{ evidence_prs : "근거"
     experience_cards ||--o{ evidence_files : "근거"
@@ -45,7 +46,8 @@ erDiagram
     chat_messages }o--o| experience_cards : "담은·묻는 카드"
     chat_messages ||--o| card_change_proposals : "바꾸기 전에 묻기"
     chat_messages ||--o| github_runs : "채팅에서 돌린 분석"
-    github_runs ||--o{ github_run_drafts : "STAR 초안"
+    github_runs |o--o{ github_drafts : "처음 찾은 분석"
+    experience_cards |o--o{ github_drafts : "만든 카드"
 
     applications ||--o{ essay_questions : "자소서 문항"
     applications ||--o{ interview_questions : "면접 질문"
@@ -193,10 +195,12 @@ erDiagram
 | repo_owner / repo_name | varchar | 지금 이름. 분석할 때마다 갱신 |
 | default_branch | varchar | 분석할 브랜치 |
 | linked_at | timestamptz | |
-| analyzed_at | timestamptz? | 마지막 분석 |
+| analyzed_at | timestamptz? | 마지막으로 읽은 시각. 다음 분석은 이 시각 뒤에 갱신된 PR만 읽는다 |
+| analyzed_sha | varchar(40)? | 마지막으로 읽은 기본 브랜치의 최신 커밋. 다음 분석은 이 커밋 뒤의 커밋만 읽는다 |
 
 - **UNIQUE (user_id, repo_github_id)** — 한 레포는 계정 안에서 프로젝트 하나에만(보관한 프로젝트 포함). 레포 고르는 화면은 이미 연결된 레포를 흐리게 보이고 막는다(「모여봄」에 연결됨 / 보관함의 「모여봄」에 연결됨). UNIQUE는 안전장치다.
-- 연결을 풀면 이 행만 지운다. 카드와 근거는 남는다.
+- 연결을 풀면 이 행과, 그 레포에서 찾았지만 카드가 되지 않은 작업(`github_drafts`)을 지운다. 카드, 근거, 카드가 된 작업은 남는다(다시 연결해 처음부터 읽어도 같은 카드를 또 만들지 않게).
+- **어디까지 읽었는지**: `analyzed_sha`·`analyzed_at`은 레포 분석(새 부분 읽기)이 끝날 때만 바꾼다. 채팅의 주제 찾기는 바꾸지 않는다.
 
 ### `github_connections` — 계정의 GitHub 연결 (계정 1 : 0..1)
 **GitHub App**으로 레포를 읽을 권한만 받는다(코드·커밋, PR, 메타데이터 읽기). 인증과 연결은 GitHub 연결 화면(`#/github`)에서만 하고, 다른 화면은 불러온 목록에서 레포를 고르기만 한다.
@@ -217,7 +221,7 @@ erDiagram
 - 사용자가 GitHub에서 레포를 빼면 그 레포는 읽지 못한다. 연결은 남기고, 분석할 때 「레포를 읽지 못했어요」로 알린다.
 
 ### `github_runs` — 레포 분석 작업
-화면을 떠나도 이어지는 서버 작업이다. 프로젝트 화면의 「GitHub로 경험 카드 만들기」와 AI 채팅의 「GitHub에서 찾기」가 만든다.
+화면을 떠나도 이어지는 서버 작업이다. 프로젝트 화면의 「GitHub로 경험 카드 만들기」, AI 채팅의 「GitHub에서 찾기」, 채팅에서 주제를 말한 찾기(「배포 관련 작업도 찾아 줘」)가 만든다. 찾은 작업은 이 행이 아니라 프로젝트의 `github_drafts`에 쌓인다.
 
 | 열 | 형 | 설명 |
 |---|---|---|
@@ -225,30 +229,47 @@ erDiagram
 | user_id | uuid FK→users CASCADE | |
 | project_id | uuid FK→projects CASCADE | |
 | message_id | uuid? **UNIQUE** FK→chat_messages CASCADE | 채팅에서 돌렸으면 그 `kind='github'` 메시지. 대화방을 지우면 함께 지워진다 |
-| repo_github_ids | bigint[] | 읽은 레포(그때 연결된 것 모두) |
-| status | enum(`running`,`error`,`ready`,`empty`,`done`) | chat-replies 3장 |
+| topic | varchar(100)? | 채팅에서 주제로 찾았으면 그 주제. 비어 있으면 새 부분 읽기 |
+| scope | jsonb | 이번에 읽은 범위 `[{repo_github_id, from_sha?, to_sha, full}]`. `full`이면 처음부터 읽었다. 주제 찾기는 `to_sha`만 |
+| status | enum(`running`,`error`,`done`) | 작업의 상태만. 말풍선의 「고르기·없음·만듦」은 찾은 작업으로 계산한다(chat-replies 3장) |
 | step | smallint | 0–4: 레포 정보 → 커밋·PR → 파일 구조 → 코드 → 경험 카드로 정리 |
-| commit_count / pr_count | int? | 읽은 커밋·PR 수 |
+| commit_count / pr_count | int? | **이번에 새로 읽은** 커밋·PR 수. 읽기 전이면 비어 있다 |
 | error | text? | |
 | started_at / finished_at | timestamptz / timestamptz? | |
 
-- **레포 전체**의 코드·커밋·PR을 읽는다(내 커밋만 고르지 않는다). 병합하지 않고 닫은 PR과 봇의 커밋·PR은 뺀다.
+- **무엇을 읽나** (새 부분 읽기, 레포마다):
+  1. `analyzed_sha`가 비어 있다(새로 연결한 레포) → 처음부터 읽는다.
+  2. `analyzed_sha`가 기본 브랜치에 없다(force push·rebase) → 처음부터 읽는다.
+  3. 최신 커밋이 `analyzed_sha`와 같고 `analyzed_at` 뒤로 갱신된 PR도 없다 → 읽지 않는다. AI를 부르지 않고 바로 `done`(개수 0)이 된다.
+  4. 그 밖에는 `analyzed_sha` 뒤의 커밋과 `analyzed_at` 뒤에 갱신된 PR만 읽는다. PR을 번호가 아니라 시각으로 보는 것은 예전에 연 PR이 나중에 병합될 수 있어서다.
+- 읽을 게 없어도 행을 만든다. 채팅 말풍선이 늘 분석 하나와 짝을 이루고 「새로 생긴 커밋이 없어요」를 보여 주기 위해서다.
+- 새 부분만 읽을 때와 주제로 찾을 때는 그 프로젝트의 기존 작업 제목을 AI에게 함께 준다. 비슷한 작업을 또 만들지 않게 한다.
+- **주제 찾기**: 같은 코드에서 더 찾고 싶을 때 채팅으로 말한다. 그 주제로 커밋 메시지·PR·파일을 검색해 찾은 것만 읽는다. 「다시 분석하기」(같은 코드를 처음부터 다시 읽기)는 없다.
+- **레포 전체**를 대상으로 한다(내 커밋만 고르지 않는다). 병합하지 않고 닫은 PR과 봇의 커밋·PR은 뺀다.
 - 「멈춤」은 `running`인데 작업이 살아 있지 않은 경우다(계산).
 - 채팅에서 계정이나 레포가 연결되지 않아 분석을 못 하면 작업을 만들지 않는다. `kind='github'` 메시지에 작업이 없으면 그 메시지는 연결 안내(`connect`)다. 연결하면 그 메시지에서 작업을 시작한다.
 
-### `github_run_drafts` — STAR 초안
+### `github_drafts` — 찾은 작업 (프로젝트 1 : N)
+레포 분석이 찾은 경험 카드 후보다. 분석 회차가 아니라 **프로젝트에 쌓이고**, 프로젝트 화면과 그 프로젝트의 모든 대화방이 같은 목록을 쓴다.
+
 | 열 | 형 | 설명 |
 |---|---|---|
 | id | uuid **PK** | |
-| run_id | uuid FK→github_runs CASCADE | |
-| draft_key | varchar | `gh:<repo_github_id>:<규칙 \| pr-N \| commit-sha>`. `card_source_keys`와 같은 키 |
-| title | varchar(50) | 초안 제목. 카드가 된 뒤에도 남는다 |
-| payload | jsonb? | `{star{situation,task,action,result}, competencies[], evidence{commits[],prs[],files[]}}`. 카드가 되면 비운다 |
-| made_card_id | uuid? | 이 초안으로 만든 카드. FK를 걸지 않는다(카드가 지워져도 「지워진 카드예요」로 보여야 한다) |
-| sort | int | |
+| user_id | uuid FK→users CASCADE | |
+| project_id | uuid FK→projects CASCADE | |
+| repo_github_id | bigint | 찾은 레포 |
+| draft_key | varchar | `gh:<repo_github_id>:<규칙 \| pr-N \| commit-sha>`. **서버가 출처로 붙인다. AI가 짓지 않는다.** PR이 있으면 PR 키를 먼저 쓴다(커밋 sha는 force push로 바뀔 수 있다) |
+| found_run_id | uuid? FK→github_runs SET NULL | 처음 찾은 분석. 「작업 N개를 더 찾았어요」를 셀 때 쓴다 |
+| title | varchar(50) | |
+| payload | jsonb | `{star{situation,task,action,result}, competencies[], evidence{commits[],prs[],files[]}}`. **카드가 돼도 비우지 않는다** |
+| made_card_id | uuid? FK→experience_cards **SET NULL** | 이 작업으로 만든 카드, 또는 이 작업과 이어 붙인 카드 |
+| found_at | timestamptz | 목록 순서 |
 
-- **UNIQUE (run_id, draft_key)**.
-- 이미 카드가 된 초안(같은 키의 카드가 있거나 보관함에 있음)은 초안 목록에 넣지 않는다. 고르지 않은 초안은 남아 「남은 작업 N개 보기」로 다시 고른다. 어떤 초안을 골라 두었는지는 저장하지 않는다.
+- **UNIQUE (project_id, draft_key)** — 다시 읽어서 같은 작업이 또 나오면 더하지 않고 기존 것을 둔다. 한번 보인 작업의 제목과 내용이 분석할 때마다 바뀌지 않는다.
+- **목록에 보이는 작업** = `made_card_id IS NULL`. 카드를 만들면 채워져 빠지고, 카드를 보관해도 카드가 있으니 빠져 있다. **카드를 지우면 `SET NULL`로 비워져 다시 분석하지 않아도 목록에 다시 보인다.**
+- **채팅 카드와 잇기**: 채팅에서 카드에 붙인 근거(PR·커밋)가 목록에 보이는 작업의 근거와 같으면, AI가 같은 이야기로 보고 그 작업의 `made_card_id`를 그 카드로 채운다. 같은 경험이 카드 두 장이 되지 않는다.
+- 어떤 작업을 골라 두었는지는 저장하지 않는다(기기에만).
+- 인덱스 `(project_id, found_at desc)`.
 
 ## 4. 경험 카드
 
@@ -256,7 +277,7 @@ erDiagram
 | 칸 | 만들 때 | 그 뒤 |
 |---|---|---|
 | 제목 | 대화·GitHub는 AI, 직접 만들기는 사용자 | 이야기가 쌓여 더 맞는 제목이 있으면 AI가 바꾼다 |
-| STAR | 대화·GitHub 초안에서 AI가 채운다 | 대화하며 AI가 채운다. 모르는 수치는 지어내지 않고 빈칸 |
+| STAR | 대화·GitHub 작업에서 AI가 채운다 | 대화하며 AI가 채운다. GitHub 근거가 있으면 코드로 알 수 있는 것은 묻지 않고 이유·결과를 묻는다. 모르는 수치는 지어내지 않고 빈칸 |
 | 역량 | AI가 고른다(직접 만들기는 비어 있음) | 이야기에 더 맞는 역량이 있으면 AI가 바꾼다 |
 | 이력서 한 줄 | 상황·행동·결과가 채워지면 AI가 쓴다(직접 만들기는 비어 있음) | 더 맞는 문장이 있으면 AI가 다시 쓴다 |
 | 회고 | 비어 있음 | **사용자만** 쓴다. AI는 만들지도 고치지도 않는다 |
@@ -280,7 +301,7 @@ erDiagram
 | resume_line | varchar(200) **NOT NULL** default '' | 명사형 종결. **마스터 이력서와 같은 문장을 공유하는 원본** |
 | retrospect | text **NOT NULL** default '' | |
 | source | enum(`chat`,`github`,`manual`) | 만든 경로. 바꾸지 않는다. 잔디 계산에 쓴다. GitHub 배지는 근거가 있는지로 판단한다 |
-| version | int default 1 | 낙관적 잠금. 제목·STAR·역량·이력서 한 줄이 바뀔 때마다 +1. 회고만 고치면 올리지 않는다 |
+| version | int default 1 | 낙관적 잠금. 제목·STAR·역량·이력서 한 줄·근거가 바뀔 때마다 +1. 회고만 고치면 올리지 않는다 |
 | archived_at | timestamptz? | 이 카드만 따로 보관했을 때 |
 | created_at / updated_at | timestamptz | |
 
@@ -313,17 +334,8 @@ erDiagram
 
 - 카드당 최대 3개(서버가 지킨다). 최소는 없다.
 
-### `card_source_keys` — GitHub 초안 중복 방지
-| 열 | 형 | 설명 |
-|---|---|---|
-| card_id | uuid FK→experience_cards CASCADE | |
-| user_id | uuid FK→users CASCADE | |
-| draft_key | varchar | `github_run_drafts.draft_key`와 같은 모양 |
-
-- **UNIQUE (user_id, draft_key)** — 카드가 된 초안은 다시 분석해도 나오지 않는다. 카드를 지우면 키도 지워져 초안이 다시 나온다. 보관한 카드는 키가 남아 다시 만들지 않는다.
-
 ### 근거 — `evidence_commits` · `evidence_prs` · `evidence_files`
-GitHub 초안으로 만든 카드에 붙는다. 레포 연결을 풀거나 레포 이름이 바뀌어도 그대로 보이도록 레포 이름을 함께 남긴다.
+GitHub 작업으로 카드를 만들 때 붙고, 채팅에서 AI가 레포에서 찾아 붙일 수도 있다(채팅으로 만든 카드에도). 레포 연결을 풀거나 레포 이름이 바뀌어도 그대로 보이도록 레포 이름을 함께 남긴다.
 
 | 테이블 | 열 |
 |---|---|
@@ -332,6 +344,7 @@ GitHub 초안으로 만든 카드에 붙는다. 레포 연결을 풀거나 레�
 | evidence_files | id, card_id FK CASCADE, repo_github_id, repo_full_name, commit_sha varchar(40), path, line_start, line_end, highlight_lines int[], url, sort |
 
 - **코드 원문은 저장하지 않는다.** 카드를 열면 `commit_sha`·`path`·줄 범위로 GitHub에서 그때 코드를 불러온다. 연결이 끊겼거나 레포를 읽을 수 없으면 「코드를 불러올 수 없어요」와 경로·링크만 보여 준다.
+- **채팅에서 근거 쓰기**: 카드를 채울 때 AI는 그 카드의 근거와 그 diff·PR 본문·리뷰 댓글을 GitHub에서 그때 불러와 읽는다(저장하지 않는다). 근거를 넣고 빼는 것도 카드 바꾸기 규칙을 따른다: 「카드 바꾸기 전에 묻기」를 켜면 묻고(`card_change_proposals`), 끄면 바로 반영하고 「되돌리기」로 돌린다.
 
 ## 5. AI 채팅과 오늘의 질문
 
@@ -343,7 +356,7 @@ GitHub 초안으로 만든 카드에 붙는다. 레포 연결을 풀거나 레�
 | project_id | uuid **NOT NULL** FK→projects CASCADE | 한 프로젝트에 여러 개 |
 | title | varchar(40)? | 비어 있으면 「새 채팅」. 첫 대화(내 말 + AI 답)가 끝나면 AI가 한 번 짓고, 그 뒤로는 사용자만 바꾼다. GitHub에서 찾기로 시작한 방은 읽기가 끝나면 짓는다(「moyeobom-backend에서 찾은 경험 3개」, 읽지 못했으면 짓지 않는다). 카드 제목과 무관 |
 | is_daily | boolean default false | 오늘의 질문 방 |
-| last_change | jsonb? | 「되돌리기」용 `{card_id, before, version}`. AI가 이 방에서 마지막으로 바꾼 카드 하나. 새로 만든 카드면 `before`가 비어 있다 |
+| last_change | jsonb? | 「되돌리기」용 `{card_id, before, version}`. AI가 이 방에서 마지막으로 바꾼 카드 하나. `before`에는 근거 목록도 담는다. 새로 만든 카드면 `before`가 비어 있다 |
 | created_at / last_message_at | timestamptz | |
 
 - **UNIQUE (project_id) WHERE is_daily** — 오늘의 질문 방은 프로젝트마다 하나. 프로젝트를 만들 때 함께 만든다. 이름이 없고(화면에서 「오늘의 질문」), 이름 바꾸기·삭제가 없으며, AI 채팅 목록에 나오지 않는다. 프로젝트 화면의 오늘의 질문 구역이 이 방을 보여 준다.
@@ -363,6 +376,7 @@ GitHub 초안으로 만든 카드에 붙는다. 레포 연결을 풀거나 레�
 | stage | enum(`situation`,`task`,`action`,`result`)? | AI가 물은 STAR 칸. 다음 답을 어디에 담을지 정한다 |
 | feed_state | enum(`fed`,`command`,`held`)? | `me`만. 카드에 담음 / 담지 않는 말(부탁·거절) / 허락 대기 |
 | touch | jsonb? | 카드 칩 `{card_id, title, created, fields[]}`. `title`은 그때 제목 스냅샷 |
+| refs | jsonb? | `ai`만. 이 답에서 AI가 참고한 GitHub 출처 `[{type:'pr', repo_github_id, repo_full_name, number, title, url} \| {type:'commit', repo_github_id, repo_full_name, sha, message, url}]`. 말풍선의 출처 칩. 근거에 없는 커밋(레포 검색 결과)도 가리키고, 근거에서 빠지거나 레포 연결을 풀어도 남아야 해서 FK가 아니다 |
 | daily_date | date? | 오늘의 질문이면 그 날짜 |
 | created_at / updated_at | timestamptz | 방 안 순서는 `created_at` |
 
@@ -382,8 +396,8 @@ GitHub 초안으로 만든 카드에 붙는다. 레포 연결을 풀거나 레�
 | op | enum(`create`,`update`,`delete`) | |
 | card_id | uuid | `create`는 미리 정한 id. FK 없음 |
 | base_version | int? | 제안할 때 카드 `version`. 반영할 때 다르면 `fail` |
-| before / after | jsonb? | 바뀔 칸을 앞뒤로 보여 줄 카드 스냅샷 |
-| fields | text[] | 바뀌는 칸 |
+| before / after | jsonb? | 바뀔 칸을 앞뒤로 보여 줄 카드 스냅샷. 근거 목록도 담는다 |
+| fields | text[] | 바뀌는 칸. 근거면 `evidence` |
 | held_message_ids | uuid[] | 허락을 기다리며 붙잡아 둔 `me` 메시지(허락하면 카드에 담는다) |
 | command_message_ids | uuid[] | 「제목을 …로 바꿔 줘」 같은 부탁 메시지(카드에 담지 않는다) |
 | follow_up | jsonb? | 허락한 뒤 AI가 이어서 할 말 `{text, stage, card_id, touch}` |
@@ -512,14 +526,14 @@ GitHub 초안으로 만든 카드에 붙는다. 레포 연결을 풀거나 레�
 | 이렇게 하면 | 함께 지워지거나 끊기는 것 | 남는 것 |
 |---|---|---|
 | 프로젝트 삭제 | 레포 연결·대화방·메시지·카드(따로 보관한 카드 포함)·근거·분석 작업·이력서 항목 | 지원 기업. 그 카드를 쓰던 자소서 선택은 빠지고 면접 `card_id`는 비워진다 |
-| 프로젝트 보관 | 숨김: 대화방·카드. 끊음: 그 카드들의 자소서 선택·이력서 줄 삭제, 면접 `card_id` 비움, 그 프로젝트의 이력서 항목 삭제 | 카드 칩, 분석의 만든 카드 목록, 중복 방지 키, 레포 연결 |
+| 프로젝트 보관 | 숨김: 대화방·카드. 끊음: 그 카드들의 자소서 선택·이력서 줄 삭제, 면접 `card_id` 비움, 그 프로젝트의 이력서 항목 삭제 | 카드 칩, 찾은 작업의 만든 카드 연결, 레포 연결 |
 | 프로젝트 꺼내기 | 대화방·카드가 돌아온다(따로 보관한 카드는 보관함에 남는다) | 끊은 연결은 돌아오지 않는다 |
-| 카드 보관 | 숨김: 그 카드. 끊음: 자소서 선택·이력서 줄 삭제, 면접 `card_id` 비움 | 카드 칩, 만든 카드 목록, 중복 방지 키 |
+| 카드 보관 | 숨김: 그 카드. 끊음: 자소서 선택·이력서 줄 삭제, 면접 `card_id` 비움 | 카드 칩, 찾은 작업의 만든 카드 연결 |
 | 카드 꺼내기 | 원래 프로젝트로 돌아온다. 프로젝트도 보관 중이면 함께 꺼낼지 묻는다 | 끊은 연결은 돌아오지 않는다 |
-| 카드 삭제 | 역량·중복 방지 키·근거·자소서 선택·이력서 줄 | 메시지 `card_id`·면접 `card_id`는 `SET NULL`. 칩·만든 카드 목록은 「지워진 카드예요」 |
-| 대화방 삭제 | 메시지·바꾸기 전에 묻기·그 방의 분석 작업 | 카드 |
+| 카드 삭제 | 역량·근거·자소서 선택·이력서 줄 | 메시지 `card_id`·면접 `card_id`·찾은 작업의 `made_card_id`는 `SET NULL`(그 작업이 목록에 다시 보인다). 칩은 「지워진 카드예요」 |
+| 대화방 삭제 | 메시지·바꾸기 전에 묻기·그 방의 분석 작업 | 카드, 찾은 작업(`found_run_id`만 비워진다) |
 | 지원 기업 삭제 | 문항·질문과 그 연결 | 카드 |
-| 레포 연결 풀기 | `project_repos` 행 | 카드와 근거 |
+| 레포 연결 풀기 | `project_repos` 행, 그 레포에서 찾았지만 카드가 되지 않은 작업 | 카드와 근거, 카드가 된 작업 |
 | GitHub 연결 해제 | `github_connections` 행 | 레포 연결, 카드와 근거 |
 | 탈퇴 | 전부 | — |
 
@@ -543,19 +557,26 @@ GitHub 초안으로 만든 카드에 붙는다. 레포 연결을 풀거나 레�
 | 준비도 | (완료한 문항 / 전체 문항 + 준비 끝 질문 / 전체 질문) / 2. 없는 쪽은 0 |
 | 마감 D-day | `deadline` − 오늘 |
 | 공고의 요구 역량 | `posting_text`에서 그때 계산 |
+| 레포 분석 말풍선의 모습 | `github_runs.status`와 찾은 작업으로: 남은 작업이 있으면 고르기, 이 말풍선에서 카드를 만들었으면 만든 카드, 둘 다 아니면 「새로 만들 경험이 없어요」 |
+| 이번에 새로 찾은 작업 | `github_drafts.found_run_id`가 그 분석인 것 |
+
+**GitHub에서 그때 불러오는 것** (DB에 두지 않는다)
+- 코드 원문, 커밋 diff, PR 본문, 리뷰 댓글. 카드 화면과 채팅에서 필요할 때 근거에 해당하는 것만 불러온다. 채팅 중에는 같은 대화 동안 서버 캐시에만 둔다.
+- 레포 검색 결과. 근거나 `refs`로 남긴 것만 저장한다.
 
 **기기에만 두는 것** (웹 localStorage, 앱 로컬 저장소)
 - 타임라인·AI 채팅 목록의 접힌 상태, 패널 너비
 - AI 채팅 오른쪽 패널에서 펼친 카드. 메시지를 보낼 때 그 카드 id를 함께 보내 「제목을 …로 바꿔 줘」 같은 말에 쓴다
-- 쓰다 만 입력, 레포 분석에서 골라 둔 초안
+- 쓰다 만 입력, 찾은 작업 목록에서 골라 둔 것
 
 ## 10. 정하지 않은 것
 
 | # | 질문 | 지금 |
 |---|---|---|
-| 1 | GitHub 초안과 이미 대화로 만든 카드가 같은 이야기일 때 합치는 기준 | `card_source_keys`에 키를 여러 개 붙일 수 있게만 해 두었다 |
+| 1 | 레포 전체 요약(모듈 구조, 주요 기술 결정)을 저장해 모든 대화방의 AI가 쓰게 할지 | 저장하지 않는다. 찾은 작업과 카드만 쓴다. 두려면 `project_repos.digest`에 AI가 쓴 요약을 두고, 「코드 원문은 저장하지 않는다」 원칙과 GitHub 연결을 끊을 때 지울지를 함께 정한다 |
 | 2 | 지원 기업별 '제출용 이력서' | 생기면 `resume_versions`에 `application_id?`를 더하는 방식이 가장 가볍다 |
 | 3 | 잔디를 지금 데이터로 계산하나, 기록을 따로 남기나 | 계산한다. 그래서 대화방·카드·오늘의 답을 지우면 그날 기록도 줄어든다. 지워도 남기려면 덧붙이기만 하는 `activity_logs (user_id, local_date, kind)`를 둔다 |
+| 4 | vita의 분석이 좋아졌을 때 이미 읽은 레포를 다시 읽을지 | 다시 읽지 않는다. 필요해지면 `project_repos`에 읽은 분석의 버전을 두고, 버전이 오르면 다음 분석을 처음부터 한다(키가 같으면 더하지 않는다) |
 
 ## 11. 프로토타입과 다른 점
 
@@ -565,3 +586,6 @@ GitHub 초안으로 만든 카드에 붙는다. 레포 연결을 풀거나 레�
 |---|---|
 | 프로젝트 상태는 계산한다 | `status`를 저장하고 불러올 때 고친다 |
 | 오늘의 질문은 0시 배치로 만든다 | 프로젝트 화면을 열 때 만든다 |
+| 찾은 작업은 프로젝트에 쌓이고, 다시 분석하면 새로 생긴 부분만 읽는다. 「다시 분석하기」가 없다 | 분석할 때마다 처음부터 읽고, 결과는 그 화면(메모리)이나 그 메시지에만 남는다. 「다시 분석하기」 단추가 있다 |
+| 채팅에서 주제를 말하면 레포를 검색해 작업을 더 찾는다 | 없다 |
+| 채팅 AI가 카드 근거(커밋·PR·코드)를 읽고 묻고, 레포에서 근거를 찾아 붙이고, 참고한 출처 칩(`refs`)을 단다 | 근거를 쓰지 않는다 |
