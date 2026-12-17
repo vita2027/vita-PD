@@ -153,7 +153,7 @@ erDiagram
 | title | varchar(50) **NOT NULL** | GitHub에서 가져오면 먼저 고른 레포의 `소유자/이름`이 들어가고 고칠 수 있다 |
 | summary | varchar(200) default '' | 프로젝트 개요(선택) |
 | details | jsonb **NOT NULL** default '{}' | 카테고리별 추가 항목(아래) |
-| tech_stack | text[] **NOT NULL** default '{}' | 기술 스택. 레포를 연결한 프로젝트에만 보이는 칸. 20개까지 |
+| tech_stack | text[] **NOT NULL** default '{}' | 기술 스택. 레포를 연결하면 생기는 칸. 값이 있으면 레포를 모두 해제해도 남는다. 20개까지 |
 | period_start | date **NOT NULL** | 시작일. 기본값 없음. 오늘이나 그 전만 받는다(서버가 검사한다. 날짜 고르기도 오늘까지만) |
 | period_end | date? | 종료일. 비어 있으면 진행 중 |
 | archived_at | timestamptz? | 값이 있으면 보관함에 있다 |
