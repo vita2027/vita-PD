@@ -159,10 +159,10 @@ window.App = window.App || {};
       state.projects.push(p); emit(); return p;
     },
     updateProject(id, patch) { const p = this.getProject(id); if (!p) return null; Object.assign(p, clone(patch), { updatedAt: stamp() }); emit(); return p; },
-    // 완료: 종료일이 비어 있거나 아직 오지 않았으면 오늘로 적는다 (시작일이 아직 오지 않았으면 시작일로). 다시 진행하면 종료일을 지운다
+    // 완료: 종료일을 오늘로 적는다. 다시 진행하면 종료일을 지운다
     setProjectDone(id, done) {
-      const p = this.getProject(id); if (!p) return null; const { start, end } = p.period; const now = today();
-      return this.updateProject(id, { status: done ? 'done' : 'ongoing', period: { start, end: !done ? '' : end && end <= now ? end : start > now ? start : now } });
+      const p = this.getProject(id); if (!p) return null;
+      return this.updateProject(id, { status: done ? 'done' : 'ongoing', period: { start: p.period.start, end: done ? today() : '' } });
     },
     // 프로젝트를 지운다: 그 안의 채팅·경험 카드까지 (되살릴 수 없다)
     removeProject(id) { const a = this._take(id); if (a) { this._dropShelf(id); emit(); } return a && a.project; },

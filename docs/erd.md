@@ -152,7 +152,7 @@ erDiagram
 | summary | varchar(200) default '' | 프로젝트 개요(선택) |
 | details | jsonb **NOT NULL** default '{}' | 카테고리별 추가 항목(아래) |
 | tech_stack | text[] **NOT NULL** default '{}' | 기술 스택. 레포를 연결한 프로젝트에만 보이는 칸. 20개까지 |
-| period_start | date **NOT NULL** | 시작일. 기본값 없음 |
+| period_start | date **NOT NULL** | 시작일. 기본값 없음. 오늘이나 그 전만 받는다(서버가 검사한다. 날짜 고르기도 오늘까지만) |
 | period_end | date? | 종료일. 비어 있으면 진행 중 |
 | archived_at | timestamptz? | 값이 있으면 보관함에 있다 |
 | created_at / updated_at | timestamptz | `updated_at`은 프로젝트나 그 안의 카드가 바뀔 때 갱신한다(목록 순서) |
@@ -563,7 +563,6 @@ GitHub 초안으로 만든 카드에 붙는다. 레포 연결을 풀거나 레�
 | 기획 (이 문서) | 프로토타입 |
 |---|---|
 | 카드에 한 줄 요약·역할이 없다. 미리보기는 이력서 한 줄, 없으면 상황 | `summary`·`role`을 저장하고, 미리보기는 이력서 한 줄 다음에 `summary` |
-| 「프로젝트 완료」는 종료일을 오늘로 | 지난 종료일이 있으면 두고, 시작일이 미래면 시작일로 |
 | 대화방 이름은 첫 대화가 끝나면 AI가 짓는다 | 방을 만들 때 첫 말을 18자로 줄여 넣는다 |
 | 이력서 카드 줄은 카드 문장을 그대로 쓴다 | 줄마다 문장을 복사해 두고 맞춰 준다(`_syncLine`, `edited`) |
 | 프로젝트 상태는 계산한다 | `status`를 저장하고 불러올 때 고친다 |

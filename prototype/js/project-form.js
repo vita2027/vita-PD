@@ -41,7 +41,7 @@
       <div class="field"><label class="label" for="pf-title">프로젝트 이름 ${REQ}</label><input class="input" id="pf-title" data-pf="title" maxlength="50" autocomplete="off" aria-required="true" value="${esc(d.title)}" />${err('pf-title')}</div>
       <div class="field" role="group" aria-labelledby="pf-period-l"><div class="pf-row"><span class="label" id="pf-period-l">활동 기간 ${REQ}</span>
           <label class="pf-check"><input type="checkbox" id="pf-ongoing" ${d.ongoing ? 'checked' : ''} /><span>진행 중</span></label></div>
-        <div class="pf-two"><div><label class="pf-sub" for="pf-start">시작일</label><input class="input" type="date" max="2099-12-31" id="pf-start" data-pf="start" aria-required="true" placeholder="2026-03-02" value="${esc(d.start)}" />${err('pf-start')}</div>
+        <div class="pf-two"><div><label class="pf-sub" for="pf-start">시작일</label><input class="input" type="date" max="${App.store.localDay()}" id="pf-start" data-pf="start" aria-required="true" placeholder="2026-03-02" value="${esc(d.start)}" />${err('pf-start')}</div>
           <div><label class="pf-sub" for="pf-end">종료일</label><input class="input" type="date" max="2099-12-31" id="pf-end" data-pf="end" placeholder="2026-06-30" />${err('pf-end')}</div></div></div>
       <div class="field"><label class="label" for="pf-summary">프로젝트 개요 ${OPT}</label><textarea class="textarea pf-summary" id="pf-summary" data-pf="summary" maxlength="200" rows="3">${esc(d.summary)}</textarea></div>
       ${withStack ? `<div class="field"><label class="label" for="pf-stack">기술 스택 ${OPT}</label><input class="input" id="pf-stack" data-pf="stack" maxlength="300" autocomplete="off" placeholder="쉼표로 나눠 적어 주세요" value="${esc(d.stack)}" /></div>` : ''}
@@ -107,7 +107,7 @@
       const title = d.title.trim(); const end = d.ongoing ? '' : d.end;
       if (!App.categories.includes(d.category)) fail('pf-category', '카테고리를 골라 주세요.');
       if (!title) fail('pf-title', '프로젝트 이름을 적어 주세요.');
-      if (!isDay(d.start)) fail('pf-start', d.start ? '2026-03-02처럼 적어 주세요.' : '시작일을 골라 주세요.');
+      if (!isDay(d.start)) fail('pf-start', d.start ? '2026-03-02처럼 적어 주세요.' : '시작일을 골라 주세요.'); else if (d.start > App.store.localDay()) fail('pf-start', '시작일은 오늘이나 그 전으로 골라 주세요.'); // 달력은 오늘까지만 고르게 한다. 직접 쳐서 넣은 경우만
       if (!d.ongoing) { if (!isDay(end)) fail('pf-end', end ? '2026-06-30처럼 적어 주세요.' : '종료일을 고르거나 진행 중을 선택해 주세요.'); else if (isDay(d.start) && end < d.start) fail('pf-end', '종료일이 시작일보다 빨라요.'); }
       const details = {};
       keysOf(d.category).forEach((k) => {

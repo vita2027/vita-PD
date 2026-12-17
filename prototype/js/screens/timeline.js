@@ -25,9 +25,9 @@
     const now = nowM();
     return S.projects().map((p) => {
       const cards = S.cardsOf(p.id).sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
-      const start = Math.min(ym(p.period.start), now);
+      const start = ym(p.period.start);
       const ongoing = p.status !== 'done';
-      const end = ongoing ? now : Math.min(Math.max(ym(p.period.end), start), now);
+      const end = ongoing ? now : ym(p.period.end);
       return { p, start, end, ongoing, cards };
     }).sort((a, b) => a.start - b.start || a.end - b.end);
   }
