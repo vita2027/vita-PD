@@ -405,7 +405,7 @@
         more: (id) => { u.more[id] = true; drawTree(); },
         rename: (id) => {
           const c = S.getChat(id); if (!c) return;
-          App.ui.renameModal({ title: '이름 바꾸기', label: '대화방 이름', value: c.title, onSave(v) { if (!S.getChat(id)) return; S.rename(id, v); rerender(); App.ui.toast('이름을 바꿨어요'); } });
+          App.ui.renameModal({ title: '이름 바꾸기', label: '대화방 이름', value: c.title, max: 40, onSave(v) { if (!S.getChat(id)) return; S.rename(id, v); rerender(); App.ui.toast('이름을 바꿨어요'); } });
         },
         'del-chat': (id) => {
           const c = S.getChat(id); if (!c) return;

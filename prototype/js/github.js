@@ -519,7 +519,7 @@
     return { sha: c.sha.slice(0, 7), message: msg.split('\n')[0].trim(), body: msg.split('\n').slice(1).join('\n').trim(), date: day(c.commit && ((c.commit.author || {}).date || (c.commit.committer || {}).date)), url: c.html_url };
   };
   const goodCommit = (c) => !isBot(c.author) && (c.parents || []).length < 2 && !/^merge\b/i.test((c.commit && c.commit.message) || '');
-  const toPr = (p) => ({ number: p.number, title: p.title.trim(), body: p.body || '', date: day(p.merged_at || p.closed_at || p.created_at), from: day(p.created_at), url: p.html_url, merged: !!p.merged_at, open: p.state === 'open' });
+  const toPr = (p) => ({ number: p.number, title: p.title.trim(), body: p.body || '', date: day(p.merged_at || p.closed_at || p.created_at), url: p.html_url, merged: !!p.merged_at, open: p.state === 'open' });
 
   /* 레포 전체의 커밋·PR 읽기. 누가 했는지는 가리지 않는다 → { commits, prs } */
   async function readHistory(owner, name, branch) {
@@ -600,10 +600,6 @@
   /* ---------------- STAR 초안 ---------------- */
   const evCommit = ({ sha, message, date, url }) => ({ sha, message: cut(message, 120), date, url });
   const evPr = ({ number, title, date, url }) => ({ number, title, date, url });
-  function periodOf(commits, prs) {
-    const ds = commits.map((c) => c.date).concat(prs.map((p) => p.from), prs.map((p) => p.date)).filter(Boolean).sort();
-    return ds.length ? { start: ds[0].slice(0, 7), end: ds[ds.length - 1].slice(0, 7) } : null;
-  }
   const quoted = (list) => list.map((x) => `「${cut(cleanTitle(x), 70)}」`).join(', ');
   function makeDraft(meta, id, { title, act, files, commits, prs, keywords, lead }) {
     const key = `gh:${meta.key}:${id}`; const sec = lead ? sections(lead.body) : {};
@@ -616,14 +612,12 @@
     if (!parts.length) parts.push(`「${cut(title, 80)}」 작업을 진행함.`);
     const others = commits.filter((c) => cleanTitle(c.message) !== title).slice(0, 3); // 제목과 같은 커밋은 되풀이하지 않는다
     if (!sec.action && others.length) parts.push(`관련 커밋은 ${quoted(others.map((c) => c.message))}.`);
-    const d = {
-      key, title: cut(title, 60), summary: cut((act ? act.replace(/함(?=\s*\(|\.$)/, '했다') : '') || App.ai.brief(sec.action || `${meta.full}에서 「${cut(title, 60)}」 작업을 진행했다.`, 90), 110),
+    return {
+      key, title: cut(title, 50), summary: cut((act ? act.replace(/함(?=\s*\(|\.$)/, '했다') : '') || App.ai.brief(sec.action || `${meta.full}에서 「${cut(title, 60)}」 작업을 진행했다.`, 90), 110),
       star: { situation, task, action: parts.join(' '), result: sec.result || '' },
       keywords: App.keywords.clean(keywords).slice(0, 3),
       evidence: { repo: meta.full, keys: [key], commits: commits.map(evCommit), prs: prs.map(evPr), files },
     };
-    const period = periodOf(commits, prs); if (period) d.period = period;
-    return d;
   }
 
   async function buildDrafts(found, history, meta) {
@@ -707,7 +701,7 @@
     return res;
   }
 
-  // → { repo:{ owner, name, url, branch, analyzedAt, commits, prs }, drafts:[{ key, title, summary, star, keywords, period?, evidence }], source:'github'|'sample' }
+  // → { repo:{ owner, name, url, branch, analyzedAt, commits, prs }, drafts:[{ key, title, summary, star, keywords, evidence }], source:'github'|'sample' }
   async function analyzeRepo(repo, opts = {}) {
     const report = reporter(opts, STEPS);
     const parsed = repo && repo.owner && repo.name ? { owner: repo.owner, name: repo.name, branch: repo.branch } : parseUrl(repo && repo.url);

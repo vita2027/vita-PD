@@ -37,7 +37,7 @@
   }
   /* ---------- 제목 · 역량 ---------- */
   function titleModal(e) {
-    App.ui.renameModal({ title: '제목 바꾸기', label: '제목', value: e.title, onSave(v) { if (!S.get(e.id)) return; S.edit(e.id, { title: v }); App.rerender(); App.ui.toast('제목을 바꿨어요'); } });
+    App.ui.renameModal({ title: '제목 바꾸기', label: '제목', value: e.title, max: 50, onSave(v) { if (!S.get(e.id)) return; S.edit(e.id, { title: v }); App.rerender(); App.ui.toast('제목을 바꿨어요'); } });
   }
   function keywordModal(e) {
     App.ui.modal({

@@ -80,7 +80,7 @@
   App.ui.openManualCard = function (projectId) {
     App.ui.modal({
       title: '경험 카드 직접 만들기', confirmText: '만들기',
-      body: `<div class="field"><label class="label" for="mc-title">제목</label><input class="input" id="mc-title" maxlength="60" placeholder="예: 검색 API 응답 속도 개선" /><p class="field-error" id="mc-title-e" role="alert" hidden></p></div>`,
+      body: `<div class="field"><label class="label" for="mc-title">제목</label><input class="input" id="mc-title" maxlength="50" placeholder="예: 검색 API 응답 속도 개선" /><p class="field-error" id="mc-title-e" role="alert" hidden></p></div>`,
       onOpen(r) { r.querySelector('#mc-title').focus(); },
       onConfirm(r) {
         const i = r.querySelector('#mc-title'); const v = i.value.trim();

@@ -15,10 +15,9 @@
       c: (sha, date, message) => ({ sha, message, date, url: `${base}/commit/${sha}` }),
       pr: (number, date, title) => ({ number, title, date, url: `${base}/pull/${number}` }),
       draft: (rule, d) => {
-        const key = `gh:${repo}:${rule}`; const days = d.commits.concat(d.prs).map((x) => x.date).sort();
+        const key = `gh:${repo}:${rule}`;
         return {
           key, title: d.title, summary: d.summary, star: Object.assign({ situation: '', task: '', action: '', result: '' }, d.star), keywords: d.keywords,
-          period: { start: days[0].slice(0, 7), end: days[days.length - 1].slice(0, 7) },
           evidence: { repo, keys: [key], commits: d.commits, prs: d.prs, files: d.files },
         };
       },
@@ -630,8 +629,7 @@ module.exports = function verifySlack(req, res, next) {
   });
   // 레포 분석으로 만든 카드
   const card = (id, projectId, role, s, rule, at) => {
-    const { period, ...d } = clone(s.drafts.find((x) => x.key.endsWith(':' + rule))); // 기간은 프로젝트에만 있다
-    return Object.assign(d, { id, projectId, role, retrospect: '', source: 'github', createdAt: at, updatedAt: at });
+    return Object.assign(clone(s.drafts.find((x) => x.key.endsWith(':' + rule))), { id, projectId, role, retrospect: '', source: 'github', createdAt: at, updatedAt: at });
   };
   SEED.experiences.push(
     card('g1', 'p1', '백엔드', moyeobom, 'spring_cache', '2026-11-18'),

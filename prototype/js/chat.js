@@ -198,7 +198,7 @@
       return Object.assign(done('비웠어요', { changes: [{ field: f, after: '' }], patch: settle({}) }), { stage: f });
     }
     const to = rest.match(new RegExp(`^["'「“‘]?(.+?)["'」”’]?\\s?(?:(?:으로|로|이?라고)\\s?(?:바꿔|고쳐|변경해|수정해|해)|이?라고\\s?(?:써|적어))${ASK}$`));
-    if (to && !del) { const v = star ? sentence(to[1]) : to[1]; return v === now ? same() : set(v); }
+    if (to && !del) { const v = star ? sentence(to[1]) : to[1]; if (f === 'title' && v.length > 50) return say('제목은 50자까지 쓸 수 있어요.'); return v === now ? same() : set(v); }
     if (f === 'resumeLine' && (MAKE.test(rest) || SET.test(rest)) && /^(?:다시|새로|하나)?\s?[가-힣]+(?:\s[가-힣]+)*$/.test(rest)) {
       if (!App.ai.starFilled(card)) return say('아직 이력서 한 줄을 쓸 이야기가 부족해요. 어떤 일을 했는지 먼저 들려주세요.');
       const v = App.ai.resumeLine(card); return v === now ? same() : done('썼어요', { patch: (e) => { e.resumeLine = v; e.resumeLineEdited = false; } });

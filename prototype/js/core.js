@@ -78,7 +78,7 @@ window.App = window.App || {};
       const exp = Object.assign({
         id: uid('e'), projectId: null, title: '제목 없는 카드', role: this.projectRole(p), summary: '',
         star: EMPTY_STAR(), resumeLine: '', retrospect: '', keywords: [], source: 'chat', evidence: null, createdAt: today(), updatedAt: stamp(),
-      }, clone(partial)); delete exp.period; // 기간은 프로젝트에만 있다
+      }, clone(partial));
       exp.star = Object.assign(EMPTY_STAR(), exp.star); exp.keywords = cleanKw(exp.keywords);
         if (!exp.resumeLine && App.ai.starFilled(exp)) exp.resumeLine = App.ai.resumeLine(exp);
       state.experiences.push(exp); p.updatedAt = stamp();
@@ -159,10 +159,10 @@ window.App = window.App || {};
       state.projects.push(p); emit(); return p;
     },
     updateProject(id, patch) { const p = this.getProject(id); if (!p) return null; Object.assign(p, clone(patch), { updatedAt: stamp() }); emit(); return p; },
-    // 완료: 종료일이 비어 있거나 아직 오지 않았으면 오늘로 적는다 (시작일을 모르면 비워 둔다). 다시 진행하면 종료일을 지운다
+    // 완료: 종료일이 비어 있거나 아직 오지 않았으면 오늘로 적는다 (시작일이 아직 오지 않았으면 시작일로). 다시 진행하면 종료일을 지운다
     setProjectDone(id, done) {
       const p = this.getProject(id); if (!p) return null; const { start = '', end = '' } = p.period || {}; const now = today();
-      return this.updateProject(id, { status: done ? 'done' : 'ongoing', period: { start, end: !done ? '' : end && end <= now ? end : start && (start > now ? start : now) } });
+      return this.updateProject(id, { status: done ? 'done' : 'ongoing', period: { start, end: !done ? '' : end && end <= now ? end : start > now ? start : now } });
     },
     // 프로젝트를 지운다: 그 안의 채팅·경험 카드까지 (되살릴 수 없다)
     removeProject(id) { const a = this._take(id); if (a) { this._dropShelf(id); emit(); } return a && a.project; },
@@ -266,7 +266,7 @@ window.App = window.App || {};
     },
 
     // ---------------- GitHub ----------------
-    // state.github = { login, name, url, source:'github'|'sample', fetchedAt, owners:[{ login, type:'user'|'org', name, projects:[{ number, title, url }], repos:[{ owner, name, url, description, language, pushedAt, fork }] }] } | null
+    // state.github = { login, name, url, source:'github'|'sample', fetchedAt, warnings:[문장], owners:[{ login, type:'user'|'org', name, source?:'contributed', repos:[{ owner, name, url, description, language, pushedAt, fork }] }] } | null
     github() { return state.github; },
     setGithub(account) { state.github = account ? clone(account) : null; emit(); return state.github; },
     // 이 레포를 연결한 프로젝트
@@ -286,18 +286,10 @@ window.App = window.App || {};
       const p = this.getProject(projectId); if (!p) return null; const k = `${owner}/${name}`.toLowerCase();
       p.repos = (p.repos || []).filter((r) => `${r.owner}/${r.name}`.toLowerCase() !== k); emit(); return p;
     },
-    // 레포 분석 결과(STAR 초안) → 경험 카드. drafts: [{ key, title, summary, star, keywords, period?, role?, evidence }]. key 가 같은 카드가 이미 있으면 건너뛴다
+    // 레포 분석 결과(STAR 초안) → 경험 카드. drafts: [{ key, title, summary, star, keywords, evidence }]. key 가 같은 카드가 이미 있으면 건너뛴다
     addGithubCards(projectId, drafts) {
       // 같은 작업으로 만든 카드가 보관함에 있으면 다시 만들지 않는다
-      const made = drafts.filter((d) => !this.cardByKey(d.key) && !this.archivedByKey(d.key)).map((d) => this.create(Object.assign({}, d, { projectId, source: 'github' }))).filter(Boolean);
-      // 기간을 비워 둔 프로젝트는 커밋·PR 의 기간으로 채운다. 마지막 작업이 두 달보다 오래됐으면 끝난 프로젝트
-      const p = this.getProject(projectId);
-      if (p && made.length && !(p.period && p.period.start)) {
-        const ms = drafts.map((d) => d.period).filter((x) => x && x.start); const starts = ms.map((m) => m.start).sort(); const last = ms.map((m) => m.end || m.start).sort().pop() || '';
-        const d = new Date(); d.setMonth(d.getMonth() - 2); const old = last && last < fmtDay(d).slice(0, 7);
-        this.updateProject(projectId, { period: { start: starts[0] || '', end: old ? last : '' }, status: old ? 'done' : 'ongoing' });
-      }
-      return made;
+      return drafts.filter((d) => !this.cardByKey(d.key) && !this.archivedByKey(d.key)).map((d) => this.create(Object.assign({}, d, { projectId, source: 'github' }))).filter(Boolean);
     },
     cardByKey(key) { return (key && state.experiences.find((e) => hasKey(e, key))) || null; },
     archivedByKey(key) { return (key && this._putCards().find((e) => hasKey(e, key))) || null; },
@@ -664,10 +656,10 @@ window.App = window.App || {};
     fieldError(input, msg) {
       const e = document.getElementById(input.id + '-e'); e.hidden = !msg; e.innerHTML = msg ? `${App.icon('warning', 15)}<span>${esc(msg)}</span>` : ''; if (msg) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid'); if (msg) input.focus();
     },
-    // 이름 하나를 바꾸는 창. onSave 는 창이 닫힌 뒤에 부른다
-    renameModal({ title, label, value, onSave }) {
+    // 이름 하나를 바꾸는 창. max: 글자 수 제한. onSave 는 창이 닫힌 뒤에 부른다
+    renameModal({ title, label, value, max, onSave }) {
       this.modal({
-        title, confirmText: '저장', body: `<div class="field"><label class="label" for="rn-v">${esc(label)}</label><input class="input" id="rn-v" maxlength="60" value="${esc(value)}" aria-describedby="rn-v-e" /><p class="field-error" id="rn-v-e" role="alert" hidden></p></div>`,
+        title, confirmText: '저장', body: `<div class="field"><label class="label" for="rn-v">${esc(label)}</label><input class="input" id="rn-v" maxlength="${max}" value="${esc(value)}" aria-describedby="rn-v-e" /><p class="field-error" id="rn-v-e" role="alert" hidden></p></div>`,
         onOpen(r) { r.querySelector('#rn-v').select(); },
         onConfirm: (r) => { const i = r.querySelector('#rn-v'); const v = i.value.trim(); if (!v) { this.fieldError(i, `${this.josa(label, '을', '를')} 적어 주세요.`); return false; } setTimeout(() => onSave(v), 0); return true; },
       });
