@@ -117,10 +117,9 @@
     if (!id) return 'gone'; if (S.get(id)) return 'alive';
     return S.archivedCard(id) ? 'archive' : 'gone';
   }
-  // 담은 뒤의 카드에서 제목·요약·이력서 한 줄을 정한다. 사용자가 직접 정한 제목과 줄은 건드리지 않는다
-  function settle(added, retitle) {
+  // 담은 뒤의 카드에서 요약과 이력서 한 줄을 정한다. 제목은 만들 때 한 번만 짓고, 사용자가 직접 고친 이력서 한 줄은 건드리지 않는다
+  function settle(added) {
     return (e) => {
-      if (e.auto && !e.titled && retitle) e.title = draftTitle(e.star.action || e.star.situation || e.star.result || e.star.task);
       if (e.auto || !e.summary) e.summary = shorten(unlead(e.star.action || e.star.situation || e.star.result || e.star.task), 80);
       if (e.resumeLineEdited) return;
       let line = (!e.auto && e.resumeLine) || App.ai.resumeLine(e);
@@ -139,7 +138,7 @@
     const keywords = App.keywords.clean([...(card ? card.keywords : []), ...App.ai.extractKeywords(c.text)]).slice(0, MAX_KW);
     const added = {}; changes.forEach((ch) => { added[ch.field] = ch.add; });
     const seed = (c.fields.action || c.fields.situation || c.fields.result || c.fields.task)[0];
-    const r = S.feed(chat.id, { cardId: card ? card.id : null, changes, keywords, title: card ? '' : draftTitle(seed), patch: settle(added, true) }); if (!r) return null;
+    const r = S.feed(chat.id, { cardId: card ? card.id : null, changes, keywords, title: card ? '' : draftTitle(seed), patch: settle(added) }); if (!r) return null;
     c.msgs.forEach((m) => S.updateMsg(chat.id, m.id, { done: true, card: r.card.id }));
     return Object.assign(r, { fields: changes.map((ch) => ch.field) });
   }
@@ -189,7 +188,7 @@
       return next.join() === had.join() ? same() : done('바꿨어요', { keywords: next });
     }
     const set = (v) => done('바꿨어요', f === 'resumeLine' ? { patch: (e) => { e.resumeLine = v; e.resumeLineEdited = true; } }
-      : { changes: [{ field: f, after: v }], patch: star ? settle({ [f]: v }) : (e) => { e.titled = true; } });
+      : { changes: [{ field: f, after: v }], patch: star ? settle({ [f]: v }) : null });
     const now = star ? card.star[f] : card[f];
     if (del && /^[가-힣]+(\s?[가-힣]+)?$/.test(rest) && new RegExp(`^(?:다|모두|전부)?\\s?${DEL.source}`).test(rest)) {
       if (f === 'title') return say('제목은 비울 수 없어요. 바꿀 제목을 알려 주세요.');

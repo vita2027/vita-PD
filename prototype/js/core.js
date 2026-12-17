@@ -85,12 +85,12 @@ window.App = window.App || {};
       emit(); return exp;
     },
     // 직접 만들기: AI 없이 제목만으로 빈 카드를 만든다. 나머지는 카드에서 직접 쓴다
-    createManual(projectId, title) { return this.create({ projectId, title, titled: true, source: 'manual' }); },
+    createManual(projectId, title) { return this.create({ projectId, title, source: 'manual' }); },
     // 카드에서 직접 고치기 — patch: { title?, star?: { situation… }, keywords? }
     // rev 를 바꿔서 대화방의 「되돌리기」가 직접 고친 것을 덮지 않게 한다
     edit(id, patch = {}) {
       const e = this.get(id); if (!e) return null;
-      if (patch.title != null && patch.title.trim()) { e.title = patch.title.trim(); e.titled = true; }
+      if (patch.title != null && patch.title.trim()) e.title = patch.title.trim();
       if (patch.star) Object.keys(EMPTY_STAR()).forEach((k) => { if (patch.star[k] != null) e.star[k] = String(patch.star[k]).trim(); });
       if (patch.keywords) e.keywords = cleanKw(patch.keywords);
       e.rev = uid('r'); e.updatedAt = stamp(); const p = this.getProject(e.projectId); if (p) p.updatedAt = stamp();
