@@ -70,7 +70,6 @@ erDiagram
     resume_entries }o--o| projects : imports
     resume_entries ||--o{ resume_bullets : has
     resume_bullets }o--o| experience_cards : "이력서 한 줄"
-    resume_skills }o--o| experience_cards : from
 ```
 
 **큰 줄기**: 계정 → 프로젝트 → (GitHub 레포 · 대화방 · 경험 카드) → 꺼내 쓰기(마스터 이력서 · 지원 기업).
@@ -227,7 +226,7 @@ erDiagram
 - 보관한 프로젝트와 그 안의 대화방·카드는 **보관함 말고는 어디에도 보이지 않는다** — 경험 위키, AI 채팅, 타임라인, 홈 내 역량·잔디의 카드 수, 자소서·면접 카드 고르기, 마스터 이력서, 오늘의 질문(멈춤), AI가 카드를 고르는 범위.
 - 보관은 프로젝트 메뉴(경험 위키 폴더, 프로젝트 화면, AI 채팅)의 「보관함으로 옮기기」로 하고, 보관함(`#/archive`)에서 「꺼내기」 또는 「삭제하기」를 한다. 이력서·자소서·면접에 연결된 카드가 있으면 옮기기 전에 연결이 끊긴다고 확인을 받고, 없으면 바로 옮긴다.
 - 대화방에는 보관 열이 없다. 대화방이 보이는지는 `projects.archived_at IS NULL`, 카드가 보이는지는 `projects.archived_at IS NULL AND experience_cards.archived_at IS NULL`로 판단한다.
-- **보관할 때 연결을 끊는다** (삭제와 같게). 그 프로젝트 카드들의 자소서 연결(`essay_question_cards`)·이력서 줄(`resume_bullets`)은 지우고, 면접 질문의 `card_id`·이력서 기술의 `from_card_id`는 비우고, 이력서의 그 프로젝트 항목(`resume_entries`)도 지운다. **꺼내도 돌아오지 않는다.**
+- **보관할 때 연결을 끊는다** (삭제와 같게). 그 프로젝트 카드들의 자소서 연결(`essay_question_cards`)·이력서 줄(`resume_bullets`)은 지우고, 면접 질문의 `card_id`는 비우고, 이력서의 그 프로젝트 항목(`resume_entries`)도 지운다. **꺼내도 돌아오지 않는다.**
 - 남는 것: 대화방 메시지의 카드 칩, 레포 분석의 만든 카드 목록(「보관함에 있는 카드예요」), GitHub 중복 방지 키(`card_source_keys` — 같은 초안으로 다시 만들지 않는다), 레포 연결.
 - 꺼내기 = `archived_at`을 비운다. 프로젝트·대화방·카드가 그대로 돌아온다.
 
@@ -343,11 +342,11 @@ erDiagram
 | 테이블 | 열 |
 |---|---|
 | evidence_commits | id, card_id FK CASCADE, repo_github_id, sha varchar(40), message, committed_at, url, sort |
-| evidence_prs | id, card_id FK CASCADE, repo_github_id, number int, title, state enum(`merged`,`closed`,`open`), pr_date (병합 → 닫힘 → 연 날 순으로 있는 값), url, sort |
+| evidence_prs | id, card_id FK CASCADE, repo_github_id, number int, title, state enum(`merged`,`open`), pr_date (병합했으면 병합한 날, 열려 있으면 연 날), url, sort |
 | evidence_files | id, card_id FK CASCADE, repo_github_id, commit_sha varchar(40), path, line_start, line_end, highlight_lines int[], url, sort |
 
 - **코드 원문은 저장하지 않는다.** 카드를 열면 `commit_sha`·`path`·줄 범위로 GitHub에서 그때 코드를 불러온다(그래서 코드가 나중에 바뀌어도 그때 코드가 보인다). GitHub 연결이 끊겼거나 레포를 더 읽을 수 없으면(삭제, 고른 레포에서 뺌) 「코드를 불러올 수 없어요」와 경로·링크만 보여 준다.
-- 커밋·PR은 짧은 글이라 저장한다. 레포 연결을 끊어도 남는다.
+- 커밋·PR은 짧은 글이라 저장한다. PR은 병합했거나 열려 있는 것만 가져온다(병합하지 않고 닫은 PR은 경험의 근거로 쓰지 않는다). 레포 연결을 끊어도 남는다.
 - 행으로 두는 이유: 어떤 커밋·PR이 이미 카드가 됐는지 대조(초안 합치기, 열린 질문 §9)하려면.
 
 ### 2.4 대화방 ✅
@@ -539,7 +538,6 @@ erDiagram
 | user_id | uuid FK | |
 | name | varchar | **UNIQUE (user_id, lower(name))** |
 | skill_group | enum(`language`,`framework`,`db_infra`,`tool`) | 언어 / 프레임워크·라이브러리 / DB·인프라 / 도구·협업 |
-| from_card_id | uuid? FK→experience_cards SET NULL | 카드에서 뽑았으면 |
 | included | boolean | |
 | sort | int | |
 
@@ -595,9 +593,9 @@ erDiagram
 | 이렇게 하면 | 함께 가는 것 | 남는 것 |
 |---|---|---|
 | 프로젝트 삭제 | 대화방·메시지·카드·근거·이력서 항목·분석 작업 (CASCADE) | 지원 기업 (카드 연결은 아래 카드 삭제 규칙대로) |
-| 프로젝트 보관 | 숨김: 대화방·카드. 끊음: 그 카드들의 자소서 연결·이력서 줄·이력서 항목, 면접 `card_id`·기술 `from_card_id` 비움 | 카드 칩, 만든 카드 목록, 중복 방지 키, 레포 연결 |
+| 프로젝트 보관 | 숨김: 대화방·카드. 끊음: 그 카드들의 자소서 연결·이력서 줄·이력서 항목, 면접 `card_id` 비움 | 카드 칩, 만든 카드 목록, 중복 방지 키, 레포 연결 |
 | 프로젝트 꺼내기 | 대화방·카드가 돌아온다 | 끊은 연결은 돌아오지 않는다 |
-| 카드 보관 | 숨김: 그 카드. 끊음: 자소서 연결·이력서 줄, 면접 `card_id`·기술 `from_card_id` 비움 | 카드 칩, 만든 카드 목록, 중복 방지 키. 꺼내도 끊은 연결은 돌아오지 않는다 |
+| 카드 보관 | 숨김: 그 카드. 끊음: 자소서 연결·이력서 줄, 면접 `card_id` 비움 | 카드 칩, 만든 카드 목록, 중복 방지 키. 꺼내도 끊은 연결은 돌아오지 않는다 |
 | 카드 삭제 | 역량·중복 키·근거·자소서 연결·이력서 줄 (CASCADE) | 메시지 `card_id`·면접 `card_id` → `SET NULL`. 칩·만든 카드 목록은 스냅샷 제목으로 「지워진 카드예요」 |
 | 대화방 삭제 | 메시지·제안·분석 작업 | 카드 ("대화방을 지워도 카드는 남는다") |
 | 지원 기업 삭제 | 문항·질문 | 카드 |
