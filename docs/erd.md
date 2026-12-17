@@ -90,7 +90,7 @@ erDiagram
 | id | uuid **PK** | |
 | kakao_id | bigint **NOT NULL UNIQUE** | 카카오 회원번호. 계정을 찾는 유일한 열. 개발용 계정은 **음수**(실제 회원번호는 양수라 겹치지 않는다) |
 | email | citext? | 카카오 **선택 동의**로 받는다. 거부하면 비어 있다. **유일 제약 없음** — 계정 식별에 쓰지 않는다. 이메일로만 할 수 있는 기능은 만들지 않는다 |
-| name | varchar(50) | 처음엔 카카오 닉네임, 설정에서 바꿀 수 있다. 이력서에 찍히는 이름은 `resumes`에 따로 있다 |
+| name | varchar(20) | 처음엔 카카오 닉네임, 설정에서 바꿀 수 있다. 이력서에 찍히는 이름은 `resumes`에 따로 있다 |
 | target_job | varchar(30)? | 목표 직무, **자유 입력**. 온보딩 1단계(건너뛸 수 있음)·설정에서 바꾼다. AI 질문의 맥락으로 쓴다 |
 | card_perm | enum(`auto`,`ask`) default `auto` | 「카드 바꾸기 전에 묻기」 토글. 계정마다, 기본 꺼짐. 「항상 허용」은 `auto`로 |
 | onboarded_at | timestamptz? | 비어 있으면 온보딩으로 보낸다 |
@@ -294,7 +294,7 @@ erDiagram
 | resume_line_edited | boolean default false | 사용자가 이력서 한 줄을 직접 고쳤다 |
 | created_at / updated_at | timestamptz | 목록은 `updated_at` 최근순 |
 
-- **카드에 없는 것**: 기간·날짜(카드 자체의 시기는 없다. 프로젝트 화면의 카드에는 기간을 보이지 않고, 카드가 섞여 보이는 곳과 카드 화면은 속한 프로젝트의 기간을 보여 준다), 역할, 한 줄 요약, AI 잠금 표시(`titled`·`auto`·`resumeLineEdited`).
+- **카드에 없는 것**: 기간·날짜(카드 자체의 시기는 없다. 프로젝트 화면의 카드에는 기간을 보이지 않고, 카드가 섞여 보이는 곳과 카드 화면은 속한 프로젝트의 기간을 보여 준다), 역할, 한 줄 요약, AI 잠금 표시(`titled`·`auto`). 이력서 한 줄을 직접 고쳤는지는 `resume_line_edited`로 남긴다.
 - 목록 미리보기는 이력서 한 줄, 비어 있으면 상황(S)의 앞부분.
 - 카드가 보이는 모든 곳에 프로젝트 이름이 붙는다 → 목록 조회는 항상 `projects` 조인. 보관한 카드와 보관한 프로젝트의 카드는 보이지 않는다(§2.2).
 - **목록 순서 — 최근에 바뀐 카드부터**(`updated_at desc`). 프로젝트 화면·경험 위키·홈이 같다. AI 채팅의 오른쪽 패널은 최근에 만든 순서(`created_at desc`)다. 타임라인만 반대로 만든 순서다(오래된 카드가 가운데 가로줄에 가깝고, 최근 카드가 바깥쪽).
@@ -386,7 +386,7 @@ erDiagram
 | created_at | timestamptz | 방 안 순서 (위에서부터 쌓인다) |
 
 - **UNIQUE (chat_id, daily_date) WHERE daily_date IS NOT NULL** — 하루에 질문 하나.
-- **오늘의 질문은 매일 0시(한국 시간) 배치**가 진행 중인 프로젝트마다 미리 만든다(보관한 프로젝트는 멈춘다). 질문은 **정해 둔 목록에서 고르고 AI를 쓰지 않는다**(카드와 잇지 않으므로 `card_id`·`stage`는 비운다). 완료한 프로젝트에는 지난 일을 떠올리게 하는 질문만 한다. 답은 질문마다 `me` 메시지 하나이고(그날 안에 고치면 그 메시지의 글을 바꾼다) AI 메시지도, 카드 변경도 생기지 않는다. 배치가 다시 돌아도 UNIQUE로 하루 하나.
+- **오늘의 질문은 매일 0시(한국 시간) 배치**가 보관하지 않은 프로젝트마다 미리 만든다(보관한 프로젝트는 멈춘다). 질문은 **정해 둔 목록에서 고르고 AI를 쓰지 않는다**(카드와 잇지 않으므로 `card_id`·`stage`는 비운다). 완료한 프로젝트에는 지난 일을 떠올리게 하는 질문만 한다. 그날 답하기 전에 프로젝트를 완료하거나 다시 진행하면 그 상태에 맞는 질문으로 바꾼다. 답은 질문마다 `me` 메시지 하나이고(그날 안에 고치면 그 메시지의 글을 바꾼다) AI 메시지도, 카드 변경도 생기지 않는다. 배치가 다시 돌아도 UNIQUE로 하루 하나.
 - 칩을 누를 때 카드 상태는 계산한다: 보임 → 펼치기 / 카드나 프로젝트가 보관됨 → 「보관함에 있는 카드예요」 / 행 없음 → 「지워진 카드예요」. 그래서 `touch.card_id`는 FK가 아닌 jsonb 안의 값이다.
 - 「오늘 답했는지」 = 오늘 날짜의 `me` 메시지가 그 방에 있는지 (저장하지 않음). 목록의 점으로는 쓰지 않고, 홈 「오늘의 질문 답하기」가 진행 중이고 아직 답하지 않은 프로젝트를 먼저 보내는 데 쓴다.
 - 카드를 지운 뒤의 답(「… 카드를 삭제했어요」)은 일반 글이다.
@@ -448,8 +448,8 @@ erDiagram
 |---|---|---|
 | id | uuid **PK** | |
 | user_id | uuid FK | |
-| company | varchar(100) | 기업 테이블은 두지 않는다 (기업+직무 한 줄이 한 지원) |
-| job | varchar(100) | 직무 |
+| company | varchar(40) | 기업 테이블은 두지 않는다 (기업+직무 한 줄이 한 지원) |
+| job | varchar(50) | 직무 |
 | status | enum(`preparing`,`applied`,`passed`,`failed`) | 칸반: 지원 준비 중 → 지원 완료 → 합격/불합격 |
 | board_rank | int | 같은 칸 안 순서 (끌어서 옮기기) |
 | deadline | date? | 홈 「마감이 가까운 지원 기업」 |
@@ -473,7 +473,7 @@ erDiagram
 | ai_draft | jsonb? | 마지막 「AI로 자소서 생성」 `{text, card_ids[]}`. 완료 판단에서 `[ ]` 남았는지 볼 때 |
 | prev_answer / prev_ai_draft | text? / jsonb? | 생성 한 번 되돌리기 |
 
-- `essay_question_cards` (question_id, card_id, **PK 둘**) — 고른 경험 카드 N:M, **1–3장** (생성 전에 확인). 카드가 지워지면 CASCADE로 빠진다.
+- `essay_question_cards` (question_id, card_id, **PK 둘**) — 고른 경험 카드 N:M, **최대 3장**. 「AI로 자소서 생성」은 1장 이상 골라야 한다 (생성 전에 확인). 카드가 지워지면 CASCADE로 빠진다.
 - `essay_question_competencies` (question_id, competency_id) — 문항의 핵심 역량, 최대 3개. 같은 12개 목록.
 - 자소서 **완료** = 본문 있음 ∧ `[ ]` 없음 ∧ 글자 수 안 → 계산.
 
@@ -583,7 +583,7 @@ erDiagram
 | 프로젝트 → 레포 | 1 : N, 레포는 계정 안에서 프로젝트 하나에만 | §5.1, 프로토타입 `linkRepo` |
 | 대화방 ↔ 카드 | **직접 관계 없음**. 메시지의 약한 참조만 | §5 |
 | 카드 ↔ 역량 | N : M, 카드당 0–3 | §5.3 |
-| 자소서 문항 ↔ 카드 | N : M, 1개 이상 | §7 |
+| 자소서 문항 ↔ 카드 | N : M, 문항당 0–3장 (생성하려면 1장 이상) | §7 |
 | 면접 질문 → 카드 | N : 0..1 | |
 | 이력서 항목 → 프로젝트 | N : 0..1, 프로젝트당 항목 하나 | §7 |
 | 이력서 줄 → 카드 | N : 0..1, 항목 안에서 카드당 하나 | §5.3 이력서 한 줄 공유 |
@@ -642,6 +642,7 @@ erDiagram
 | `github` | `github_connections` |
 | `applications[]` / `.essays[]` / `.interview[]` | `applications` / `essay_questions` (+`_cards`, `_competencies`) / `interview_questions` |
 | `resume.{profile,entries,bullets,skills,versions}` (`bullet.edited`은 없앰) | `resumes`, `resume_entries`, `resume_bullets`, `resume_skills`, `resume_versions` |
-| `archive[]` | `projects.archived_at` (프로젝트만. 휴지통 `trash[]`는 없어졌다) |
+| `archive[]` | `projects.archived_at` (휴지통 `trash[]`는 없어졌다) |
+| `shelf[]` (따로 보관한 카드) | `experience_cards.archived_at` |
 | `rewrite-tl-fold`, `rewrite-chat-fold` | 저장하지 않음 (기기마다 기억) |
 | 패널 너비, 입력 중 글 | 저장하지 않음 |
