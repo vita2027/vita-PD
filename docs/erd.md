@@ -5,6 +5,7 @@
 > 2026-12-18: 레포 분석은 새로 생긴 부분만 읽고, 찾은 작업은 프로젝트에 쌓는다(`github_drafts`). `card_source_keys`를 없앴다. 채팅에서 근거를 붙이고 참고한 출처를 남긴다(`chat_messages.refs`).
 > 2026-12-20: 오늘의 질문을 대화방에서 떼어 `daily_answers`로 나눴다. 답한 것만 저장하고 질문은 계산한다.
 > 같은 날 이력서의 버전 저장·비교·복원을 없애고 제출용 이력서(`submission_resumes`)를 두었다.
+> 같은 날 잔디는 날마다 횟수를 남기게 하고(`activity_days`), 카드의 근거는 테이블 3개에서 `experience_cards.evidence` 하나로 모았다.
 > 프로토타입이 아직 기획과 다르게 움직이는 곳은 [11장](#11-프로토타입과-다른-점)에 모았다. 이 문서는 기획을 따른다.
 
 ## 0. 공통 규칙
@@ -27,6 +28,7 @@ erDiagram
     users ||--o{ push_tokens : "푸시"
     users ||--o{ user_consents : "동의 이력"
     users ||--o| github_connections : "GitHub 연결"
+    users ||--o{ activity_days : "잔디"
     users ||--o{ projects : ""
     users ||--o{ applications : ""
     users ||--|| resumes : ""
@@ -43,9 +45,6 @@ erDiagram
 
     experience_cards ||--o{ card_competencies : ""
     competencies ||--o{ card_competencies : ""
-    experience_cards ||--o{ evidence_commits : "근거"
-    experience_cards ||--o{ evidence_prs : "근거"
-    experience_cards ||--o{ evidence_files : "근거"
 
     chat_rooms ||--o{ chat_messages : ""
     chat_messages }o--o| experience_cards : "담은·묻는 카드"
@@ -304,7 +303,8 @@ erDiagram
 | star_situation / star_task / star_action / star_result | text **NOT NULL** default '' | 장면 속 내 역할은 과제(T)에 쓴다 |
 | resume_line | varchar(200) **NOT NULL** default '' | 명사형 종결. **마스터 이력서와 같은 문장을 공유하는 원본** |
 | retrospect | text **NOT NULL** default '' | |
-| source | enum(`chat`,`github`,`manual`) | 만든 경로. 바꾸지 않는다. 잔디 계산에 쓴다. GitHub 배지는 근거가 있는지로 판단한다 |
+| source | enum(`chat`,`github`,`manual`) | 만든 경로. 바꾸지 않는다. GitHub 배지는 근거가 있는지로 판단한다 |
+| evidence | jsonb **NOT NULL** default '{"commits":[],"prs":[],"files":[]}' | GitHub 근거(아래) |
 | version | int default 1 | 낙관적 잠금. 제목·STAR·역량·이력서 한 줄·근거가 바뀔 때마다 +1. 회고만 고치면 올리지 않는다 |
 | archived_at | timestamptz? | 이 카드만 따로 보관했을 때 |
 | created_at / updated_at | timestamptz | |
@@ -338,15 +338,18 @@ erDiagram
 
 - 카드당 최대 3개(서버가 지킨다). 최소는 없다.
 
-### 근거 — `evidence_commits` · `evidence_prs` · `evidence_files`
+### 근거 — `experience_cards.evidence`
 GitHub 작업으로 카드를 만들 때 붙고, 채팅에서 AI가 레포에서 찾아 붙일 수도 있다(채팅으로 만든 카드에도). 레포 연결을 풀거나 레포 이름이 바뀌어도 그대로 보이도록 레포 이름을 함께 남긴다.
 
-| 테이블 | 열 |
-|---|---|
-| evidence_commits | id, card_id FK CASCADE, repo_github_id, repo_full_name, sha varchar(40), message varchar(120), committed_on date, url, sort |
-| evidence_prs | id, card_id FK CASCADE, repo_github_id, repo_full_name, number int, title, state enum(`merged`,`open`), pr_on date (병합한 날, 열려 있으면 연 날), url, sort |
-| evidence_files | id, card_id FK CASCADE, repo_github_id, repo_full_name, commit_sha varchar(40), path, line_start, line_end, highlight_lines int[], url, sort |
+`{commits[], prs[], files[]}`. 찾은 작업(`github_drafts.payload`)의 근거와 같은 모양이라, 카드를 만들 때 그대로 옮긴다. 순서는 배열 순서다.
 
+| 묶음 | 키 |
+|---|---|
+| commits | repo_github_id, repo_full_name, sha, message(120자까지), committed_on, url |
+| prs | repo_github_id, repo_full_name, number, title, state(`merged`·`open`), pr_on(병합한 날, 열려 있으면 연 날), url |
+| files | repo_github_id, repo_full_name, commit_sha, path, line_start, line_end, highlight_lines[], url |
+
+- 근거는 늘 카드와 함께 읽고 바꾸고 되돌리므로 테이블로 나누지 않는다. 모양은 서버가 검사한다.
 - **코드 원문은 저장하지 않는다.** 카드를 열면 `commit_sha`·`path`·줄 범위로 GitHub에서 그때 코드를 불러온다. 연결이 끊겼거나 레포를 읽을 수 없으면 「코드를 불러올 수 없어요」와 경로·링크만 보여 준다.
 - **채팅에서 근거 쓰기**: 카드를 채울 때 AI는 그 카드의 근거와 그 diff·PR 본문·리뷰 댓글을 GitHub에서 그때 불러와 읽는다(저장하지 않는다). 근거를 넣고 빼는 것도 카드 바꾸기 규칙을 따른다: 「카드 바꾸기 전에 묻기」를 켜면 묻고(`card_change_proposals`), 끄면 바로 반영하고 「되돌리기」로 돌린다.
 
@@ -423,7 +426,16 @@ GitHub 작업으로 카드를 만들 때 붙고, 채팅에서 AI가 레포에서
 - **오늘의 질문은 계산한다**: 코드에 정해 둔 질문 목록에서 한국 날짜와 프로젝트 id로 하나를 고른다. 같은 날에는 같은 질문이다. 완료한 프로젝트는 지난 일을 떠올리게 하는 목록에서 고르므로, 답하기 전에 완료하거나 다시 진행하면 질문도 바뀐다. 보관한 프로젝트에는 묻지 않는다.
 - 답을 저장할 때 서버가 그날의 질문을 계산해 함께 넣는다. 그날 안에는 `answer`를 고치거나 행을 지울 수 있고, 지우면 다시 답할 수 있다.
 - 「지난 질문」은 오늘 전의 행을 `answered_on` 최근순으로 보여 준다.
-- 인덱스 `(user_id, answered_on)` — 잔디.
+
+### `activity_days` — 날마다 남긴 기록 수 (잔디)
+| 열 | 형 | 설명 |
+|---|---|---|
+| user_id | uuid FK→users CASCADE | **PK (user_id, date)** |
+| date | date | 한국 날짜 |
+| count | int **NOT NULL** | 그날 남긴 기록 수 |
+
+- **+1 하는 때**: 채팅에서 말을 보낼 때, 오늘의 질문에 답할 때, 대화가 아닌 곳(GitHub·직접 만들기)에서 카드를 만들 때(한 장에 1). 그 기록을 저장하는 트랜잭션에서 함께 올린다.
+- **줄이지 않는다.** 대화방·카드·답·프로젝트를 지워도 꾸준히 한 기록은 남는다. 내용 없이 날짜와 횟수만 둔다. 탈퇴하면 지워진다.
 
 ## 6. 지원 기업
 
@@ -559,6 +571,7 @@ GitHub 작업으로 카드를 만들 때 붙고, 채팅에서 AI가 레포에서
 | GitHub 연결 해제 | `github_connections` 행 | 레포 연결, 카드와 근거 |
 | 탈퇴 | 전부 | — |
 
+- 무엇을 지워도 잔디(`activity_days`)는 줄지 않는다. 탈퇴할 때만 지워진다.
 - 이력서·자소서·면접에 연결된 카드가 있으면, 보관하거나 지우기 전에 연결이 끊긴다고 확인을 받는다.
 - 보관은 `archived_at`을 채우고, 위의 "끊음"을 같은 트랜잭션에서 한다. 꺼내기는 `archived_at`을 비우기만 한다.
 
@@ -574,7 +587,7 @@ GitHub 작업으로 카드를 만들 때 붙고, 채팅에서 AI가 레포에서
 | 카드 미리보기 | 이력서 한 줄, 비어 있으면 상황(S)의 앞부분 |
 | 오늘의 질문 | 한국 날짜와 프로젝트 id로 정해 둔 목록에서 고른다(5장) |
 | 오늘의 질문에 답했는지 | 오늘 날짜의 `daily_answers` 행이 있는지. 홈 「오늘의 질문 답하기」가 진행 중이고 아직 답하지 않은 프로젝트로 먼저 보낸다 |
-| 잔디(꾸준히 기록하기) | 한국 날짜별로 내가 보낸 말(`me` 메시지) 수 + 오늘의 질문 답(`daily_answers`) 수 + 대화가 아닌 곳(`source` `github`·`manual`)에서 만든 카드 수. 보관한 것도 센다. 연속 기록일·1년 동안 기록한 날도 여기서 |
+| 연속 기록일 · 1년 동안 기록한 날 | `activity_days`의 행으로 센다 |
 | 홈 내 역량 | 역량마다 그 역량이 붙은 보이는 카드 수 |
 | 자소서 완료 | 본문이 있고, `ai_draft`의 `[ ]`가 본문에 남지 않고, 글자 수 안 |
 | 준비도 | (완료한 문항 / 전체 문항 + 준비 끝 질문 / 전체 질문) / 2. 없는 쪽은 0 |
@@ -597,8 +610,7 @@ GitHub 작업으로 카드를 만들 때 붙고, 채팅에서 AI가 레포에서
 | # | 질문 | 지금 |
 |---|---|---|
 | 1 | 레포 전체 요약(모듈 구조, 주요 기술 결정)을 저장해 모든 대화방의 AI가 쓰게 할지 | 저장하지 않는다. 찾은 작업과 카드만 쓴다. 두려면 `project_repos.digest`에 AI가 쓴 요약을 두고, 「코드 원문은 저장하지 않는다」 원칙과 GitHub 연결을 끊을 때 지울지를 함께 정한다 |
-| 2 | 잔디를 지금 데이터로 계산하나, 기록을 따로 남기나 | 계산한다. 그래서 대화방·카드·오늘의 답을 지우면 그날 기록도 줄어든다. 지워도 남기려면 덧붙이기만 하는 `activity_logs (user_id, local_date, kind)`를 둔다 |
-| 3 | vita의 분석이 좋아졌을 때 이미 읽은 레포를 다시 읽을지 | 다시 읽지 않는다. 필요해지면 `project_repos`에 읽은 분석의 버전을 두고, 버전이 오르면 다음 분석을 처음부터 한다(키가 같으면 더하지 않는다) |
+| 2 | vita의 분석이 좋아졌을 때 이미 읽은 레포를 다시 읽을지 | 다시 읽지 않는다. 필요해지면 `project_repos`에 읽은 분석의 버전을 두고, 버전이 오르면 다음 분석을 처음부터 한다(키가 같으면 더하지 않는다) |
 
 ## 11. 프로토타입과 다른 점
 
@@ -613,3 +625,4 @@ GitHub 작업으로 카드를 만들 때 붙고, 채팅에서 AI가 레포에서
 | 채팅 AI가 사용자가 말한 작업의 커밋·PR을 레포에서 찾아 근거로 붙인다 | 이미 찾아 둔 작업(`drafts`) 가운데 낱말이 두 개 이상 겹치는 것만 붙인다 |
 | 근거를 넣을지 따로 묻는다(「근거에 넣기」). 근거를 빼자고도 할 수 있고, 사용자 말과 코드가 다르면 알려 준다 | 근거는 그 말을 카드에 담는 물음에 함께 보인다(바뀔 칸 「근거」). 근거 빼기와 다르다고 알리기는 없다 |
 | 마스터를 복사해 제출용 이력서를 만들고 지원 기업에 연결한다. 버전 저장·비교·복원은 없다 | 제출용 이력서가 없다. 버전 저장·비교·복원이 있고, 복원하면 카드의 이력서 한 줄도 그 버전의 문장으로 바뀐다 |
+| 잔디는 `activity_days`에 쌓은 횟수로 그리고, 지워도 줄지 않는다 | 남아 있는 말과 카드를 세어 그려서, 지우면 줄어든다 |
