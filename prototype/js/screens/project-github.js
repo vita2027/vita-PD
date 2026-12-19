@@ -15,7 +15,7 @@
   const runOf = (id) => runs.get(keyOf(id)) || null;
   async function start(p) {
     const key = keyOf(p.id); const prev = runOf(p.id);
-    const run = { who: me(), prog: { step: 0, text: '', repo: p.repos[0], index: 0, total: p.repos.length }, res: null, picked: new Set(prev ? prev.picked : S.leftDrafts(p.id).map((d) => d.key)) };
+    const run = { who: me(), prog: { step: 0, text: '', repo: p.repos[0], index: 0, total: p.repos.length }, res: null, picked: new Set(prev ? prev.picked : []) };
     runs.set(key, run);
     const alive = () => runs.get(key) === run && me() === run.who;
     let res = null;
