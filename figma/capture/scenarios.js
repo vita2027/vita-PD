@@ -49,8 +49,8 @@
   s('C01', '홈', '#/home', '최근에 고친 경험 카드 4장, 1년 기록(잔디), 내 역량, 마감이 가까운 지원 기업 3곳.\n기록은 AI 채팅에서 보낸 말, 오늘의 질문 답, 직접 만들거나 GitHub로 만든 카드를 센다.');
   s('C02', '홈: 빈 계정', '#/home', '프로젝트가 하나도 없을 때. 「새 프로젝트」는 새 프로젝트 창을 연다.', { as: 'new' });
   s('C03', '홈: 프로젝트만 있고 카드가 없음', '#/home', '최근 경험 카드와 내 역량은 카드가 생기면 나타난다.', { as: 'new', prep: (S) => mine(S) });
-  s('C04', '홈: 오늘도 기록함', '#/home', '오늘 기록하면 연속 일수가 늘고 글이 바뀐다. 다른 프로젝트의 질문이 남아 있으면 단추는 그대로다.', { prep: (S, App) => { S.ensureDaily(); const c = S.dailyOf('p1'); App.daily.askToday(c); S.addMsg(c.id, { who: 'me', text: '검색 결과를 캐시에 담아 봤어요.' }); } });
-  s('C05', '홈: 오늘의 질문에 모두 답함', '#/home', '모든 프로젝트에 답하면 단추 대신 완료 표시가 보인다.', { prep: (S, App) => { S.ensureDaily(); S.state.projects.forEach((p) => { const c = S.dailyOf(p.id); App.daily.askToday(c); S.addMsg(c.id, { who: 'me', text: '오늘 한 일을 적었어요.' }); }); } });
+  s('C04', '홈: 오늘도 기록함', '#/home', '오늘 기록하면 연속 일수가 늘고 글이 바뀐다. 다른 프로젝트의 질문이 남아 있으면 단추는 그대로다.', { prep: (S, App) => { S.addDaily('p1', App.daily.questionOf('p1'), '검색 결과를 캐시에 담아 봤어요.'); } });
+  s('C05', '홈: 오늘의 질문에 모두 답함', '#/home', '모든 프로젝트에 답하면 단추 대신 완료 표시가 보인다.', { prep: (S, App) => { S.state.projects.forEach((p) => S.addDaily(p.id, App.daily.questionOf(p.id), '오늘 한 일을 적었어요.')); } });
   s('C06', '홈: 오늘이 마감인 기업', '#/home', '마감이 7일 안이면 주황 표시, 오늘이면 「오늘 마감」. 지난 마감은 목록에서 빠진다.', { prep: (S) => { S.state.applications[0].deadline = '2026-11-28'; } });
   s('C07', '홈: 지원 기업이 없음', '#/home', '마감이 남은 지원 기업이 없으면 그 자리가 비고 내 역량이 넓게 놓인다.', { prep: (S) => { S.state.applications = []; } });
   s('C08', '홈: 잔디에 올렸을 때', '#/home', '칸에 올리면 날짜와 그날 기록 수가 보인다.', { after: (T) => T.hover([...document.querySelectorAll('.rc-cell[data-day].is-l2')].sort((a, b) => b.getBoundingClientRect().top - a.getBoundingClientRect().top)[0]) });
@@ -213,7 +213,7 @@
   s('G26', '알림: 프로젝트를 삭제했어요', '#/vault/p/p6', '', { run: (T) => steps(T, () => T.click('.page-head [data-act=remove]'), () => T.ok(), () => T.wait(150)) });
 
   s('G30', '프로젝트 삭제 확인 (카드가 없음)', '#/home', '', { as: 'new', prep: (S) => mine(S), run: (T, S) => steps(T, () => toP()(T, S), () => T.click('.page-head [data-act=remove]')) });
-  s('G31', '알림: 답을 삭제했어요', '#/vault/p/p1', '', { run: (T, S) => { const c = S.dailyOf('p1'); S.addMsg(c.id, { who: 'me', text: '배포 순서를 문서로 정리했다.' }); App.rerender(); return T.click('[data-dq=del]'); } });
+  s('G31', '알림: 답을 삭제했어요', '#/vault/p/p1', '', { run: (T, S) => { S.addDaily('p1', App.daily.questionOf('p1'), '배포 순서를 문서로 정리했다.'); App.rerender(); return T.click('[data-dq=del]'); } });
   s('G32', '알림: 프로젝트를 완료했어요', '#/vault/p/p1', '종료일이 오늘로 적힌다. 되돌리기가 있는 알림은 6초 동안 보인다.', { run: (T) => T.click('[data-act=done]') });
   s('G33', '프로젝트 (GitHub 계정 연결 전)', '#/vault/p/p2', '「GitHub 계정 연결하기」는 GitHub 연결 화면으로 간다. 연결하면 돌아와서 레포를 고른다.', { prep: (S) => S.setGithub(null) });
   s('G34', '이 프로젝트에 레포 연결: 두 개를 고름', '#/vault/p/p2', '고른 개수가 버튼에 보인다.', { run: (T) => steps(T, () => T.click('[data-act=connect]'), () => T.click('.rf-repo input[value*="budget-bot"]'), () => T.click('.rf-repo input[value*="lost-found"]')) });

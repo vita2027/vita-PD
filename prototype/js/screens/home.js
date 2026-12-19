@@ -28,12 +28,8 @@
     const today = S.parseDay(S.localDay()); let d = new Date(today); if (!act[dayKey(d)]) d = new Date(d - DAY); // 오늘 아직 없으면 어제까지
     let n = 0; while (act[dayKey(d)]) { n++; d = new Date(d - DAY); } return { n, today: !!act[dayKey(today)] };
   }
-  // 오늘의 질문: 진행 중인 프로젝트 먼저, 아직 답하지 않은 방
-  function todayRooms() {
-    S.ensureDaily(); const ps = S.projects();
-    const rooms = ps.map((p) => S.dailyOf(p.id)).filter(Boolean); rooms.forEach((c) => App.daily.askToday(c));
-    return { all: rooms, todo: rooms.filter((c) => !App.daily.answeredToday(c)), ongoing: ps.filter((p) => p.status === 'ongoing').map((p) => S.dailyOf(p.id)).filter(Boolean) };
-  }
+  // 오늘의 질문에 아직 답하지 않은 프로젝트. 진행 중인 것 먼저 (S.projects 의 순서)
+  const todoToday = () => S.projects().filter((p) => !S.dailyToday(p.id));
   function recordBlock() {
     const act = S.activity(); const today = S.parseDay(S.localDay());
     const start = new Date(today - 364 * DAY); start.setDate(start.getDate() - start.getDay()); // 53주 전 일요일부터
@@ -47,7 +43,7 @@
         cells += `<i class="rc-cell is-l${level(n)}${k === S.localDay() ? ' is-today' : ''}" data-day="${k}" data-n="${n}"></i>`;
       }
     }
-    const st = streakOf(act); const rooms = todayRooms(); const go = rooms.todo.find((c) => rooms.ongoing.includes(c)) || rooms.todo[0];
+    const st = streakOf(act); const go = todoToday()[0];
     const streak = st.n ? `<b>${st.n}일</b> 연속 기록하고 있어요` : '오늘 기록하면 연속 기록이 시작돼요';
     const nudge = !st.today && st.n ? `오늘 기록하면 ${st.n + 1}일째예요.` : st.today ? '오늘도 기록했어요.' : '';
     const legend = [0, 1, 2, 3, 4].map((l) => `<i class="rc-cell is-l${l}"></i>`).join('');
@@ -60,7 +56,7 @@
           <div class="rc-grid" role="img" aria-label="최근 1년 동안 ${days}일 기록, ${st.n}일 연속">${cells}</div>
           <div class="rc-tip" role="tooltip" hidden></div></div></div>
         <div class="rc-foot"><span class="rc-legend" aria-hidden="true">적게${legend}많이</span>
-          <span class="rc-cta">${nudge ? `<span class="rc-nudge">${nudge}</span>` : ''}${go ? `<a class="btn btn-sm" href="#/vault/p/${encodeURIComponent(go.projectId)}?daily=1">${I('calendar', 15)}오늘의 질문 답하기</a>` : rooms.all.length ? `<span class="rc-done">${I('check', 15)}오늘의 질문에 모두 답했어요</span>` : ''}</span></div>
+          <span class="rc-cta">${nudge ? `<span class="rc-nudge">${nudge}</span>` : ''}${go ? `<a class="btn btn-sm" href="#/vault/p/${encodeURIComponent(go.id)}?daily=1">${I('calendar', 15)}오늘의 질문 답하기</a>` : S.projects().length ? `<span class="rc-done">${I('check', 15)}오늘의 질문에 모두 답했어요</span>` : ''}</span></div>
       </div></section>`;
   }
 

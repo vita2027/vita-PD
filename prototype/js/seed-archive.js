@@ -1,6 +1,6 @@
 /* 예시 데이터: 보관함. 프로젝트 2개(안의 카드·대화방과 함께)와 따로 보관한 카드 2장 */
 (function (SEED) {
-  const card = (id, projectId, title, day, keywords, star, resumeLine, retrospect = '') => ({ id, projectId, title, star: { situation: star[0], task: star[1], action: star[2], result: star[3] || '' }, retrospect, keywords, resumeLine, source: 'chat', evidence: null, createdAt: day, updatedAt: day });
+  const card = (id, projectId, title, day, keywords, star, resumeLine, retrospect = '') => ({ id, projectId, title, star: { situation: star[0], task: star[1], action: star[2], result: star[3] || '' }, retrospect, keywords, resumeLine, evidence: null, createdAt: day, updatedAt: day });
   const chat = (id, projectId, title, focus, at, lines) => ({ id, projectId, title, focus, createdAt: at, updatedAt: at, msgs: lines.map(([who, text], i) => Object.assign({ id: `${id}_${i + 1}`, card: focus, who, text, at }, who === 'me' ? { done: true } : {})) });
 
   SEED.archive = [
@@ -14,7 +14,7 @@
           ['수업 시간이 겹쳐 근무표에 빈 시간이 많았음.', '12명이 이틀 동안 빠짐없이 자리를 지켜야 했음.', '각자 가능한 시간을 표로 받아 2시간 단위로 다시 나누고, 바꾸고 싶은 사람끼리 직접 바꿀 수 있게 함.'],
           '12명의 가능 시간을 모아 2시간 단위 근무표로 재편성'),
       ],
-      chats: [chat('c_a1', 'pa1', '재료가 일찍 떨어진 부스 살리기', 'ea1', '2026-10-22 20:10', [
+      daily: [], chats: [chat('c_a1', 'pa1', '재료가 일찍 떨어진 부스 살리기', 'ea1', '2026-10-22 20:10', [
         ['me', '축제 첫날 오후 3시에 컵이랑 얼음이 다 떨어졌어요.'], ['ai', '그때 어떻게 대처했나요?'],
         ['me', '근처 마트 세 곳에 전화해서 재고를 확인하고 둘씩 나눠서 사 왔어요. 40분 만에 다시 팔기 시작했어요.'], ['ai', '경험 카드에 담았어요.'],
       ])],
@@ -27,7 +27,7 @@
           ['블로그 첫 화면이 휴대폰에서 늦게 떴음.', '원인을 찾아 첫 화면을 빠르게 띄워야 했음.', '개발자 도구로 확인해 큰 이미지가 원인인 것을 찾고, 크기를 줄여 WebP로 바꾸고 아래쪽 이미지는 나중에 불러오게 함.', '첫 화면에서 받는 용량이 4.2MB에서 0.9MB로 줄어듦.'],
           '이미지 변환과 지연 로딩으로 블로그 첫 화면 용량 4.2MB → 0.9MB 절감'),
       ],
-      chats: [], archivedAt: '2026-11-12 10:40',
+      daily: [], chats: [], archivedAt: '2026-11-12 10:40',
     },
   ];
   SEED.shelf = [
@@ -36,4 +36,9 @@
     { card: card('es2', 'p4', '새 메뉴 만드는 순서 정리하기', '2026-11-08', ['학습능력', '협업능력'],
       ['새 메뉴가 나올 때마다 만드는 방법을 서로 다르게 기억했음.', '누가 만들어도 같은 맛이 나야 했음.', '만드는 순서를 한 장으로 정리해 작업대 앞에 붙이고, 새로 온 사람에게 직접 보여 주며 알려 줌.', '제조 방법을 다시 묻는 일이 줄어듦.'], '신메뉴 제조 순서를 한 장으로 정리해 제조 방식 통일'), archivedAt: '2026-11-21 14:30' },
   ];
+
+  /* 잔디: 지금까지의 예시 기록(보낸 말, 오늘의 질문 답, 레포 분석으로 만든 카드)을 날마다 센 것 */
+  SEED.activity = {}; const add = (at) => { const day = String(at).slice(0, 10); SEED.activity[day] = (SEED.activity[day] || 0) + 1; };
+  SEED.archive.reduce((l, a) => l.concat(a.chats), SEED.chats).forEach((c) => c.msgs.forEach((m) => { if (m.who === 'me') add(m.at); }));
+  SEED.daily.forEach((d) => add(d.day)); SEED.experiences.filter((e) => /^g/.test(e.id)).forEach((e) => add(e.createdAt));
 })(window.SEED);

@@ -82,7 +82,6 @@
       // 저장을 누르지 않고 떠나서 대신 저장했으면 알린다. 화면이 따로 알렸거나 되돌리기 알림이 떠 있으면 덮지 않는다
       const t = document.querySelector('.toast'); if (move === true && App.store.writes !== n && t === seen && !(t && t.querySelector('button'))) App.ui.toast('저장했어요');
     }
-    const moved = App.dailyHash(location.hash); if (moved) { location.replace(moved); return; }
     const { name, params } = App.matchRoute(location.hash);
     const go = guard(name, params); if (go) { location.replace(go); return; }
     const screen = App.screens[name];

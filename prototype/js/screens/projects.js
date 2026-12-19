@@ -30,7 +30,7 @@
   const toVault = () => App.navigate('#/vault');
   App.ui.removeProject = function (p, after = toVault) {
     const cards = S.cardsOf(p.id); const used = S.linkCount(cards.map((e) => e.id), p.id);
-    const n = [[cards.length, '경험 카드', '장'], [S.shelf(p.id).length, '보관한 카드', '장'], [S.chatsOf(p.id).length, '대화방', '개'], [((S.dailyOf(p.id) || {}).msgs || []).filter((m) => m.who === 'me').length, '오늘의 질문 답', '개']].filter(([c]) => c).map(([c, l, u]) => `${l} ${c}${u}`).join(', ');
+    const n = [[cards.length, '경험 카드', '장'], [S.shelf(p.id).length, '보관한 카드', '장'], [S.chatsOf(p.id).length, '대화방', '개'], [S.dailyOf(p.id).length, '오늘의 질문 답', '개']].filter(([c]) => c).map(([c, l, u]) => `${l} ${c}${u}`).join(', ');
     App.ui.confirmRemove({
       title: '프로젝트를 삭제할까요?', body: `<p>「${esc(p.title)}」${n ? ` 안의 ${n}도 함께 삭제돼요.` : ' 프로젝트를 삭제해요.'}${used ? ' 이력서와 지원 기업에서도 빠져요.' : ''} 다시 쓸 수도 있다면 보관함으로 옮겨 두세요.</p>`,
       onConfirm() { S.removeProject(p.id); after(); App.ui.toast(`「${p.title}」 프로젝트를 삭제했어요`); },

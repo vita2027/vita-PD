@@ -1,13 +1,13 @@
 /* App core: store, router, ui helpers, mock AI. 모든 화면이 이 API만 사용한다. */
 window.App = window.App || {};
 (function (App) {
-  const dataKey = (accountId) => `rewrite-proto-v22:${accountId}`; // 저장하는 모양이 바뀌면 번호를 올려 새로 시작한다
+  const dataKey = (accountId) => `rewrite-proto-v23:${accountId}`; // 저장하는 모양이 바뀌면 번호를 올려 새로 시작한다
   const clone = (o) => JSON.parse(JSON.stringify(o));
   // 프로젝트 카테고리 13개 고정 (docs/requirements.md 5.0). 새로 만들 수 없다. 카테고리별 입력 항목은 js/project-form.js
   App.categories = ['직장', '인턴', '아르바이트', '공모전 및 대회', '대외활동', '동아리', '학업', '스터디 및 교육', '사이드 프로젝트', '봉사 활동', '해외 경험', '창업 및 프리랜서', '기타'];
 
   /* ---------------- Store ---------------- */
-  const blank = (me) => ({ user: { name: (me && me.name) || '', email: (me && me.email) || '', targetJob: '', onboarded: false, consents: [], sessions: [] }, projects: [], experiences: [], chats: [], github: null, applications: [], resume: Object.assign(EMPTY_RESUME(), { profile: Object.assign(EMPTY_RESUME().profile, { name: (me && me.name) || '', email: (me && me.email) || '' }) }), submissions: [], archive: [], shelf: [] });
+  const blank = (me) => ({ user: { name: (me && me.name) || '', email: (me && me.email) || '', targetJob: '', onboarded: false, consents: [], sessions: [] }, projects: [], experiences: [], chats: [], daily: [], activity: {}, github: null, applications: [], resume: Object.assign(EMPTY_RESUME(), { profile: Object.assign(EMPTY_RESUME().profile, { name: (me && me.name) || '', email: (me && me.email) || '' }) }), submissions: [], archive: [], shelf: [] });
   let owner = null; // 지금 state 가 누구의 것인지 (다른 탭에서 계정이 바뀐 뒤 남의 저장소에 쓰지 않도록)
   function load() {
     const me = App.auth.current(); owner = me ? me.id : null;
@@ -49,8 +49,8 @@ window.App = window.App || {};
   }
   // 예시 계정의 처음 데이터
   function seeded(me) {
-    const { user, projects, experiences, chats, github, applications, resume, submissions, archive, shelf } = clone(window.SEED);
-    return { user: Object.assign(user, { email: me.email }), projects, experiences, chats, github, applications, resume, submissions, archive, shelf };
+    const { user, projects, experiences, chats, daily, activity, github, applications, resume, submissions, archive, shelf } = clone(window.SEED);
+    return { user: Object.assign(user, { email: me.email }), projects, experiences, chats, daily, activity, github, applications, resume, submissions, archive, shelf };
   }
   function EMPTY_RESUME() { return { profile: { name: '', headline: '', email: '', phone: '', github: '', blog: '', intro: '' }, skills: [], entries: [] }; }
   function persist() { const me = App.auth.current(); if (!me || me.id !== owner) return; try { localStorage.setItem(dataKey(me.id), JSON.stringify(state)); } catch (e) { /* ignore */ } }
@@ -94,14 +94,14 @@ window.App = window.App || {};
       const p = this.getProject(partial.projectId); if (!p) return null; // 카드는 반드시 프로젝트 안에
       const exp = Object.assign({
         id: uid('e'), projectId: null, title: '제목 없는 카드',
-        star: EMPTY_STAR(), resumeLine: '', retrospect: '', keywords: [], source: 'chat', evidence: null, createdAt: today(), updatedAt: stamp(),
+        star: EMPTY_STAR(), resumeLine: '', retrospect: '', keywords: [], evidence: null, createdAt: today(), updatedAt: stamp(),
       }, clone(partial));
       exp.star = Object.assign(EMPTY_STAR(), exp.star); exp.keywords = cleanKw(exp.keywords);
       state.experiences.push(exp); p.updatedAt = stamp();
       emit(); return exp;
     },
     // 직접 만들기: AI 없이 제목만으로 빈 카드를 만든다. 나머지는 카드에서 직접 쓴다
-    createManual(projectId, title) { return this.create({ projectId, title, source: 'manual' }); },
+    createManual(projectId, title) { const e = this.create({ projectId, title }); if (e) this._record(); return e; },
     // 카드에서 직접 고치기 — patch: { title?, star?: { situation… }, keywords? }
     // rev 를 바꿔서 대화방의 「되돌리기」가 직접 고친 것을 덮지 않게 한다
     edit(id, patch = {}) {
@@ -128,7 +128,7 @@ window.App = window.App || {};
     },
 
     // ---------------- 보관함 (프로젝트 · 경험 카드) ----------------
-    // state.archive = [{ project, chats, experiences, archivedAt }]. 보관한 프로젝트와 그 안의 대화방·카드는 보관함 말고는 어디에도 보이지 않는다
+    // state.archive = [{ project, chats, daily, experiences, archivedAt }]. 보관한 프로젝트와 그 안의 대화방·오늘의 질문 답·카드는 보관함 말고는 어디에도 보이지 않는다
     // state.shelf = [{ card, archivedAt }]. 한 장씩 따로 보관한 카드. 꺼내면 원래 프로젝트로 돌아가고, 그 프로젝트를 지우면 함께 지워진다
     archive() { return state.archive.slice().reverse().sort((a, b) => b.archivedAt.localeCompare(a.archivedAt)); },
     getArchived(projectId) { return state.archive.find((a) => a.project.id === projectId) || null; },
@@ -143,8 +143,8 @@ window.App = window.App || {};
     _dropShelf(projectId) { state.shelf = state.shelf.filter((x) => x.card.projectId !== projectId); },
     _take(id) {
       const p = this.getProject(id); if (!p) return null; const mine = (x) => x.projectId === id; const not = (x) => !mine(x);
-      const a = { project: p, chats: state.chats.filter(mine), experiences: state.experiences.filter(mine), archivedAt: nowAt() };
-      state.projects = state.projects.filter((x) => x.id !== id); state.chats = state.chats.filter(not); state.experiences = state.experiences.filter(not);
+      const a = { project: p, chats: state.chats.filter(mine), daily: state.daily.filter(mine), experiences: state.experiences.filter(mine), archivedAt: nowAt() };
+      state.projects = state.projects.filter((x) => x.id !== id); state.chats = state.chats.filter(not); state.daily = state.daily.filter(not); state.experiences = state.experiences.filter(not);
       dropRefs(state); return a;
     },
     archiveProject(id) { const a = this._take(id); if (!a) return null; state.archive.push(a); emit(); return a; },
@@ -152,7 +152,7 @@ window.App = window.App || {};
     unarchive(id) {
       const a = this.getArchived(id); if (!a) return null; const p = a.project;
       p.repos.filter((r) => this.projectOfRepo(r.owner, r.name)).forEach((r) => this._dropRepo(p, r.owner, r.name));
-      state.projects.push(p); state.chats.push(...a.chats); state.experiences.push(...a.experiences);
+      state.projects.push(p); state.chats.push(...a.chats); state.daily.push(...a.daily); state.experiences.push(...a.experiences);
       state.archive = state.archive.filter((x) => x !== a); emit(); return p;
     },
     removeArchived(id) { this._dropShelf(id); state.archive = state.archive.filter((a) => a.project.id !== id); emit(); },
@@ -187,28 +187,23 @@ window.App = window.App || {};
     // focus: 오른쪽에서 펼쳐 보는 카드 (사용자가 고르거나, AI 가 방금 고친 카드). 그 프로젝트의 카드는 모두 오른쪽에 보인다
     // msg.card: 그 말이 담긴(me) / 그 말이 묻는(ai) 경험 카드 · ai.touch: { card, created, fields:[...] } 이 답에서 바꾼 카드와 칸
     // me 메시지: done 카드에 담은 말 · command 카드에 담지 않는 말
-    rename(chatId, title) { const c = this.getChat(chatId); if (!c || c.daily) return; c.title = title; emit(); },
+    rename(chatId, title) { const c = this.getChat(chatId); if (!c) return; c.title = title; emit(); },
     // 대화방 이름: 비어 있으면 「새 채팅」. 첫 대화가 끝나면 AI 가 한 번 짓고 (이름이 있으면 짓지 않는다), 그 뒤로는 사용자만 바꾼다
     chatTitle(c) { return c.title || '새 채팅'; },
     nameChat(chatId, title) { const c = this.getChat(chatId); if (!c || c.title || !title) return; c.title = title.slice(0, 40); emit(); },
-    // AI 채팅에 보이는 대화방 (오늘의 질문 방은 프로젝트 화면에서만 보인다)
-    chats() { return state.chats.filter((c) => !c.daily).reverse().sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || '')); },
+    chats() { return state.chats.slice().reverse().sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || '')); },
     chatsOf(projectId) { return this.chats().filter((c) => c.projectId === projectId); },
-    /* 오늘의 질문: 프로젝트마다 하나인 숨은 대화방. 프로젝트 화면의 경험 카드 위에서 보고 답한다 (js/screens/project-daily.js). 날마다 정해 둔 질문이 하나 남는다 (App.daily.askToday). AI 는 쓰지 않는다 */
-    dailyOf(projectId) { return state.chats.find((c) => c.daily && c.projectId === projectId) || null; },
-    ensureDaily() {
-      const miss = state.projects.filter((p) => !this.dailyOf(p.id)); if (!miss.length) return;
-      miss.forEach((p) => state.chats.push({ id: uid('c'), projectId: p.id, title: '오늘의 질문', daily: true, focus: null, msgs: [], createdAt: nowAt(), updatedAt: '' }));
-      emit();
-    },
-    // 그날 사용자가 남긴 기록 수: 보낸 말 + 만든 카드 → { 'YYYY-MM-DD': n }
-    activity() {
-      const out = {}; const add = (day) => { if (day) out[day] = (out[day] || 0) + 1; };
-      // 보관한 것도 그날 기록한 것은 맞다
-      state.archive.reduce((l, a) => l.concat(a.chats), state.chats).forEach((c) => c.msgs.forEach((m) => { if (m.who === 'me') add(String(m.at || '').slice(0, 10)); }));
-      state.experiences.concat(this._putCards()).forEach((e) => { if (e.source !== 'chat') add(String(e.createdAt || '').slice(0, 10)); }); // 대화로 만든 카드는 말이 이미 셌다
-      return out;
-    },
+    /* 오늘의 질문 답: state.daily = [{ id, projectId, day, question, answer }]. 프로젝트마다 하루 하나, 답한 것만 남는다
+       질문은 저장하지 않고 날짜와 프로젝트로 고르고 (App.daily.questionOf), 답할 때 그 질문을 함께 적어 둔다. AI 는 쓰지 않는다 */
+    dailyOf(projectId) { return state.daily.filter((d) => d.projectId === projectId).sort((a, b) => b.day.localeCompare(a.day)); }, // 최근 날부터
+    dailyToday(projectId) { return state.daily.find((d) => d.projectId === projectId && d.day === today()) || null; },
+    addDaily(projectId, question, answer) { if (!this.getProject(projectId) || this.dailyToday(projectId)) return null; const d = { id: uid('dq'), projectId, day: today(), question, answer }; state.daily.push(d); this._record(); emit(); return d; },
+    updateDaily(id, answer) { const d = state.daily.find((x) => x.id === id); if (!d) return; d.answer = answer; emit(); },
+    removeDaily(id) { state.daily = state.daily.filter((x) => x.id !== id); emit(); },
+    restoreDaily(d) { if (!this.getProject(d.projectId) || state.daily.some((x) => x.projectId === d.projectId && x.day === d.day)) return; state.daily.push(d); emit(); },
+    // 잔디: 날마다 남긴 기록 수 { 'YYYY-MM-DD': n }. 말을 보내거나, 오늘의 질문에 답하거나, 대화가 아닌 곳에서 카드를 만들 때 하나씩 는다. 지워도 줄지 않는다
+    activity() { return state.activity; },
+    _record() { const day = today(); state.activity[day] = (state.activity[day] || 0) + 1; },
     getChat(id) { return state.chats.find((c) => c.id === id) || null; },
     createChat(partial = {}) {
       const c = Object.assign({ id: uid('c'), projectId: null, title: '', focus: null, msgs: [], createdAt: nowAt(), updatedAt: nowAt() }, clone(partial));
@@ -217,14 +212,14 @@ window.App = window.App || {};
     // 오른쪽에서 펼칠 카드 (null 이면 모든 카드)
     setFocus(chatId, cardId) { const c = this.getChat(chatId); if (!c) return; const e = cardId && this.get(cardId); c.focus = e && e.projectId === c.projectId ? cardId : null; emit(); },
     removeChat(id) {
-      const c = this.getChat(id); if (!c || c.daily) return null; // 오늘의 질문 방은 지우지 않는다
+      const c = this.getChat(id); if (!c) return null;
       state.chats = state.chats.filter((x) => x.id !== id);
       emit(); return c;
     },
     addMsg(chatId, msg) {
       const c = this.getChat(chatId); if (!c) return null;
       const m = Object.assign({ id: uid('m'), who: 'ai', text: '', at: nowAt() }, clone(msg));
-      c.msgs.push(m); c.updatedAt = m.at; emit(); return m;
+      c.msgs.push(m); c.updatedAt = m.at; if (m.who === 'me') this._record(); emit(); return m;
     },
     updateMsg(chatId, msgId, patch) { const c = this.getChat(chatId); const m = c && c.msgs.find((x) => x.id === msgId); if (!m) return null; Object.assign(m, clone(patch)); emit(); return m; },
     /* 들은 말을 이 프로젝트의 카드 하나에 담는다. cardId 가 없으면 새 카드를 만든다.
@@ -325,8 +320,8 @@ window.App = window.App || {};
     // 고른 작업을 하나씩 경험 카드로 만든다. 이미 카드가 된 작업은 건너뛴다 → 만든 카드
     makeCards(projectId, keys) {
       return this.leftDrafts(projectId).filter((d) => keys.includes(d.key)).map((d) => {
-        const e = this.create({ projectId, title: d.title, resumeLine: d.resumeLine, star: d.star, keywords: d.keywords, evidence: d.evidence, source: 'github' });
-        if (e) { this.getProject(projectId).drafts.find((x) => x.key === d.key).cardId = e.id; emit(); }
+        const e = this.create({ projectId, title: d.title, resumeLine: d.resumeLine, star: d.star, keywords: d.keywords, evidence: d.evidence });
+        if (e) { this._record(); this.getProject(projectId).drafts.find((x) => x.key === d.key).cardId = e.id; emit(); }
         return e;
       }).filter(Boolean);
     },
@@ -767,10 +762,6 @@ window.App = window.App || {};
     ['#/apply/:id/:tab', 'apply'], ['#/apply/:id', 'apply'], ['#/apply', 'apply'],
     ['#/settings', 'settings'], ['#/github', 'github'], ['#/resume', 'resume'], ['#/resume/:id', 'resume'], ['#/archive', 'archive'],
   ];
-  // 오늘의 질문 방의 주소로 들어오면 그 프로젝트 화면으로 보낸다
-  App.dailyHash = (hash) => {
-    const c = App.store.getChat((/^#\/chat\/([^/?]+)/.exec(hash) || [])[1]); return c && c.daily ? `#/vault/p/${encodeURIComponent(c.projectId)}?daily=1` : null;
-  };
   // 채팅 시작: AI 채팅의 새 채팅을 연다. { projectId, cardId(오른쪽에서 이 카드를 펼쳐 두고 시작), keyword(이 역량 경험 찾기), text, github }
   App.startChat = ({ projectId = '', cardId = '', keyword = '', text = '', github = false } = {}) => {
     const card = cardId && App.store.get(cardId); if (card) projectId = card.projectId;

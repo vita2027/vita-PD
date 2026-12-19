@@ -1,6 +1,5 @@
-/* 예시 데이터: 「오늘의 질문」 방의 지난 기록 (모여봄, 슬랙봇).
-   홈의 잔디가 비어 보이지 않게, 오늘 기준으로 지난 몇 주 동안 띄엄띄엄 답한 모습을 만든다. 오늘은 비워 둔다 (오늘의 질문은 앱이 남긴다).
-   다른 프로젝트의 오늘의 질문 방은 앱이 처음 열 때 만든다 (store.ensureDaily) */
+/* 예시 데이터: 「오늘의 질문」의 지난 답 (모여봄, 슬랙봇).
+   홈의 잔디가 비어 보이지 않게, 오늘 기준으로 지난 몇 주 동안 띄엄띄엄 답한 모습을 만든다. 오늘은 비워 둔다 */
 (function (SEED) {
   const pad = (n) => String(n).padStart(2, '0');
   const dayAgo = (n) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
@@ -37,18 +36,15 @@
     ] },
   };
   const rnd = (seed) => { let x = seed; return () => { x = (x * 1103515245 + 12345) % 2147483648; return x / 2147483648; }; };
+  SEED.daily = [];
   for (const [pid, plan] of Object.entries(PLAN)) {
     if (!SEED.projects.some((p) => p.id === pid)) continue;
-    const r = rnd(pid === 'p1' ? 11 : 29); const msgs = []; let n = 0; let k = 0;
+    const r = rnd(pid === 'p1' ? 11 : 29); let k = 0;
     for (let ago = plan.span; ago >= 1; ago--) {
       const day = dayAgo(ago); const near = ago <= 14 ? 0.15 : 0; // 최근일수록 조금 더 자주
-      const asked = { id: `m_d_${pid}_${++n}`, who: 'ai', daily: day, at: `${day} 09:00`, text: PROMPTS[(ago * 7 + pid.length) % PROMPTS.length] };
-      msgs.push(asked);
       if (r() > plan.rate + near) continue; // 답하지 않은 날
-      const text = plan.answers[k % plan.answers.length]; k++;
-      msgs.push({ id: `m_d_${pid}_${++n}`, who: 'me', text, at: `${day} 20:${pad(10 + Math.floor(r() * 40))}` });
+      SEED.daily.push({ id: `dq_${pid}_${day}`, projectId: pid, day, question: PROMPTS[(ago * 7 + pid.length) % PROMPTS.length], answer: plan.answers[k % plan.answers.length] }); k++;
+      r();
     }
-    const last = msgs[msgs.length - 1];
-    SEED.chats.push({ id: `c_daily_${pid}`, projectId: pid, title: '오늘의 질문', daily: true, focus: null, createdAt: `${dayAgo(plan.span)} 09:00`, updatedAt: last.at, msgs });
   }
 })(window.SEED);

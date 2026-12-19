@@ -3,7 +3,7 @@
    프로젝트를 누르면 들어 있는 카드가 펼쳐지고, 카드를 누르면 내용을 창으로 본다 (읽기만. 고치려면 꺼낸다) */
 (function (App) {
   const esc = (s) => App.ui.esc(s); const S = App.store;
-  const inside = (a) => [[a.experiences.length, '경험 카드', '장'], [a.chats.filter((c) => !c.daily).length, '대화방', '개']].filter(([n]) => n).map(([n, l, u]) => `${l} ${n}${u}`);
+  const inside = (a) => [[a.experiences.length, '경험 카드', '장'], [a.chats.length, '대화방', '개']].filter(([n]) => n).map(([n, l, u]) => `${l} ${n}${u}`);
 
   const open = new Set(); // 펼쳐 둔 프로젝트
   const STAR = [['situation', '상황'], ['task', '과제'], ['action', '행동'], ['result', '결과']];
