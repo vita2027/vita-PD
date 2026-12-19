@@ -62,6 +62,8 @@
 
   /* ============================================================ */
   group('AI 채팅');
+  const makeAll = (S) => S.makeCards('p1', S.leftDrafts('p1').map((d) => d.key)); // 찾은 작업을 모두 카드로
+  const unread = (S) => { const p = S.getProject('p1'); p.drafts = []; p.repos.forEach((r) => { delete r.analyzedSha; delete r.analyzedAt; }); return p; }; // 레포를 아직 읽지 않은 프로젝트
   s('D01', '대화방', '#/chat/c_e1', '왼쪽: 프로젝트마다 대화방 목록. 가운데: 대화. 오른쪽: 이 프로젝트의 경험 카드.\n말하면 AI가 알맞은 카드를 골라 채우고 빈칸을 묻는다. 양쪽 경계를 끌면 너비가 바뀌고, 두 번 누르면 처음 너비로 돌아간다.', CHAT);
   s('D02', 'AI 답변 종류 모아 보기', '#/chat/c_kinds', 'AI 답에 붙는 모든 모양이 한 방에 있다. 위에서부터 바뀐 카드 표시, GitHub로 이어 주기, 레포 분석(멈춤, 실패, 고르기, 새로 만들 것 없음, 만든 뒤), 바꾸기 전에 묻기(거절, 허용, 반영 실패, 기다리는 중).', CHAT);
   s('D03', 'AI 답변 종류: 레포 연결 전', '#/chat/c_kinds_nogh', '레포가 없는 프로젝트에서는 찾기 대신 「레포 연결하기」가 보인다. GitHub 계정도 없으면 「GitHub 계정 연결하기」로 바뀐다.');
@@ -83,10 +85,10 @@
   s('D19', '메시지를 쓰는 중', '#/chat/c_e1', '글을 적으면 보내기가 주황으로 켜진다. Enter 보내기, Shift+Enter 줄바꿈. 쓰던 글은 방마다 남는다.', { focus: true, run: (T) => { T.$('[data-text]').focus(); return T.type('[data-text]', '그다음에는 자주 찾는 지역만 먼저 캐시에 담았어요.\n그랬더니 저녁 시간에도 느려지지 않았어요.'); } });
   s('D20', '카드 목록 (모두 접힘)', '#/chat/c_e1', '오른쪽 카드를 누르면 그 자리에서 펼쳐지고, 머리를 다시 누르면 접힌다.', { run: (T) => T.click('.cc-detail-head') });
   s('D21', 'GitHub에서 찾는 중', '#/chat/c_e1', '입력칸 위 「GitHub에서 찾기」나 「깃허브에서 찾아줘」로 시작한다. 화면을 떠나도 이어진다.', { prep: (S, App) => { App.github.analyzeRepo = (r, o) => { o.onProgress({ step: 3, text: '코드 읽는 중 (12/24)', done: 12, total: 24 }); return hang(); }; }, run: (T) => T.click('[data-do=find-here]') });
-  s('D22', 'GitHub에서 찾음: 카드로 만들 작업 고르기', '#/chat/c_e1', '찾은 작업은 모두 골라진 채로 보인다. 「자세히 보기」를 펼치면 STAR와 커밋, PR, 코드 근거가 있다.', Object.assign({ run: (T) => steps(T, () => T.click('[data-do=find-here]'), () => T.until('[data-do=gh-make]'), () => T.click('.rf-draft summary')) }, CHAT));
-  s('D23', 'GitHub에서 찾음: 하나도 고르지 않음', '#/chat/c_e1', '', { run: (T) => steps(T, () => T.click('[data-do=find-here]'), () => T.until('[data-do=gh-make]'), () => T.click('[data-do=gh-all]')) });
-  s('D24', '찾은 작업으로 카드를 만듦', '#/chat/c_e1', '고른 만큼 카드가 생기고 오른쪽 목록 위에 나타난다.', { after: top, run: (T) => steps(T, () => T.click('[data-do=find-here]'), () => T.until('[data-do=gh-make]'), () => T.click('[data-do=gh-make]')) });
-  s('D25', '알림: 만들 카드가 없어요', '#/chat/c_e1', '고른 작업이 그사이 다른 화면에서 카드로 만들어진 경우.', { run: (T, S) => steps(T, () => T.click('[data-do=find-here]'), () => T.until('[data-do=gh-make]'), () => { S.addGithubCards('p1', window.SEED.repoDrafts.p1); }, () => T.click('[data-do=gh-make]')) });
+  s('D22', 'GitHub에서 찾음: 카드로 만들 작업 고르기', '#/chat/c_e1', '새로 찾은 작업은 골라진 채로, 전에 찾아 두고 만들지 않은 작업은 골라지지 않은 채로 보인다. 「자세히 보기」를 펼치면 STAR와 커밋, PR, 코드 근거가 있다.', Object.assign({ run: (T) => steps(T, () => T.click('[data-do=find-here]'), () => T.until('[data-do=gh-make]'), () => T.click('[data-do=gh-all]'), () => T.click('.rf-draft summary')) }, CHAT));
+  s('D23', 'GitHub에서 찾음: 하나도 고르지 않음', '#/chat/c_e1', '', { run: (T) => steps(T, () => T.click('[data-do=find-here]'), () => T.until('[data-do=gh-make]')) });
+  s('D24', '찾은 작업으로 카드를 만듦', '#/chat/c_e1', '고른 만큼 카드가 생기고 오른쪽 목록 위에 나타난다.', { after: top, run: (T) => steps(T, () => T.click('[data-do=find-here]'), () => T.until('[data-do=gh-make]'), () => T.click('[data-do=gh-all]'), () => T.click('[data-do=gh-make]')) });
+  s('D25', '알림: 만들 카드가 없어요', '#/chat/c_e1', '고른 작업이 그사이 다른 화면에서 카드로 만들어진 경우.', { run: (T, S) => steps(T, () => T.click('[data-do=find-here]'), () => T.until('[data-do=gh-make]'), () => T.click('[data-do=gh-all]'), () => { makeAll(S); }, () => T.click('[data-do=gh-make]')) });
   s('D26', '새 채팅: 프로젝트 고르기', '#/chat/new', '홈의 「AI 채팅 시작」이나 왼쪽 위 「새 채팅」에서 온다. 카드는 늘 프로젝트 안에 있어서 프로젝트부터 고른다.');
   s('D27', '새 채팅: 안내', '#/chat/new?project=p1', '첫 말을 보내면 대화방이 만들어진다. 이름은 첫 대화가 끝나면 AI가 짓는다.');
   s('D28', '새 채팅: 역량을 정하고 시작', `#/chat/new?project=p1&kw=${encodeURIComponent('리더십')}`, '자소서나 면접 준비에서 그 역량의 카드가 없을 때 「AI 채팅으로 만들기」로 온다.');
@@ -125,7 +127,7 @@
   s('D60', '펼친 카드가 아닌 다른 카드에 담음', R, '말한 내용에 더 맞는 카드가 있으면 그 카드에 담고 알려 준다.', { run: (T) => say(T, '모임 검색 API가 느려서 쿼리 로그로 N+1을 찾고 fetch join과 인덱스로 응답 속도를 개선했어요.') });
   s('D61', '카드를 펼쳐 두고 시작한 채팅', '#/chat/new?card=e12', '첫 말을 보낸 뒤. 앞에 그 카드를 이어서 채운다는 말이 붙는다.', { run: (T) => say(T, '친구 네 명이 한 달 동안 매일 썼어요.') });
   s('D62', '바꾸기 전에 묻기: 그사이 카드가 지워짐', R, '허락했지만 반영할 카드가 없는 경우.', { prep: (S) => S.setCardPerm('ask'), run: (T, S) => steps(T, () => say(T, '로그아웃하면 토큰을 바로 지우게 해서 탈취 위험을 0건으로 줄였어요.'), () => { S.archiveCard('e10'); }, () => T.click('[data-do=cf-ok]')) });
-  s('D63', 'GitHub에서 찾기: 새로 만들 경험이 없음', '#/chat/c_e1', '', { prep: (S, App) => { App.github.analyzeRepo = async (r) => ({ repo: Object.assign({}, r), drafts: [], source: 'sample' }); }, run: (T, S) => steps(T, () => { S.list().filter((e) => e.projectId === 'p1' && e.source === 'github').forEach((e) => S.archiveCard(e.id)); }, () => T.click('[data-do=find-here]'), () => T.wait(300)) });
+  s('D63', 'GitHub에서 찾기: 새로 만들 경험이 없음', '#/chat/c_e1', '', { prep: (S) => makeAll(S), run: (T) => steps(T, () => T.click('[data-do=find-here]'), () => T.until('.chat-t', '새로 생긴 커밋이 없어요')) });
   s('D64', '일부만 카드로 만듦', '#/chat/c_e1', '남은 작업이 있으면 더 만들 수 있다.', { run: (T) => steps(T, () => T.click('[data-do=find-here]'), () => T.until('[data-do=gh-make]'), () => T.click('.rf-draft input'), () => T.click('[data-do=gh-make]')) });
   s('D65', '남은 작업 고르기', '#/chat/c_e1', '', { run: (T) => steps(T, () => T.click('[data-do=find-here]'), () => T.until('[data-do=gh-make]'), () => T.click('.rf-draft input'), () => T.click('[data-do=gh-make]'), () => T.click('[data-do=gh-more]')) });
   s('D66', '바꾸기 전에 묻기: 기다리는 중에 이어서 말함', R, '앞의 물음을 닫고, 두 말을 합쳐 한 번만 다시 묻는다.', { prep: (S) => S.setCardPerm('ask'), run: (T) => steps(T, () => say(T, '다른 이야기인데, 발표 자료를 나눠 맡기자고 제안했어요.'), () => say(T, '그래서 팀원마다 장표를 세 장씩 맡았어요.')) });
@@ -133,7 +135,7 @@
   s('D68', '말로 고치기: 이력서 한 줄 쓰기', R, '카드에 담긴 이야기로 이력서 한 줄을 쓴다.', { run: (T) => say(T, '이력서 한 줄 써 줘') });
   s('D69', 'GitHub에서 찾기: GitHub 계정 연결 전', '#/chat/new?project=p1', '레포가 있어도 계정이 없으면 계정부터 연결한다. 연결하면 돌아와서 바로 찾는다.', { prep: (S) => S.setGithub(null), run: (T) => say(T, '깃허브에서 찾아줘') });
   s('D70', '새 대화방: AI가 이름을 지음', '#/chat/new?project=p1', 'AI가 답하기 전에는 「새 채팅」. 첫 대화가 끝나면 한 번만 짓고, 그 뒤로는 사용자만 바꾼다.', { run: (T) => steps(T, () => say(T, '모임 사진을 올리면 너무 느려서 업로드 전에 브라우저에서 사진을 압축했어요.')) });
-  s('D71', '새 대화방: GitHub에서 찾은 뒤 이름', '#/chat/new?project=p1&github=1', '레포를 다 읽으면 「레포 이름에서 찾은 경험 N개」로 짓는다. 읽지 못했으면 짓지 않는다.', { run: (T) => T.until('.chat-head h1', '찾은 경험', 15000) });
+  s('D71', '새 대화방: GitHub에서 찾은 뒤 이름', '#/chat/new?project=p1&github=1', '레포를 다 읽으면 「레포 이름에서 찾은 경험 N개」로 짓는다. 읽지 못했으면 짓지 않는다.', { prep: (S) => unread(S), run: (T) => T.until('.chat-head h1', '찾은 경험', 15000) });
 
   /* ============================================================ */
   group('경험 위키');
@@ -223,12 +225,12 @@
   const prog = (step, text) => (S, App) => { App.github.analyzeRepo = (r, o) => { o.onProgress({ step, text }); return hang(); }; };
   s('H01', '분석 중: 시작', '#/vault/p/p1/github', '들어오면 바로 분석을 시작한다. 다섯 단계를 차례로 보여 준다.', { prep: prog(0, '레포 정보 불러오는 중') });
   s('H02', '분석 중: 코드 읽기', '#/vault/p/p1/github', '화면을 떠났다 돌아와도 이어진다.', { prep: prog(3, '코드 읽는 중 (12/24)') });
-  s('H03', '찾은 경험 고르기', '#/vault/p/p1/github', '모두 골라진 채로 시작한다. 이미 카드로 만든 작업은 아래에 따로 모인다.', { run: (T) => T.until('[data-act=save]') });
-  s('H04', '찾은 경험 고르기: 자세히 보기', '#/vault/p/p1/github', 'STAR 초안과 근거(커밋, PR, 코드)를 펼친 모습. 이미 만든 경험도 펼쳤다.', { run: (T) => steps(T, () => T.until('[data-act=save]'), () => T.click('.rf-draft summary'), () => T.click('.pg-made summary')) });
-  s('H05', '찾은 경험 고르기: 하나도 고르지 않음', '#/vault/p/p1/github', '', { run: (T) => steps(T, () => T.until('[data-act=save]'), () => T.click('[data-pg-all]')) });
-  s('H06', '알림: 경험 카드를 만들었어요', '#/vault/p/p1/github', '프로젝트 화면으로 돌아간다.', { run: (T) => steps(T, () => T.until('[data-act=save]'), () => T.click('[data-act=save]'), () => T.wait(150)) });
-  s('H07', '새로 만들 경험이 없음: 이미 다 만듦', '#/vault/p/p1/github', '이미 카드로 만든 경험은 아래에 접혀 있다.', { prep: (S) => S.addGithubCards('p1', window.SEED.repoDrafts.p1), run: (T) => T.until('.empty') });
-  s('H08', '새로 만들 경험이 없음: 찾은 경험이 없음', '#/vault/p/p1/github', '', { prep: (S, App) => { const p = S.getProject('p1'); App.github.analyzeRepo = async () => ({ repo: Object.assign({}, p.repos[0]), drafts: [], source: 'sample' }); }, run: (T) => T.until('.empty') });
+  s('H03', '찾은 경험 고르기', '#/vault/p/p1/github', '모두 골라진 채로 시작한다. 이미 카드로 만든 작업은 아래에 따로 모인다.', { run: (T) => T.until('.pg-said') });
+  s('H04', '찾은 경험 고르기: 자세히 보기', '#/vault/p/p1/github', 'STAR 초안과 근거(커밋, PR, 코드)를 펼친 모습. 이미 만든 경험도 펼쳤다.', { run: (T) => steps(T, () => T.until('.pg-said'), () => T.click('.rf-draft summary'), () => T.click('.pg-made summary')) });
+  s('H05', '찾은 경험 고르기: 하나도 고르지 않음', '#/vault/p/p1/github', '', { run: (T) => steps(T, () => T.until('.pg-said'), () => T.click('[data-pg-all]')) });
+  s('H06', '알림: 경험 카드를 만들었어요', '#/vault/p/p1/github', '프로젝트 화면으로 돌아간다.', { run: (T) => steps(T, () => T.until('.pg-said'), () => T.click('[data-act=save]'), () => T.wait(150)) });
+  s('H07', '새로 만들 경험이 없음: 이미 다 만듦', '#/vault/p/p1/github', '이미 카드로 만든 경험은 아래에 접혀 있다.', { prep: (S) => makeAll(S), run: (T) => T.until('.empty') });
+  s('H08', '새로 만들 경험이 없음: 찾은 경험이 없음', '#/vault/p/p1/github', '', { prep: (S, App) => { const p = unread(S); App.github.analyzeRepo = async () => ({ repo: Object.assign({}, p.repos[0]), drafts: [], read: { commits: 12, prs: 3, full: true, nothing: false }, source: 'sample' }); }, run: (T) => T.until('.empty') });
   const bad = (net) => ({ as: 'new', prep: (S, App) => { gh(S, App); real(mine(S, { title: '할 일 앱', category: '사이드 프로젝트' }), S); CAP.net = net; }, run: (T, S) => steps(T, () => toP('/github')(T, S), () => T.until('.banner-danger')) });
   s('H10', '오류: 호출 한도', '#/home', '다시 할 수 있는 시각을 알려 준다.', bad(LIMIT));
   s('H11', '오류: 레포를 읽지 못함', '#/home', '목록을 불러온 뒤에 지워졌거나 비공개로 바뀐 레포.', bad(() => CAP.res(404)));
@@ -485,7 +487,7 @@
   m('S15', '새 프로젝트', '#/vault', '창은 아래에서 올라온다.', { run: (T) => T.click('[data-act=new]') });
   m('S16', '프로젝트', '#/vault/p/p1', '');
   m('S17', '삭제 확인', '#/vault/p/p6', '', { run: (T) => T.click('.page-head [data-act=remove]') });
-  m('S18', 'GitHub로 카드 만들기', '#/vault/p/p1/github', '', { run: (T) => T.until('[data-act=save]') });
+  m('S18', 'GitHub로 카드 만들기', '#/vault/p/p1/github', '', { run: (T) => T.until('.pg-said') });
   m('S19', '경험 카드', '#/card/e1', '');
   m('S20', '경험 타임라인', '#/timeline', '옆으로 넘겨 본다.');
   m('S21', '마스터 이력서: 편집', '#/resume', '');

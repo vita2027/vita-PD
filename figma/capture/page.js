@@ -23,7 +23,7 @@
   const need = (sel, text) => { const e = typeof sel === 'string' ? find(sel, text) : sel; if (!e) throw new Error(`찾지 못했어요: ${sel}${text ? ` 「${text}」` : ''}`); return e; };
   const T = (CAP.T = {
     wait, $: need,
-    async click(sel, text) { need(sel, text).click(); await wait(); },
+    async click(sel, text) { const el = need(sel, text); if (el.disabled) throw new Error(`꺼져 있어서 누를 수 없어요: ${sel}`); el.click(); await wait(); },
     async type(sel, v) { const e = need(sel); if (e.matches('[data-date]')) App.ui.dateSet(e, v); else e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); await wait(20); },
     async ok() { need('#modal-root [data-m=ok]').click(); await wait(80); },
     async menu(sel = '#screen') { need(`${sel} [aria-haspopup]`).click(); await wait(); },
