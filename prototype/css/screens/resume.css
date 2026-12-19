@@ -1,4 +1,4 @@
-/* ===== 마스터 이력서 (.rs-*): 왼쪽 편집 · 오른쪽 종이 ===== */
+/* ===== 이력서: 마스터와 제출용 (.rs-*): 왼쪽 편집 · 오른쪽 종이 ===== */
 /* 넓은 화면: 제목 줄을 다른 화면의 제목과 같은 자리에. 동작(인쇄 등)은 계속 위에 붙어 있다 */
 @media screen and (min-width: 901px) {
   .shell:has(.rs-page) { --topbar-h: 100px; }
@@ -33,6 +33,12 @@
 .rs-grid .field-error { margin: -6px 0 0; }
 .rs-inline { display: flex; align-items: center; gap: 8px; }
 .rs-inline .input { flex: 1; min-width: 0; }
+.rs-own { align-items: flex-start; }
+.rs-own > input { margin-top: 13px; }
+.rs-own > .menu { margin-top: 4px; }
+.rs-own .textarea { flex: 1; min-width: 0; min-height: 0; resize: none; overflow: hidden; }
+.rs-subs .menu-list { max-width: min(320px, calc(100vw - 32px)); max-height: 60vh; overflow: auto; }
+.rs-subs [aria-current] { font-weight: 600; }
 
 /* 기술 */
 .rs-skills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
@@ -84,12 +90,6 @@
 
 /* 모달 */
 .modal .choice-sub.meta { display: flex; }
-.rs-v { color: var(--text); }
-.rs-diff { display: flex; flex-direction: column; gap: 8px; color: var(--text); }
-.rs-diff h3 { font-size: var(--fs-sm); margin: 14px 0 6px; }
-.rs-diff li:first-child h3 { margin-top: 0; }
-.rs-diff p + p { margin-top: 4px; }
-.rs-diff p { font-size: var(--fs-sm); line-height: 1.75; }
 
 /* ===== 종이 ===== */
 .rs-preview { position: sticky; top: calc(var(--topbar-h) + 12px); height: calc(100vh - var(--topbar-h) - 36px); overflow: auto; padding: 16px; scrollbar-width: thin; background: var(--surface-2); border-radius: var(--radius); overscroll-behavior: contain; }
@@ -143,10 +143,11 @@
   .rs-inline .btn, .rs-inline .icon-btn { flex: none; }
 }
 @media (max-width: 600px) {
+  .rs-subs { position: static; }
+  .rs-subs .menu-list { left: 16px; right: auto; }
   .rs-sec { padding: 0 16px; }
   .rs-entry-body { padding-left: 0; }
   .rs-grid:not(.rs-form) { grid-template-columns: minmax(0, 1fr); }
-  .rs-v { flex-wrap: wrap; }
 }
 @media screen and (max-width: 1100px) {
   .rs-page { grid-template-columns: minmax(0, 1fr); padding-bottom: 112px; }

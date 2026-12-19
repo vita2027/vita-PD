@@ -231,6 +231,11 @@
     else if (r.interviewDone < r.interviewTotal) items.push(row('interview', 'chat', `준비할 면접 질문 ${r.interviewTotal - r.interviewDone}개`));
     return items.length ? `<section><h2 class="section-title">할 일</h2><div class="list">${items.join('')}</div></section>` : '';
   }
+  // 이 기업에 낼 이력서. 없으면 마스터를 복사해 만든다
+  function resumeHtml(a) {
+    const s = App.store.submissionOf(a.id);
+    return `<section><h2 class="section-title">제출용 이력서</h2>${s ? `<div class="list"><a class="list-row card" href="#/resume/${encodeURIComponent(s.id)}">${I('file')}<span class="list-row-main">${esc(s.name)}</span>${I('chevron-right', 16)}</a></div>` : `<button type="button" class="btn" data-ov="resume">${I('plus', 16)}제출용 이력서 만들기</button>`}</section>`;
+  }
   App.applyTabs.overview = {
     label: '공고',
     render(a, ui = {}) {
@@ -242,7 +247,7 @@
             ${a.jdText && !ui.jd ? `<div class="ap-jd">${jdHtml(a.jdText)}</div>`
               : `<textarea class="textarea" id="ap-jd" data-ov-jd rows="10" aria-label="공고 내용" placeholder="주요 업무, 자격 요건, 우대 사항을 붙여 넣어 주세요.">${esc(a.jdText)}</textarea><p class="field-error" id="ap-jd-e" role="alert" hidden></p><div class="row ap-jd-foot"><button type="button" class="btn" data-ov="jd-save">저장</button>${a.jdText ? '<button type="button" class="btn btn-ghost" data-ov="jd-cancel">취소</button>' : ''}</div>`}</section>
         </div>
-        <div class="split-side ap-side">${todoHtml(a)}
+        <div class="split-side ap-side">${todoHtml(a)}${resumeHtml(a)}
           <section data-wr><h2 class="section-title"><label for="ap-memo">메모</label></h2>
             <textarea class="textarea" id="ap-memo" rows="5" placeholder="면접 일정, 기업 조사">${esc(a.memo)}</textarea>${App.ui.wrFoot()}</section></div>
       </div>`;
@@ -263,6 +268,7 @@
       el.addEventListener('click', (ev) => {
         const b = ev.target.closest('[data-ov]'); if (!b) return; const k = b.dataset.ov;
         if (k === 'jd-edit') { ui.jd = true; draw(); el.querySelector('[data-ov-jd]').focus(); }
+        else if (k === 'resume') App.submission.createFor(cur());
         else if (k === 'jd-cancel') { ui.jd = false; draw(); }
         else if (k === 'jd-save') { const t = el.querySelector('[data-ov-jd]'); const was = cur().jdText || ''; if (!t.value.trim() && !was) { App.ui.fieldError(t, '공고 내용을 적어 주세요.'); t.focus(); return; }
           saveJd(); ui.jd = false; draw(); if (cur().jdText) App.ui.toast('공고 내용을 저장했어요');

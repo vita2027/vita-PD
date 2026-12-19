@@ -6,7 +6,7 @@
     { href: '#/chat', name: 'chat', icon: 'chat', label: 'AI 채팅' },
     { href: '#/vault', name: 'vault', icon: 'wiki', label: '경험 위키' },
     { href: '#/timeline', name: 'timeline', icon: 'timeline', label: '경험 타임라인' },
-    { href: '#/resume', name: 'resume', icon: 'resume', label: '마스터 이력서' },
+    { href: '#/resume', name: 'resume', icon: 'resume', label: '이력서' },
     { href: '#/apply', name: 'apply', icon: 'building', label: '지원 기업', apps: true },
   ];
   const MOBILE = [['home', '홈'], ['chat', 'AI 채팅'], ['vault', '위키'], ['resume', '이력서'], ['apply', '지원']];
@@ -51,6 +51,7 @@
     projectGithub: [has('getProject'), '#/vault', '지워졌거나 보관한 프로젝트예요'],
     chat: [(p) => !p.room || p.room === 'new' || !!App.store.getChat(p.room), '#/chat', '지워졌거나 보관한 대화방이에요'],
     apply: [(p) => !p.id || !!App.store.getApp(p.id), '#/apply', '지워진 지원 기업이에요'],
+    resume: [(p) => !p.id || !!App.store.getSubmission(p.id), '#/resume', '지워진 이력서예요'],
     notfound: [() => false, '#/home', '없는 화면이에요'],
   };
 

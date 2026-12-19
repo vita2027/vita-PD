@@ -272,7 +272,7 @@
   s('J06', '경험 카드가 없음', '#/timeline', '', { as: 'new' });
 
   /* ============================================================ */
-  group('마스터 이력서');
+  group('이력서');
   const sec = (k) => (T) => T.click(`[data-act=sec][data-sec=${k}]`); const entry = (id) => (T) => T.click(`[data-act=entry][data-id=${id}]`);
   s('K01', '마스터 이력서', '#/resume', '왼쪽에서 고치면 오른쪽 종이가 바로 바뀐다. 프로젝트, 경력, 활동은 경험 위키에서 가져오고 문장은 경험 카드의 「이력서 한 줄」을 그대로 쓴다.');
   s('K02', '기본 정보와 기술', '#/resume', '기술은 누르면 이력서에 넣고 뺀다. 쉼표로 여러 개를 한꺼번에 더할 수 있다.', { run: (T) => steps(T, sec('project'), sec('profile'), sec('skills')) });
@@ -290,16 +290,17 @@
   s('K14', '경험 위키에서 가져오기: 고름', '#/resume', '', { run: (T) => steps(T, () => T.click('[data-act=import]'), () => T.click('#modal-root .choice input')) });
   s('K15', '가져오기: 모두 이력서에 있음', '#/resume', '', { prep: (S) => S.projects().forEach((p) => { if (!S.resume().entries.some((e) => e.projectId === p.id)) S.addResumeEntry({ section: 'project', title: p.title, projectId: p.id, period: { start: '2025-01', end: '2025-02' } }); }), run: (T) => T.click('[data-act=import]') });
   s('K16', '가져오기: 프로젝트가 없음', '#/resume', '', { as: 'new', run: (T) => T.click('[data-act=import]') });
-  s('K17', '버전 메뉴', '#/resume', '', { run: (T) => T.click('.topbar-actions [aria-haspopup]') });
-  s('K18', '버전 저장', '#/resume', '지금 이력서를 이름 붙여 남긴다. 비우면 「버전 N」.', { run: (T) => T.click('[data-top=save]') });
-  s('K19', '알림: 버전을 저장했어요', '#/resume', '', { run: (T) => steps(T, () => T.click('[data-top=save]'), () => T.type('#rs-vn', '모아페이 지원용'), () => T.ok()) });
-  s('K20', '지난 버전', '#/resume', '', { prep: (S) => { if (!S.resume().versions.length) S.saveResumeVersion('모아페이 지원용'); }, run: (T) => T.click('[data-top=versions]') });
-  s('K21', '지난 버전이 없음', '#/resume', '', { prep: (S) => { S.resume().versions = []; }, run: (T) => T.click('[data-top=versions]') });
-  const changed = (S) => { if (!S.resume().versions.length) S.saveResumeVersion('모아페이 지원용'); S.setResumeLine('e1', '쿼리 로그로 N+1을 찾아 모임 검색 응답을 1.8초에서 0.3초로 단축'); S.updateResumeProfile({ headline: '원인부터 찾는 백엔드 개발자' }); };
-  s('K22', '버전 비교', '#/resume', '지워진 글은 취소선, 더한 글은 강조.', { prep: changed, run: (T) => steps(T, () => T.click('[data-top=versions]'), () => T.click('[data-v=compare]')) });
-  s('K23', '버전 비교: 똑같음', '#/resume', '', { run: (T) => steps(T, () => T.click('[data-top=save]'), () => T.type('#rs-vn', '방금 저장'), () => T.ok(), () => T.click('[data-top=versions]'), () => T.click('[data-v=compare]')) });
-  s('K24', '알림: 버전으로 복원했어요', '#/resume', '복원하기 전 이력서는 버전으로 남는다. 경험 카드의 이력서 한 줄도 그때 문장으로 돌아간다.', { prep: changed, run: (T) => steps(T, () => T.click('[data-top=versions]'), () => T.click('[data-v=restore]')) });
-  s('K25', '알림: 버전을 삭제했어요', '#/resume', '', { prep: (S) => S.saveResumeVersion('모아페이 지원용'), run: (T) => steps(T, () => T.click('[data-top=versions]'), () => T.click('[data-v=del]')) });
+  const SUB = '#/resume/sr1';
+  s('K17', '제출용 이력서 메뉴', '#/resume', '마스터와 제출용 이력서를 오간다.', { run: (T) => T.click('.topbar-actions [aria-haspopup]') });
+  s('K18', '제출용 이력서 만들기', '#/resume', '지금 마스터를 복사한다. 이미 이력서가 있는 지원 기업은 고를 수 없다.', { run: (T) => T.click('[data-top=new]') });
+  s('K19', '제출용 이력서 만들기: 기업을 고름', '#/resume', '이름을 적지 않았으면 기업과 직무로 채운다.', { run: (T) => steps(T, () => T.click('[data-top=new]'), () => T.type('#rs-s-app', 'a2')) });
+  s('K20', '제출용 이력서 만들기: 이름이 빔', '#/resume', '', { run: (T) => steps(T, () => T.click('[data-top=new]'), () => T.ok()) });
+  s('K21', '알림: 마스터를 복사해 만들었어요', '#/resume', '만들면 그 이력서로 간다.', { run: (T) => steps(T, () => T.click('[data-top=new]'), () => T.type('#rs-s-app', 'a2'), () => T.ok(), () => T.wait(150)) });
+  s('K22', '제출용 이력서', SUB, '마스터와 같은 화면이다. 여기서 고쳐도 경험 카드와 마스터는 바뀌지 않고, 카드와 마스터를 고쳐도 여기는 그대로다.');
+  s('K23', '제출용 이력서: 항목 펼침', SUB, '줄마다 넣고 빼고, 문장을 바로 고친다. 마스터에서 꺼 둔 줄도 꺼진 채로 들어 있다.', { run: entry('re1') });
+  s('K24', '제출용 이력서: 더 보기 메뉴', SUB, '', { run: (T) => T.click('.topbar-actions [aria-label="더 보기"]') });
+  s('K36', '제출용 이력서: 줄 메뉴', SUB, '', { run: (T) => steps(T, entry('re1'), () => T.click('.rs-own:nth-child(2) [aria-haspopup]')) });
+  s('K25', '제출용 이력서: 이름과 지원 기업', SUB, '', { run: (T) => T.click('[data-top=edit]') });
   s('K26', '알림: 이력서를 복사했어요', '#/resume', '', { run: (T) => T.click('[data-top=copy]') });
   s('K27', '알림: 복사하지 못했어요', '#/resume', '', { run: (T) => { CAP.noCopy = true; return T.click('[data-top=copy]'); } });
   s('K28', '알림: 이력서에서 뺐어요', '#/resume', '', { run: (T) => T.click('[data-act=entry-del][data-id=re2]') });
@@ -309,7 +310,7 @@
   s('K32', '빈 이력서', '#/resume', '채우지 않은 자리는 종이에 옅은 글로 보인다.', { as: 'new' });
 
   s('K33', '이력서 한 줄이 없는 카드', '#/resume', '문장을 쓰기 전에는 체크할 수 없다.', { prep: (S) => { S.get('e1').resumeLine = ''; }, run: entry('re1') });
-  s('K34', '지난 버전: 복원한 뒤', '#/resume', '복원하기 전 이력서가 목록에 남아 있다.', { prep: changed, run: (T) => steps(T, () => T.click('[data-top=versions]'), () => T.click('[data-v=restore]'), () => { document.getElementById('toast-root').innerHTML = ''; }, () => T.click('[data-top=versions]')) });
+  s('K34', '제출용 이력서: 삭제 확인', SUB, '카드와 마스터, 지원 기업은 그대로 남는다.', { run: (T) => T.click('[data-top=del]') });
   s('K35', '기간 달 고르기', '#/resume', '달은 달력에서만 고른다. 끝은 시작한 달부터. 「지우기」로 비우면 진행 중이다.', { run: (T) => steps(T, entry('re2'), () => T.click('[data-act=form]'), () => T.click('[data-ef=end][data-id=re2]')) });
 
   /* ============================================================ */
@@ -490,6 +491,8 @@
   m('S21', '마스터 이력서: 편집', '#/resume', '');
   m('S22', '마스터 이력서: 미리보기', '#/resume', '', { run: (T) => T.click('[data-v=preview]') });
   m('S23', '지원 기업', '#/apply', '');
+  m('S41', '제출용 이력서: 편집', '#/resume/sr1', '', { run: (T) => steps(T, () => T.click('[data-act=entry][data-id=re1]')) });
+  m('S42', '제출용 이력서: 메뉴', '#/resume/sr1', '', { run: (T) => T.click('.topbar-actions [aria-haspopup]') });
   m('S24', '지원 기업: 공고', '#/apply/a1', '');
   m('S25', '자소서: 문항 목록', '#/apply/a1/essay', '문항 목록과 글을 따로 본다.');
   m('S26', '자소서: 문항', '#/apply/a1/essay', '', { run: (T) => T.click('[data-ae-sel=aq2]') });

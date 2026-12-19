@@ -1,11 +1,11 @@
-/* 마스터 이력서 — #/resume
+/* 이력서 — #/resume (마스터), #/resume/:id (제출용)
    왼쪽에서 고치면 오른쪽 종이가 바로 바뀐다 (1100px 아래에서는 편집 | 미리보기 중 하나).
    프로젝트·경력·활동은 경험 위키의 프로젝트를 가져와 그 프로젝트의 경험 카드를 고른다. 문장은 언제나 카드의 「이력서 한 줄」 그대로이고,
-   여기서 고치면 카드도 함께 바뀐다 (S.setResumeLine). 학력·교육과 수상·자격만 직접 쓴다. */
+   여기서 고치면 카드도 함께 바뀐다 (S.setResumeLine). 학력·교육과 수상·자격만 직접 쓴다.
+   제출용 이력서는 마스터를 복사해 회사에 맞게 고친다. 모두 글자라서 여기서 고쳐도 카드와 마스터는 그대로다. 같은 화면을 쓰고, 고치는 이력서(doc)만 다르다. */
 (function (App) {
   const S = App.store; const I = App.icon;
   const esc = (s) => App.ui.esc(s);
-  const clone = (o) => JSON.parse(JSON.stringify(o));
   const clean = (s) => String(s || '').trim().replace(/\s+/g, ' ');
   const meId = () => (App.auth.current() || {}).id;
 
@@ -13,7 +13,7 @@
   const SECTIONS = [['project', '프로젝트'], ['career', '경력'], ['activity', '활동'], ['education', '학력·교육'], ['award', '수상·자격']];
   const LABEL = Object.fromEntries(SECTIONS);
   const WIKI = new Set(['project', 'career', 'activity']); // 경험 위키에서 가져오는 섹션
-  const ADD_LABEL = { education: '학력 추가', award: '수상·자격 추가' };
+  const ADD_LABEL = { project: '프로젝트 추가', career: '경력 추가', activity: '활동 추가', education: '학력 추가', award: '수상·자격 추가' };
   const SKILL_GROUPS = ['언어', '프레임워크·라이브러리', 'DB·인프라', '도구·협업'];
   const PROFILE = [
     ['name', '이름', ''], ['headline', '한 줄 소개', '데이터로 병목을 찾는 백엔드 개발자'], ['email', '이메일', 'name@example.com'],
@@ -25,10 +25,14 @@
   };
   const PLACEHOLDER = { education: { title: '○○대학교 컴퓨터공학과', org: '학사 졸업 예정', role: '학점 3.8 / 4.5' }, award: { title: 'SQLD', org: '한국데이터산업진흥원' } };
 
+  const NEW_LABEL = { project: '새 프로젝트', career: '새 경력', activity: '새 활동', education: '새 학력', award: '새 수상·자격' };
+
   let ui = null; // 이 화면의 상태. render 마다 새로 만든다
   let redraw = null; // 화면이 떠 있을 때만
 
   /* ---------------- 데이터 ---------------- */
+  const sub = () => (ui && ui.id ? S.getSubmission(ui.id) : null); // 보고 있는 제출용 이력서. 마스터면 null
+  const doc = () => (ui && ui.id ? (sub() || {}).content : S.resume()); // 고치는 이력서
   const ym = (s) => String(s || '').replace('-', '.');
   // 프로젝트 기간(App.ui.period)과 같은 모양, 달까지만: 「2026.09 ~」 「2025.03 ~ 2025.06」. 수상·자격증은 취득한 달 하나
   function fmtPeriod(e) {
@@ -36,7 +40,7 @@
     if (e.section === 'award' || !p.start) return ym(p.start || p.end);
     return `${ym(p.start)} ~${p.end ? ` ${ym(p.end)}` : ''}`;
   }
-  const sorted = () => S.resume().entries.slice().sort((a, b) => (a.order || 0) - (b.order || 0));
+  const sorted = (d = doc()) => d.entries.slice().sort((a, b) => (a.order || 0) - (b.order || 0));
   const ofSection = (sec) => sorted().filter((e) => e.section === sec);
   const expIdOf = (b) => (b.source && b.source.type === 'card' ? b.source.expId : null);
   // 연결한 프로젝트가 보관함에 있거나 지워졌으면 이력서에서도 빠진다
@@ -55,7 +59,7 @@
   }
   // 지금 종이에 놓이는 내용
   function current() {
-    const r = S.resume();
+    const r = doc();
     const sections = SECTIONS.map(([key, label]) => ({
       key, label,
       items: ofSection(key).filter((e) => e.included && !gone(e)).map((e) => ({ e, lines: rowsOf(e).filter((x) => x.on) })).filter((x) => clean(x.e.title) || x.lines.length),
@@ -111,91 +115,46 @@
     return L.join('\n');
   }
 
-  /* ---------------- 버전 ---------------- */
-  // 저장할 때: 보이지 않는 줄은 뺀 것으로 (카드의 지금 문장은 S.saveResumeVersion 이 굳힌다)
-  function saveVersion(name) {
-    const live = new Map(current().sections.flatMap((s) => s.items).map(({ e, lines }) => [e.id, new Set(lines.map((l) => l.key))]));
-    const v = S.saveResumeVersion(clean(name));
-    v.snapshot.entries.forEach((e) => { if (!live.has(e.id)) e.included = false; else e.bullets.forEach((b) => { b.included = live.get(e.id).has(expIdOf(b) || b.id); }); });
-    S.touch(); return v;
+  /* ---------------- 제출용 이력서 ---------------- */
+  // 지금 마스터를 글자로 굳힌 복사본. 꺼 둔 것도 꺼진 채로 함께 담고, 문장이 빈 카드는 뺀다
+  function copyOfMaster() {
+    const m = S.resume();
+    return {
+      profile: m.profile, skills: m.skills.map(({ id, name, group, included }) => ({ id, name, group, included })),
+      entries: sorted(m).filter((e) => !gone(e)).map((e, i) => ({
+        id: e.id, section: e.section, title: e.title, org: e.org, role: e.role, period: e.period, projectId: null, included: e.included, order: i,
+        bullets: rowsOf(e).filter((x) => clean(x.text)).map((x, n) => ({ id: `${e.id}-${n}`, text: x.text, included: x.on })),
+      })),
+    };
   }
-  function flat(snap) { // 저장한 버전에서 보이던 것만
-    const entries = new Map(); const lines = new Map();
-    (snap.entries || []).filter((e) => e.included).forEach((e) => { entries.set(e.id, e); e.bullets.filter((b) => b.included && clean(b.text)).forEach((b) => lines.set(expIdOf(b) || b.id, { text: clean(b.text), e })); });
-    return { profile: snap.profile || {}, skills: (snap.skills || []).filter((s) => s.included).map((s) => s.name), entries, lines };
-  }
-  function flatNow() {
-    const c = current(); const entries = new Map(); const lines = new Map();
-    c.sections.forEach((s) => s.items.forEach((x) => { entries.set(x.e.id, x.e); x.lines.forEach((l) => lines.set(l.key, { text: clean(l.text), e: x.e })); }));
-    return { profile: c.profile, skills: c.skills.map((s) => s.name), entries, lines };
-  }
-  // 저장한 버전 → 지금 [{ group, before, after }]
-  function diff(v) {
-    const a = flat(v.snapshot), b = flatNow(); const out = [];
-    const add = (group, before, after) => { if (clean(before) !== clean(after)) out.push({ group, before: clean(before), after: clean(after) }); };
-    const head = (e) => (e ? [e.title, e.org, e.role].map(clean).filter(Boolean).join(', ') + (fmtPeriod(e) ? ` (${fmtPeriod(e)})` : '') : '');
-    PROFILE.forEach(([k, l]) => add(l, a.profile[k], b.profile[k]));
-    b.skills.filter((n) => !a.skills.includes(n)).forEach((n) => add('기술', '', n)); a.skills.filter((n) => !b.skills.includes(n)).forEach((n) => add('기술', n, ''));
-    SECTIONS.forEach(([key, label]) => {
-      new Set([...a.entries.keys(), ...b.entries.keys()]).forEach((id) => {
-        const x = a.entries.get(id), y = b.entries.get(id); if ((y || x).section !== key) return;
-        add(label, head(x), head(y));
-        new Set([...a.lines.keys(), ...b.lines.keys()]).forEach((lk) => {
-          const p = a.lines.get(lk), q = b.lines.get(lk); if ((q || p).e.id !== id) return;
-          add(clean((y || x).title) || label, p && p.text, q && q.text);
-        });
-      });
-    });
-    return out;
-  }
-  function saveVersionModal() {
+  const nameFor = (a) => clean(`${a.company} ${a.job}`).slice(0, 40);
+  function create(name, appId) { const s = S.createSubmission({ name, appId, content: copyOfMaster() }); App.ui.toast('마스터 이력서를 복사해 만들었어요'); App.navigate('#/resume/' + s.id); }
+  // 만들기(s 없음) · 이름과 지원 기업 고치기. 지원 하나에 하나라서 이미 이력서가 있는 기업은 고를 수 없다
+  function submissionModal(s) {
+    const apps = S.apps().filter((a) => { const x = S.submissionOf(a.id); return !x || x === s; });
     App.ui.modal({
-      title: '버전 저장', confirmText: '저장',
-      body: '<div class="field"><label class="label" for="rs-vn">버전 이름</label><input class="input" id="rs-vn" maxlength="40" placeholder="모아페이 지원용" autocomplete="off"></div>',
-      onConfirm(m) { const v = saveVersion(m.querySelector('#rs-vn').value); App.ui.toast(`「${v.name}」 버전을 저장했어요`); if (redraw) redraw(); },
-    });
-  }
-  function versionsModal() {
-    const vs = S.resume().versions;
-    App.ui.modal({
-      title: '지난 버전', cancelText: '닫기', hideConfirm: true,
-      body: vs.length ? `<ul class="list list-flush">${vs.map((v) => `<li class="list-row rs-v"><span class="list-row-main"><span class="list-row-title">${esc(v.name)}</span><span class="list-row-sub">${esc(App.ui.date(v.savedAt))}${esc(String(v.savedAt).slice(10))}</span></span>
-        <span class="list-row-actions"><button type="button" class="btn btn-ghost btn-sm" data-v="compare" data-id="${esc(v.id)}">비교</button><button type="button" class="btn btn-sm" data-v="restore" data-id="${esc(v.id)}">복원</button><button type="button" class="icon-btn" data-v="del" data-id="${esc(v.id)}" aria-label="${esc(v.name)} 삭제">${I('trash')}</button></span></li>`).join('')}</ul>`
-        : '<div class="empty"><div class="empty-title">아직 저장한 버전이 없어요</div><button type="button" class="btn" data-v="save">버전 저장</button></div>',
-      onOpen(root, close) {
-        root.querySelector('.modal-body').onclick = (ev) => {
-          const b = ev.target.closest('[data-v]'); if (!b) return; const act = b.dataset.v; if (act === 'save') return saveVersionModal();
-          const v = vs.find((x) => x.id === b.dataset.id); if (!v) return;
-          if (act === 'compare') compareModal(v);
-          if (act === 'restore') { close(); restore(v); }
-          if (act === 'del') { const i = S.resume().versions.indexOf(v); S.removeResumeVersion(v.id); versionsModal(); undoToast(`「${v.name}」 버전을 삭제했어요`, () => { S.resume().versions.splice(i, 0, v); S.touch(); App.ui.closeModal(); }); if (redraw) redraw(); }
-        };
+      title: s ? '제출용 이력서 수정' : '제출용 이력서 만들기', confirmText: s ? '저장' : '만들기',
+      body: `${apps.length ? `<div class="field"><label class="label" for="rs-s-app">지원 기업 ${App.ui.OPT}</label><select class="select" id="rs-s-app"><option value="">선택 안 함</option>${apps.map((a) => `<option value="${esc(a.id)}" ${s && s.appId === a.id ? 'selected' : ''}>${esc(a.company)} ${esc(a.job)}</option>`).join('')}</select></div>` : ''}
+        <div class="field"><label class="label" for="rs-s-name">이름 ${App.ui.REQ}</label><input class="input" id="rs-s-name" maxlength="40" autocomplete="off" placeholder="백엔드 지원용" value="${esc(s ? s.name : '')}" aria-describedby="rs-s-name-e"><p class="field-error" id="rs-s-name-e" role="alert" hidden></p></div>`,
+      onOpen(root) {
+        const app = root.querySelector('#rs-s-app'); const name = root.querySelector('#rs-s-name'); let auto = s ? null : '';
+        // 새로 만들 때 이름을 직접 적지 않았으면 고른 기업으로 채운다
+        if (app) app.onchange = () => { if (auto === null || name.value !== auto) return; const a = S.getApp(app.value); auto = a ? nameFor(a) : ''; name.value = auto; };
+      },
+      onConfirm(root) {
+        const el = root.querySelector('#rs-s-name'); const name = clean(el.value); const app = root.querySelector('#rs-s-app'); const appId = (app && app.value) || null;
+        if (!name) { App.ui.fieldError(el, '이름을 적어 주세요.'); el.focus(); return false; }
+        if (!s) { create(name, appId); return true; }
+        S.updateSubmission(s.id, { name, appId }); App.ui.toast('제출용 이력서를 저장했어요');
+        const h = document.querySelector('.topbar-h1'); if (h) h.textContent = name; document.title = `${name} | vita`; if (redraw) redraw(); return true;
       },
     });
   }
-  function compareModal(v) {
-    const list = diff(v); let last = '';
-    App.ui.modal({
-      title: `「${v.name}」 이후 바뀐 내용`, size: 'lg', cancelText: '닫기', confirmText: '이 버전으로 복원', hideConfirm: !list.length,
-      body: list.length ? `<ul class="rs-diff">${list.map((d) => { const g = d.group === last ? '' : `<h3>${esc(d.group)}</h3>`; last = d.group; return `<li>${g}${d.before ? `<p><del>${esc(d.before)}</del></p>` : ''}${d.after ? `<p><ins>${esc(d.after)}</ins></p>` : ''}</li>`; }).join('')}</ul>` : '<div class="empty">지금 이력서와 똑같아요.</div>',
-      onConfirm() { restore(v); },
-    });
+  function removeSubmission(s) {
+    App.ui.confirmRemove({ title: '제출용 이력서를 삭제할까요?', body: `<p>「${esc(s.name)}」 이력서를 삭제해요.</p>`, onConfirm() { S.removeSubmission(s.id); App.navigate('#/resume'); App.ui.toast(`「${s.name}」 이력서를 삭제했어요`); } });
   }
-  // 복원하기 전 이력서는 (저장한 적 없으면) 버전으로 남긴다
-  function restore(v) {
-    const prev = clone(S.resume());
-    if (!S.resume().versions.some((x) => !diff(x).length)) saveVersion('복원 전 이력서');
-    S.restoreResumeVersion(v.id);
-    // 경험 카드의 이력서 한 줄도 그 버전의 문장으로 (이력서와 카드는 같은 문장을 쓴다)
-    const lines = [];
-    v.snapshot.entries.forEach((e) => { if (WIKI.has(e.section)) e.bullets.forEach((b) => { const c = expIdOf(b) && S.get(expIdOf(b)); if (!c || !b.text || c.resumeLine === b.text) return; lines.push({ id: c.id, line: c.resumeLine }); S.setResumeLine(c.id, b.text); }); });
-    if (redraw) redraw();
-    undoToast(`「${v.name}」 버전으로 복원했어요${lines.length ? `. 경험 카드 ${lines.length}장의 이력서 한 줄도 바뀌었어요` : ''}`, () => {
-      Object.assign(S.resume(), prev);
-      lines.forEach((x) => { const c = S.get(x.id); if (c) c.resumeLine = x.line; });
-      S.touch();
-    });
-  }
+  // 지원 기업 화면에서: 그 기업의 이름으로 바로 만든다
+  App.submission = { createFor(app) { create(nameFor(app), app.id); } };
   function undoToast(msg, fn) { const me = meId(); App.ui.toast(msg, { action: '되돌리기', onAction() { if (meId() !== me) return; fn(); if (redraw) redraw(); } }); }
 
   /* ---------------- 경험 위키에서 가져오기 ---------------- */
@@ -232,12 +191,12 @@
   const moves = (act, attrs, i, n) => [i > 0 ? item(act, UP, '위로', `${attrs} data-dir="-1"`) : '', i < n - 1 ? item(act, DOWN, '아래로', `${attrs} data-dir="1"`) : ''];
 
   function profileBody() {
-    const pr = S.resume().profile;
+    const pr = doc().profile;
     return `<div class="rs-grid">${PROFILE.map(([k, l, ph]) => `<div class="${['email', 'phone', 'github', 'blog'].includes(k) ? '' : 'rs-wide'}"><label class="label" for="rs-p-${k}">${l}</label>
       ${k === 'intro' ? `<textarea class="textarea" id="rs-p-${k}" data-pf="${k}" rows="4" placeholder="${esc(ph)}">${esc(pr[k])}</textarea>` : `<input class="input" id="rs-p-${k}" data-pf="${k}" value="${esc(pr[k])}" placeholder="${esc(ph)}" autocomplete="off">`}</div>`).join('')}</div>`;
   }
   function skillsBody() {
-    const sk = S.resume().skills;
+    const sk = doc().skills;
     return `${sk.length ? `<div class="rs-skills">${sk.map((s) => `<span class="chip rs-skill ${s.included ? 'is-in' : ''}"><button type="button" class="rs-skill-t" data-act="skill" data-id="${esc(s.id)}" data-fk="s.${esc(s.id)}" aria-pressed="${!!s.included}">${I(s.included ? 'check' : 'plus', 14)}<span>${esc(s.name)}</span></button><button type="button" class="chip-x" data-act="skill-del" data-id="${esc(s.id)}" aria-label="${esc(s.name)} 삭제">${I('close', 14)}</button></span>`).join('')}</div>` : ''}
       <div class="rs-inline"><input class="input" data-skill data-fk="skill-new" aria-label="기술 추가" placeholder="Kafka, React" maxlength="40" autocomplete="off"><button type="button" class="btn" data-act="skill-add">추가</button></div>`;
   }
@@ -266,13 +225,14 @@
       ${rows.length ? `<ul class="rs-lines">${rows.map((r, i) => cardRowHTML(e, r, i, rows.length)).join('')}</ul>` : ''}
       ${cards.length ? '' : `<div class="rs-none"><span>아직 경험 카드가 없어요.</span><button type="button" class="btn btn-sm" data-chat data-chat-project="${esc(e.projectId)}">${I('chat', 16)}AI 채팅으로 만들기</button></div>`}`;
   }
+  // 직접 쓴 줄. 제출용 이력서에서는 줄마다 넣고 뺄 수 있다
   function manualBody(e) {
-    return `${formHTML(e)}<div class="rs-manual">${e.bullets.map((b, i) => `<div class="rs-inline"><input class="input" data-line="${esc(b.id)}" data-e="${esc(e.id)}" data-fk="l.${esc(b.id)}" value="${esc(b.text)}" aria-label="내용 ${i + 1}" placeholder="주요 과목, 활동, 성과" autocomplete="off"><button type="button" class="icon-btn" data-act="line-del" data-e="${esc(e.id)}" data-key="${esc(b.id)}" aria-label="이 줄 삭제">${I('close', 16)}</button></div>`).join('')}
+    return `${formHTML(e)}<div class="rs-manual">${e.bullets.map((b, i) => { const a = `data-e="${esc(e.id)}" data-key="${esc(b.id)}"`; return `<div class="rs-inline rs-own">${ui.id ? `<input type="checkbox" data-act="line" ${a} data-fk="c.${esc(b.id)}" ${b.included ? 'checked' : ''} aria-label="내용 ${i + 1} 이력서에 넣기">` : ''}<textarea class="textarea" rows="1" data-line="${esc(b.id)}" data-e="${esc(e.id)}" data-fk="l.${esc(b.id)}" aria-label="내용 ${i + 1}" placeholder="${WIKI.has(e.section) ? '맡은 일과 성과' : '주요 과목, 활동, 성과'}">${esc(b.text)}</textarea>${menu(`내용 ${i + 1}`, [...moves('line-move', a, i, e.bullets.length), item('line-del', I('trash', 16), '삭제하기', a)])}</div>`; }).join('')}
       <button type="button" class="btn btn-ghost btn-sm rs-add" data-act="line-add" data-id="${esc(e.id)}">${I('plus', 16)}내용 한 줄 추가</button></div>`;
   }
   function entryHTML(e, i, n) {
     const id = esc(e.id); const wiki = WIKI.has(e.section) && e.projectId; const off = gone(e); const open = !off && !!ui.entry[e.id];
-    const title = clean(e.title) || (e.section === 'education' ? '새 학력' : e.section === 'award' ? '새 수상·자격' : '제목 없음');
+    const title = clean(e.title) || (wiki ? '제목 없음' : NEW_LABEL[e.section]);
     const rows = wiki && !off ? rowsOf(e).filter((r) => r.kind === 'card') : [];
     const meta = off ? [S.getArchived(e.projectId) ? '보관함에 있는 프로젝트' : '지워진 프로젝트']
       : [fmtPeriod(e), wiki ? (!rows.length ? '경험 카드 없음' : e.included ? `경험 카드 ${rows.length}장 중 ${rows.filter((r) => r.on).length}장` : `경험 카드 ${rows.length}장`) : clean(e.org)].filter(Boolean);
@@ -289,28 +249,29 @@
   }
   function editorHTML() {
     const blank = isBlank(); const inn = (l) => l.filter((x) => x.included).length;
-    return `${sectionHTML('profile', '기본 정보', 0, profileBody)}${sectionHTML('skills', '기술', inn(S.resume().skills), skillsBody)}
+    return `${sectionHTML('profile', '기본 정보', 0, profileBody)}${sectionHTML('skills', '기술', inn(doc().skills), skillsBody)}
       ${SECTIONS.map(([key, label]) => { const list = ofSection(key); return sectionHTML(key, label, list.filter((e) => e.included && !gone(e)).length, () => `${list.map((e, i) => entryHTML(e, i, list.length)).join('')}
-        ${WIKI.has(key) ? `<button type="button" class="btn ${blank && key === 'project' ? 'btn-primary' : ''} rs-import" data-act="import" data-sec="${key}" data-fk="imp.${key}">${I('wiki', 16)}경험 위키에서 가져오기</button>` : `<button type="button" class="btn rs-import" data-act="entry-add" data-sec="${key}" data-fk="add.${key}">${I('plus', 16)}${ADD_LABEL[key]}</button>`}`); }).join('')}`;
+        ${WIKI.has(key) && !ui.id ? `<button type="button" class="btn ${blank && key === 'project' ? 'btn-primary' : ''} rs-import" data-act="import" data-sec="${key}" data-fk="imp.${key}">${I('wiki', 16)}경험 위키에서 가져오기</button>` : `<button type="button" class="btn rs-import" data-act="entry-add" data-sec="${key}" data-fk="add.${key}">${I('plus', 16)}${ADD_LABEL[key]}</button>`}`); }).join('')}`;
   }
   const actionsHTML = () => {
-    const n = S.resume().versions.length;
-    return `<div class="menu"><button type="button" class="btn btn-sm" aria-haspopup="menu" aria-expanded="false" aria-label="버전">${I('history', 16)}<span class="hide-mobile">버전</span></button><div class="menu-list"><button type="button" data-top="save">${I('file', 16)}버전 저장</button><button type="button" data-top="versions">${I('history', 16)}지난 버전${n ? `<span class="count">${n}</span>` : ''}</button></div></div>
-      <button type="button" class="btn btn-sm" data-top="copy" aria-label="텍스트 복사">${I('copy', 16)}<span class="hide-mobile">텍스트 복사</span></button>
-      <button type="button" class="btn btn-sm ${isBlank() ? '' : 'btn-primary'}" data-top="print">${I('print', 16)}인쇄<span class="hide-mobile"> / PDF</span></button>`;
+    const me = sub(); const link = (href, icon, label, on) => `<a href="${href}" ${on ? 'aria-current="page"' : ''}>${I(icon, 16)}<span class="truncate">${esc(label)}</span></a>`;
+    return `<div class="menu rs-subs"><button type="button" class="btn btn-sm" aria-haspopup="menu" aria-expanded="false" aria-label="제출용 이력서">${I('file', 16)}<span class="hide-mobile">제출용 이력서</span></button><div class="menu-list">${link('#/resume', 'resume', '마스터 이력서', !me)}${S.submissions().map((x) => link('#/resume/' + encodeURIComponent(x.id), 'file', x.name, x === me)).join('')}<hr><button type="button" data-top="new">${I('plus', 16)}제출용 이력서 만들기</button></div></div>
+      ${me ? '' : `<button type="button" class="btn btn-sm" data-top="copy" aria-label="텍스트 복사">${I('copy', 16)}<span class="hide-mobile">텍스트 복사</span></button>`}
+      <button type="button" class="btn btn-sm ${isBlank() ? '' : 'btn-primary'}" data-top="print">${I('print', 16)}인쇄<span class="hide-mobile"> / PDF</span></button>
+      ${me ? `<div class="menu"><button type="button" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-label="더 보기">${I('more')}</button><div class="menu-list">${me.appId ? `<a href="#/apply/${encodeURIComponent(me.appId)}">${I('building', 16)}지원 기업 보기</a>` : ''}<button type="button" data-top="edit">${I('edit', 16)}이름과 지원 기업</button><button type="button" data-top="copy">${I('copy', 16)}텍스트 복사</button><hr><button type="button" class="is-danger" data-top="del">${I('trash', 16)}삭제하기</button></div></div>` : ''}`;
   };
 
   /* ---------------- 화면 ---------------- */
-  function freshUI() {
-    ui = { view: 'edit', open: { project: true }, entry: {}, form: {}, draft: null };
+  function freshUI(id) {
+    ui = { id: id || null, view: 'edit', open: { project: true }, entry: {}, form: {}, draft: null };
     if (isBlank()) ui.open.profile = true;
     return ui;
   }
   App.screens.resume = {
-    title: '마스터 이력서', bar: true,
+    title(params) { const s = params.id && S.getSubmission(params.id); return s ? s.name : '마스터 이력서'; }, bar: true,
     actions: () => actionsHTML(),
-    render() {
-      freshUI();
+    render(params) {
+      freshUI(params.id);
       const seg = (v, l) => `<button type="button" class="seg-btn ${ui.view === v ? 'is-on' : ''}" aria-pressed="${ui.view === v}" data-act="view" data-v="${v}">${l}</button>`;
       return `<div class="page rs-page" data-view="${ui.view}"><div class="rs-left"><header class="rs-top"><div class="seg">${seg('edit', '편집')}${seg('preview', '미리보기')}</div></header>
         <div class="rs-editor" data-editor>${editorHTML()}</div></div>
@@ -326,7 +287,7 @@
         const read = () => new Map([...paper.querySelectorAll('[data-k]')].map((el) => [el.dataset.k, el.textContent]));
         const before = read(); paper.innerHTML = paperHTML();
         const hits = [...paper.querySelectorAll('[data-k]')].filter((el) => before.get(el.dataset.k) !== el.textContent);
-        if (hits.length > 12) return; // 복원처럼 통째로 바뀐 때는 강조하지 않는다
+        if (hits.length > 12) return; // 한꺼번에 많이 바뀐 때는 강조하지 않는다
         hits.forEach((el) => el.classList.add('rs-hit'));
         if (!hits.length || !preview.clientHeight || preview.scrollHeight <= preview.clientHeight) return;
         const box = preview.getBoundingClientRect(), r = hits[0].getBoundingClientRect();
@@ -334,93 +295,95 @@
       }
       function draw(o = {}) {
         const fk = o.focus || (document.activeElement && editor.contains(document.activeElement) ? document.activeElement.dataset.fk : '');
-        editor.innerHTML = editorHTML(); if (top) top.innerHTML = actionsHTML(); paintPaper();
+        editor.innerHTML = editorHTML(); growAll(); if (top) top.innerHTML = actionsHTML(); paintPaper();
         if (o.reveal) { const el = editor.querySelector(`[data-entry="${CSS.escape(o.reveal)}"]`); if (el) { el.scrollIntoView({ block: 'center' }); const b = el.querySelector('.rs-lines input:not([disabled]), .rs-entry-t'); if (b) b.focus({ preventScroll: true }); } return; }
         const t = fk && (editor.querySelector(`[data-fk="${CSS.escape(fk)}"]`) || (o.sel && editor.querySelector(o.sel))); const el = t || (o.sel && editor.querySelector(o.sel));
         if (el) { el.focus({ preventScroll: !o.sel }); if (o.caret && el.setSelectionRange) el.setSelectionRange(el.value.length, el.value.length); }
         if (o.caret) grow(el);
       }
-      const grow = (ta) => { if (ta && ta.matches && ta.matches('[data-draft]')) { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 2 + 'px'; } };
+      const growAll = () => editor.querySelectorAll('[data-line]').forEach(grow);
+      const grow = (ta) => { if (ta && ta.offsetParent && ta.matches('[data-draft], [data-line]')) { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 2 + 'px'; } };
       redraw = (o) => draw(o);
       // 종이 크기: 넓으면 A4 한 장을 줄여서, 좁으면 화면 너비에 맞춰 흐르게
       const fit = () => { const w = preview.clientWidth - 2 * parseFloat(getComputedStyle(preview).paddingLeft); if (w <= 0) return; const flow = w < 480 || (w < 680 && window.innerWidth <= 1100); paper.classList.toggle('is-flow', flow); paper.style.setProperty('--zoom', flow ? 1 : Math.min(1, w / SHEET)); };
-      const ro = new ResizeObserver(fit); ro.observe(preview); fit();
+      growAll();
+      const ro = new ResizeObserver(() => { fit(); growAll(); }); ro.observe(preview); fit();
 
       /* ----- 이력서 한 줄 수정 ----- */
       function commit() {
         const d = ui.draft; if (!d) return; ui.draft = null;
         const c = S.get(d.expId); const text = clean(d.text); if (!c || !text || meId() !== me) return;
         const first = !c.resumeLine; if (text !== c.resumeLine) S.setResumeLine(c.id, text);
-        const e = S.resumeEntry(d.eid); if (first && e) setLine(e, c.id, true);
+        const e = S.resumeEntry(d.eid, doc()); if (first && e) setLine(e, c.id, true);
       }
       function setLine(e, key, on) {
         ensureBullets(e); const b = bulletBy(e, key); if (!b) return;
-        S.updateResumeBullet(e.id, b.id, { included: on });
-        if (on && !e.included) S.updateResumeEntry(e.id, { included: true });
+        S.updateResumeBullet(e.id, b.id, { included: on }, doc());
+        if (on && !e.included) S.updateResumeEntry(e.id, { included: true }, doc());
       }
       const swap = (list, i, j) => { const l = list.slice(); [l[i], l[j]] = [l[j], l[i]]; return l; };
       function moveEntry(id, dir) {
-        const all = sorted(); const same = all.filter((x) => x.section === S.resumeEntry(id).section); const i = same.findIndex((x) => x.id === id); if (!same[i + dir]) return;
-        S.reorderResumeEntries(swap(all, all.indexOf(same[i]), all.indexOf(same[i + dir])).map((x) => x.id));
+        const all = sorted(); const same = all.filter((x) => x.section === S.resumeEntry(id, doc()).section); const i = same.findIndex((x) => x.id === id); if (!same[i + dir]) return;
+        S.reorderResumeEntries(swap(all, all.indexOf(same[i]), all.indexOf(same[i + dir])).map((x) => x.id), doc());
       }
       function moveLine(e, key, dir) {
         ensureBullets(e); const rows = rowsOf(e); const i = rows.findIndex((r) => r.key === key); if (!rows[i + dir]) return;
-        const ids = e.bullets.map((b) => b.id); S.reorderResumeBullets(e.id, swap(ids, ids.indexOf(rows[i].b.id), ids.indexOf(rows[i + dir].b.id)));
+        const ids = e.bullets.map((b) => b.id); S.reorderResumeBullets(e.id, swap(ids, ids.indexOf(rows[i].b.id), ids.indexOf(rows[i + dir].b.id)), doc());
       }
       function addSkills() {
         const inp = editor.querySelector('[data-skill]'); const names = inp.value.split(',').map(clean).filter(Boolean); if (!names.length) { inp.focus(); return; }
-        names.forEach((name) => { const cur = S.resume().skills.find((s) => s.name.toLowerCase() === name.toLowerCase()); if (cur) S.updateSkill(cur.id, { included: true }); else S.addSkill({ name, group: S.skillGroup(name) }); });
+        names.forEach((name) => { const cur = doc().skills.find((s) => s.name.toLowerCase() === name.toLowerCase()); if (cur) S.updateSkill(cur.id, { included: true }, doc()); else S.addSkill({ name, group: S.skillGroup(name) }, doc()); });
         draw({ focus: 'skill-new' });
       }
-      const putBack = (list, i, x) => { list.splice(i, 0, x); S.touch(); };
+      const putBack = (r, list, i, x) => { list.splice(i, 0, x); S.resumeSaved(r); }; // r: 그 줄이 있던 이력서
 
       function onClick(ev) {
         const a = ev.target.closest('[data-act]'); if (!a || a.matches('input')) return;
-        const act = a.dataset.act; const { id, e: eid, key, sec } = a.dataset; const en = S.resumeEntry(id || eid);
+        const act = a.dataset.act; const { id, e: eid, key, sec } = a.dataset; const r = doc(); const en = S.resumeEntry(id || eid, r);
         if (act === 'draft-cancel') { const k = ui.draft && ui.draft.expId; ui.draft = null; draw({ focus: 't.' + k }); return; }
         const was = ui.draft && ui.draft.expId; commit();
         switch (act) {
-          case 'view': ui.view = a.dataset.v; page.dataset.view = ui.view; page.querySelectorAll('[data-act=view]').forEach((b) => { const on = b === a; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', String(on)); }); if (was) draw(); window.scrollTo(0, 0); fit(); break;
+          case 'view': ui.view = a.dataset.v; page.dataset.view = ui.view; page.querySelectorAll('[data-act=view]').forEach((b) => { const on = b === a; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', String(on)); }); if (was) draw(); window.scrollTo(0, 0); fit(); growAll(); break;
           case 'draft-save': draw({ focus: 't.' + was }); break;
           case 'sec': ui.open[sec] = !ui.open[sec]; draw(); break;
           case 'import': importModal(sec); if (was) draw(); break;
           case 'entry': ui.entry[id] = !ui.entry[id]; draw(); break;
           case 'form': ui.form[id] = !ui.form[id]; draw(ui.form[id] ? { focus: '-', sel: `[data-ef=title][data-id="${CSS.escape(id)}"]` } : {}); break;
           case 'edit': { const c = S.get(key); if (!c) break; ui.draft = { expId: key, eid, text: c.resumeLine || '' }; draw({ focus: '-', sel: '[data-draft]', caret: true }); break; }
-          case 'entry-add': { const e = S.addResumeEntry({ section: sec, order: Math.max(-1, ...S.resume().entries.map((x) => x.order || 0)) + 1 }); ui.entry[e.id] = true; draw({ focus: '-', sel: `[data-ef=title][data-id="${CSS.escape(e.id)}"]` }); break; }
+          case 'entry-add': { const e = S.addResumeEntry({ section: sec, order: Math.max(-1, ...r.entries.map((x) => x.order || 0)) + 1 }, r); ui.entry[e.id] = true; draw({ focus: '-', sel: `[data-ef=title][data-id="${CSS.escape(e.id)}"]` }); break; }
           case 'entry-move': if (en) moveEntry(id, +a.dataset.dir); draw({ focus: 'e.' + id }); break;
-          case 'entry-del': { if (!en) break; const i = S.resume().entries.indexOf(en); S.removeResumeEntry(id); draw(); undoToast(en.projectId ? `「${clean(en.title)}」 프로젝트를 이력서에서 뺐어요` : `「${clean(en.title) || LABEL[en.section]}」 항목을 삭제했어요`, () => putBack(S.resume().entries, i, en)); break; }
-          case 'line-move': if (en) moveLine(en, key, +a.dataset.dir); draw({ focus: 'c.' + key }); break;
-          case 'line-add': { S.addResumeBullets(id, [{ text: '', source: { type: 'manual' } }]); const b = en.bullets[en.bullets.length - 1]; draw({ focus: 'l.' + b.id }); break; }
-          case 'line-del': { const b = en && bulletBy(en, key); if (!b) break; const i = en.bullets.indexOf(b); S.removeResumeBullet(en.id, b.id); draw(); if (clean(b.text)) undoToast('한 줄을 삭제했어요', () => putBack(en.bullets, i, b)); break; }
-          case 'skill': { const s = S.resume().skills.find((x) => x.id === id); if (s) S.updateSkill(id, { included: !s.included }); draw(); break; }
-          case 'skill-del': { const l = S.resume().skills; const i = l.findIndex((x) => x.id === id); const s = l[i]; if (!s) break; S.removeSkill(id); draw({ focus: 'skill-new' }); undoToast(`「${s.name}」 기술을 삭제했어요`, () => putBack(S.resume().skills, i, s)); break; }
+          case 'entry-del': { if (!en) break; const i = r.entries.indexOf(en); S.removeResumeEntry(id, r); draw(); undoToast(en.projectId ? `「${clean(en.title)}」 프로젝트를 이력서에서 뺐어요` : `「${clean(en.title) || LABEL[en.section]}」 항목을 삭제했어요`, () => putBack(r, r.entries, i, en)); break; }
+          case 'line-move': if (en) moveLine(en, key, +a.dataset.dir); draw({ focus: 'c.' + key, sel: `[data-fk="${CSS.escape('l.' + key)}"]` }); break;
+          case 'line-add': { S.addResumeBullets(id, [{ text: '', source: { type: 'manual' } }], r); const b = en.bullets[en.bullets.length - 1]; draw({ focus: 'l.' + b.id }); break; }
+          case 'line-del': { const b = en && bulletBy(en, key); if (!b) break; const i = en.bullets.indexOf(b); S.removeResumeBullet(en.id, b.id, r); draw(); if (clean(b.text)) undoToast('한 줄을 삭제했어요', () => putBack(r, en.bullets, i, b)); break; }
+          case 'skill': { const s = r.skills.find((x) => x.id === id); if (s) S.updateSkill(id, { included: !s.included }, r); draw(); break; }
+          case 'skill-del': { const l = r.skills; const i = l.findIndex((x) => x.id === id); const s = l[i]; if (!s) break; S.removeSkill(id, r); draw({ focus: 'skill-new' }); undoToast(`「${s.name}」 기술을 삭제했어요`, () => putBack(r, r.skills, i, s)); break; }
           case 'skill-add': addSkills(); break;
           default: break;
         }
       }
       function onChange(ev) {
         const t = ev.target; const act = t.dataset.act;
-        if (act === 'entry-on') { commit(); S.updateResumeEntry(t.dataset.id, { included: t.checked }); draw(); }
-        else if (act === 'line') { const on = t.checked; commit(); const e = S.resumeEntry(t.dataset.e); if (e) setLine(e, t.dataset.key, on); draw(); }
-        else if (t.dataset.pf) S.updateResumeProfile({ [t.dataset.pf]: t.value.trim() });
+        if (act === 'entry-on') { commit(); S.updateResumeEntry(t.dataset.id, { included: t.checked }, doc()); draw(); }
+        else if (act === 'line') { const on = t.checked; commit(); const e = S.resumeEntry(t.dataset.e, doc()); if (e) setLine(e, t.dataset.key, on); draw(); }
+        else if (t.dataset.pf) S.updateResumeProfile({ [t.dataset.pf]: t.value.trim() }, doc());
       }
       // 글자를 칠 때는 편집 쪽을 다시 그리지 않는다
       function onInput(ev) {
         const t = ev.target; const d = t.dataset;
-        if (d.pf) S.updateResumeProfile({ [d.pf]: t.value });
+        if (d.pf) S.updateResumeProfile({ [d.pf]: t.value }, doc());
         else if (t.matches('[data-draft]')) { if (!ui.draft) return; ui.draft.text = t.value; t.closest('.rs-edit').querySelector('[data-draft-n]').textContent = clean(t.value).length; grow(t); }
-        else if (d.line) S.updateResumeBullet(d.e, d.line, { text: t.value });
+        else if (d.line) { if (/\n/.test(t.value)) t.value = t.value.replace(/\s*\n\s*/g, ' '); S.updateResumeBullet(d.e, d.line, { text: t.value }, doc()); grow(t); } // 한 줄이라 줄바꿈은 넣지 않는다
         else if (d.ef) {
-          const e = S.resumeEntry(d.id); if (!e) return; const v = t.value;
+          const e = S.resumeEntry(d.id, doc()); if (!e) return; const v = t.value;
           if (d.ef === 'start' || d.ef === 'end') {
             const val = (k) => { const el = editor.querySelector(`[data-ef=${k}][data-id="${CSS.escape(d.id)}"]`); return el ? el.value : ''; };
             if (d.ef === 'start') { const end = editor.querySelector(`[data-ef=end][data-id="${CSS.escape(d.id)}"]`); if (end) end.dataset.min = v; } // 끝은 시작부터 고른다
             const p = e.section === 'award' ? { start: v, end: v } : { start: val('start'), end: val('end') };
             const bad = !!(p.start && p.end && p.end < p.start); editor.querySelector(`[data-perr="${CSS.escape(d.id)}"]`).hidden = !bad; if (bad) return;
-            S.updateResumeEntry(d.id, { period: p });
+            S.updateResumeEntry(d.id, { period: p }, doc());
           } else {
-            S.updateResumeEntry(d.id, { [d.ef]: v });
+            S.updateResumeEntry(d.id, { [d.ef]: v }, doc());
             if (d.ef === 'title') { const el = editor.querySelector(`[data-title="${CSS.escape(d.id)}"]`); if (el && clean(v)) el.textContent = clean(v); }
           }
         } else return;
@@ -435,14 +398,15 @@
       function onTop(ev) {
         const b = ev.target.closest('[data-top]'); if (!b) return; const open = !!ui.draft; commit(); if (open) draw();
         const act = b.dataset.top;
-        if (act === 'save') saveVersionModal();
-        if (act === 'versions') versionsModal();
+        if (act === 'new') submissionModal(null);
+        if (act === 'edit') submissionModal(sub());
+        if (act === 'del') removeSubmission(sub());
         if (act === 'print') window.print();
         if (act === 'copy') { const done = (ok) => App.ui.toast(ok ? '이력서를 복사했어요' : '복사하지 못했어요'); if (navigator.clipboard) navigator.clipboard.writeText(plainText()).then(() => done(true), () => done(false)); else done(false); }
       }
       // PDF 파일 이름
-      const title = document.title;
-      const beforePrint = () => { const n = clean(S.resume().profile.name); document.title = n ? `${n} 이력서` : '이력서'; };
+      let title = '';
+      const beforePrint = () => { title = document.title; const n = clean(doc().profile.name); document.title = n ? `${n} 이력서` : '이력서'; };
       const afterPrint = () => { document.title = title; };
       const onLeave = () => commit();
 
@@ -450,10 +414,11 @@
       if (top) top.addEventListener('click', onTop);
       window.addEventListener('beforeprint', beforePrint); window.addEventListener('afterprint', afterPrint); window.addEventListener('pagehide', onLeave);
       return () => {
-        if (meId() === me) {
+        const r = doc(); // 지운 제출용 이력서면 없다
+        if (meId() === me && r) {
           commit();
           // 아무것도 적지 않은 새 항목은 남기지 않는다
-          S.resume().entries.filter((e) => !WIKI.has(e.section) && !clean(e.title) && !clean(e.org) && !e.bullets.some((b) => clean(b.text))).forEach((e) => S.removeResumeEntry(e.id));
+          r.entries.filter((e) => !e.projectId && !clean(e.title) && !clean(e.org) && !e.bullets.some((b) => clean(b.text))).forEach((e) => S.removeResumeEntry(e.id, r));
         }
         redraw = null; ui = null; ro.disconnect();
         window.removeEventListener('beforeprint', beforePrint); window.removeEventListener('afterprint', afterPrint); window.removeEventListener('pagehide', onLeave);
