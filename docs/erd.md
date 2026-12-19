@@ -303,8 +303,7 @@ erDiagram
 | star_situation / star_task / star_action / star_result | text **NOT NULL** default '' | 장면 속 내 역할은 과제(T)에 쓴다 |
 | resume_line | varchar(200) **NOT NULL** default '' | 명사형 종결. **마스터 이력서와 같은 문장을 공유하는 원본** |
 | retrospect | text **NOT NULL** default '' | |
-| source | enum(`chat`,`github`,`manual`) | 만든 경로. 바꾸지 않는다. GitHub 배지는 근거가 있는지로 판단한다 |
-| evidence | jsonb **NOT NULL** default '{"commits":[],"prs":[],"files":[]}' | GitHub 근거(아래) |
+| evidence | jsonb **NOT NULL** default '{"commits":[],"prs":[],"files":[]}' | GitHub 근거(아래). 하나라도 있으면 카드에 GitHub 배지를 보인다 |
 | version | int default 1 | 낙관적 잠금. 제목·STAR·역량·이력서 한 줄·근거가 바뀔 때마다 +1. 회고만 고치면 올리지 않는다 |
 | archived_at | timestamptz? | 이 카드만 따로 보관했을 때 |
 | created_at / updated_at | timestamptz | |
