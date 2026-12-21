@@ -1,5 +1,5 @@
 /* AI 채팅의 AI (목업): App.chat — 대화방은 프로젝트의 것이고, 카드를 고르는 건 AI 의 일이다.
-   말을 들으면 그 프로젝트에서 가장 맞는 카드(없으면 새 카드)의 알맞은 칸에 바로 담고(respond), 그 카드의 빈칸을 이어서 묻는다.
+   말을 들으면 그 프로젝트에서 가장 맞는 카드(없으면 새 카드)의 알맞은 칸에 바로 담고(respond), 빈칸을 이어서 묻는다. 한 말에 여러 이야기가 있으면 카드 여러 장에 나눠 담는다.
    어느 카드에 담았는지는 답에 적고(touch), 오른쪽 카드 목록이 그 카드로 옮겨 가 바뀐 칸을 보여 준다.
    메모(memo)는 사용자가 카드에서 직접 쓰는 칸이라 여기서 다루지 않는다.
    GitHub 근거가 있는 카드는 그 커밋·PR·코드를 들어 이유와 결과를 묻고(grounded), 말에 맞는 찾은 작업이 있으면 그 근거를 카드에 붙인다(findWork).
@@ -43,18 +43,18 @@
   const waiting = (chat) => chat.msgs.filter((m) => m.who === 'me' && !m.done && !m.command && !m.hold);
   // 이 말이 들어갈 칸: 분명하면 그 칸, 아니면 바로 앞에서 이 카드에 대해 물어본 칸
   // (목업: 물은 칸을 msg.stage 에 남겨 두고 쓴다. 실제 서비스는 AI 가 앞의 질문과 답을 읽고 그때그때 정한다)
-  function fieldOf(chat, m, card) {
+  function fieldOf(chat, m, text, card) {
     let asked = null; for (const x of chat.msgs) { if (x === m) break; if (x.who === 'ai') asked = (x.card || null) === (card ? card.id : null) ? x.stage || null : null; }
-    const guess = inferField(m.text, null);
+    const guess = inferField(text, null);
     if (!asked) return guess === 'situation' && card && !missingOf(card).length ? 'action' : guess; // 다 채운 카드에 더하는 말은 행동으로
     if (guess === 'result' || guess === 'situation' || asked === 'result') return guess === 'result' ? 'result' : asked;
-    if (asked === 'task') return /(기로 했|맡|담당|역할|책임|해야|목표)/.test(m.text) ? 'task' : guess;
+    if (asked === 'task') return /(기로 했|맡|담당|역할|책임|해야|목표)/.test(text) ? 'task' : guess;
     return asked === 'action' ? 'action' : guess;
   }
-  // → { fields:{ situation:[...], ... }, text, msgs }
-  function collect(chat, card) {
-    const out = { fields: {}, text: '', msgs: waiting(chat) };
-    out.msgs.forEach((m) => { const t = m.text.replace(LEAD, '').trim() || m.text; const f = fieldOf(chat, m, card); (out.fields[f] = out.fields[f] || []).push(t); out.text += (out.text ? ' ' : '') + t; });
+  // said: [{ m: 내 말, text: 그 가운데 이 카드에 담을 글 }] → { fields:{ situation:[...], ... }, text }
+  function collect(chat, card, said) {
+    const out = { fields: {}, text: '' };
+    said.forEach(({ m, text }) => { const t = text.replace(LEAD, '').trim() || text; const f = fieldOf(chat, m, text, card); (out.fields[f] = out.fields[f] || []).push(t); out.text += (out.text ? ' ' : '') + t; });
     return out;
   }
 
@@ -102,6 +102,23 @@
     if (m && m.total > score(cur, text).total + 2) return m.card;
     return newStory(cur, text) ? null : cur;
   }
+  // 한 말에 든 이야기를 카드마다 나눈다 → [{ card: 카드 | null(새 카드), text }]
+  // (목업: 「다른 이야기인데,」로 여는 문장은 새 카드로, 제목이 꽤 겹치는 다른 카드가 있는 문장은 그 카드로 나눈다. 실제 서비스는 AI 가 읽고 나눈다)
+  function split(chat, text) {
+    const parts = [];
+    text.trim().split(/(?<=[.!?])\s+|\n+/).forEach((s) => {
+      const cur = parts[parts.length - 1]; const bare = cur && cur.text.replace(LEAD, '').length < 6; // 「다른 이야기인데요.」만 말한 뒤면 이어지는 이야기
+      if (cur && !bare) {
+        if (LEAD.test(s)) { parts.push({ card: null, text: s }); return; }
+        const m = match(chat.projectId, s, cur.card && cur.card.id);
+        if (m && m.total > (cur.card ? score(cur.card, s).total : 0) + 2) { parts.push({ card: m.card, text: s }); return; }
+      }
+      if (cur) cur.text += ` ${s}`; else parts.push({ card: null, text: s });
+      if (parts.length === 1) parts[0].card = route(chat, parts[0].text);
+    });
+    const told = parts.filter((p, i) => !i || p.text.replace(LEAD, '').length >= 6);
+    return told.filter((p, i) => { const same = p.card && told.slice(0, i).find((x) => x.card === p.card); if (same) same.text += ` ${p.text}`; return !same; });
+  }
 
   // ---------- 카드에 담기 ----------
   // 새 카드 제목: 첫 문장을 이름꼴로. 길면 마지막 절
@@ -139,33 +156,42 @@
       e.resumeLine = line;
     };
   }
-  // 담지 않은 말을 모두 카드 하나에 담는다 (card 가 없으면 새 카드). work: 같은 이야기인 찾은 작업 — 그 근거를 카드에 붙이고 작업을 이 카드에 이어 붙인다
-  // → { card, created, fields, before, work } | null
-  function feed(chat, card, work) {
-    const c = collect(chat, card); if (!c.msgs.length) return null;
-    const changes = STAGES.filter((f) => c.fields[f]).map((f) => ({ field: f, add: c.fields[f].map(polish).join(' ') }));
-    // 역량도 AI 가 더 맞다고 보는 것으로: 대화로 만든 카드는 이야기 전체에서 다시 고르고, 다른 카드는 빈자리만 채운다
-    const whole = card && card.auto ? App.ai.extractKeywords(`${STAGES.map((f) => card.star[f]).join(' ')} ${c.text}`) : [];
-    const keywords = whole.length ? whole : App.keywords.clean([...(card ? card.keywords : []), ...App.ai.extractKeywords(c.text)]).slice(0, MAX_KW);
-    const added = {}; changes.forEach((ch) => { added[ch.field] = ch.add; });
-    const seed = (c.fields.action || c.fields.situation || c.fields.result || c.fields.task)[0];
-    const patch = (e) => { settle(added)(e); if (work) e.evidence = mergeEvidence(e.evidence, work.evidence); };
-    const r = S.feed(chat.id, { cardId: card ? card.id : null, changes, keywords, title: card ? '' : draftTitle(seed), patch, links: work ? [work.key] : [] }); if (!r) return null;
-    c.msgs.forEach((m) => S.updateMsg(chat.id, m.id, { done: true, card: r.card.id }));
-    const also = r.before ? [['title', r.before.title !== r.card.title], ['keywords', r.before.keywords.join() !== r.card.keywords.join()]].filter(([, x]) => x).map(([f]) => f) : [];
-    return Object.assign(r, { work, fields: changes.map((ch) => ch.field).concat(also, work ? ['evidence'] : []) });
+  // 담지 않은 말을 카드에 담는다. 이야기가 여럿이면 카드 여러 장에. work: 같은 이야기인 찾은 작업 — 그 근거를 카드에 붙이고 작업을 이 카드에 이어 붙인다
+  // → [{ card, created, fields, before, work }] | null
+  function feed(chat, text) {
+    const msgs = waiting(chat); const me = msgs.pop(); if (!me) return null; const works = [];
+    const plans = split(chat, text).map(({ card, text: t }, i) => {
+      const work = findWork(chat, card, t, works); if (work) works.push(work);
+      const c = collect(chat, card, (i ? [] : msgs.map((m) => ({ m, text: m.text }))).concat({ m: me, text: t }));
+      const changes = STAGES.filter((f) => c.fields[f]).map((f) => ({ field: f, add: c.fields[f].map(polish).join(' ') }));
+      // 역량도 AI 가 더 맞다고 보는 것으로: 대화로 만든 카드는 이야기 전체에서 다시 고르고, 다른 카드는 빈자리만 채운다
+      const whole = card && card.auto ? App.ai.extractKeywords(`${STAGES.map((f) => card.star[f]).join(' ')} ${c.text}`) : [];
+      const keywords = whole.length ? whole : App.keywords.clean([...(card ? card.keywords : []), ...App.ai.extractKeywords(c.text)]).slice(0, MAX_KW);
+      const added = {}; changes.forEach((ch) => { added[ch.field] = ch.add; });
+      const seed = (c.fields.action || c.fields.situation || c.fields.result || c.fields.task)[0];
+      const patch = (e) => { settle(added)(e); if (work) e.evidence = mergeEvidence(e.evidence, work.evidence); };
+      return { work, changes, item: { cardId: card ? card.id : null, changes, keywords, title: card ? '' : draftTitle(seed), patch, links: work ? [work.key] : [] } };
+    });
+    const done = S.feed(chat.id, plans.map((x) => x.item)); if (!done) return null;
+    msgs.concat(me).forEach((m) => S.updateMsg(chat.id, m.id, { done: true }));
+    return done.map((r, i) => {
+      const also = r.before ? [['title', r.before.title !== r.card.title], ['keywords', r.before.keywords.join() !== r.card.keywords.join()]].filter(([, x]) => x).map(([f]) => f) : [];
+      return Object.assign(r, { work: plans[i].work, fields: plans[i].changes.map((ch) => ch.field).concat(also, plans[i].work ? ['evidence'] : []) });
+    });
   }
-  // 담은 뒤에 할 말: 그 카드의 다음 빈칸. 어느 카드의 어느 칸에 담았는지는 touch 로 답 위에 붙는다 (같은 말을 두 번 하지 않는다)
-  function told(chat, r, focus) {
+  // 담은 뒤에 할 말: 담은 카드의 다음 빈칸. 어느 카드의 어느 칸에 담았는지는 touch 로 답 위에 붙는다 (같은 말을 두 번 하지 않는다)
+  function told(chat, list, focus) {
+    const many = list.length > 1; const r = list.find((x) => missingOf(x.card).length) || list[0]; // 빈칸이 있는 첫 카드를 묻는다
     const moved = !r.created && focus && focus !== r.card.id; // 펼쳐 둔 카드와 다른 카드에 담았다
-    let where = r.created ? (S.cardsOf(chat.projectId).length > 1 ? '있던 카드와 다른 이야기라 새 경험 카드를 만들었어요.' : '새 경험 카드를 만들었어요.') : moved ? '펼쳐 둔 카드보다 이 카드에 더 맞는 이야기라 여기에 담았어요.' : '';
-    const ref = r.work && leadRef(r.work.evidence);
-    if (ref) where = `${where ? where + ' ' : ''}${refName(ref)}에서 하신 일 같아 카드 근거로 붙였어요.`; // 찾아 둔 그 작업도 이 카드로 묶인다 (따로 카드가 되지 않게)
-    const touch = { card: r.card.id, title: r.card.title, created: r.created, fields: r.fields };
-    const refs = ref ? { refs: [ref] } : {};
+    let where = many ? `카드 ${list.length}장에 나눠 담았어요.` : r.created ? (S.cardsOf(chat.projectId).length > 1 ? '있던 카드와 다른 이야기라 새 경험 카드를 만들었어요.' : '새 경험 카드를 만들었어요.') : moved ? '펼쳐 둔 카드보다 이 카드에 더 맞는 이야기라 여기에 담았어요.' : '';
+    const refs = [];
+    list.forEach((x) => { const ref = x.work && leadRef(x.work.evidence); if (!ref) return; refs.push(ref); where = `${where ? where + ' ' : ''}${refName(ref)}에서 하신 일 같아 ${many ? `「${x.card.title}」 ` : ''}카드 근거로 붙였어요.`; }); // 찾아 둔 그 작업도 이 카드로 묶인다 (따로 카드가 되지 않게)
+    const out = Object.assign({ touch: list.map((x) => ({ card: x.card.id, title: x.card.title, created: x.created, fields: x.fields })) }, refs.length ? { refs } : {});
+    S.setFocus(chat.id, r.card.id);
     const miss = missingOf(r.card);
-    if (!miss.length) return Object.assign({ who: 'ai', card: r.card.id, touch, text: `${where ? where + ' ' : ''}${r.before && !missingOf(r.before).length ? '' : '네 칸이 모두 채워졌어요. '}더 있었던 일이 있으면 이어서 적어 주세요.` }, refs);
-    const q = ask(chat, miss[0], false, ref ? null : r.card); return Object.assign(q, { card: r.card.id, touch, text: where ? `${where}\n${q.text}` : q.text }, refs);
+    if (!miss.length) return Object.assign({ who: 'ai', text: `${where ? where + ' ' : ''}${many || (r.before && !missingOf(r.before).length) ? '' : '네 칸이 모두 채워졌어요. '}더 있었던 일이 있으면 이어서 적어 주세요.` }, out);
+    const q = ask(chat, miss[0], false, r.work ? null : r.card); const text = many ? `「${r.card.title}」 이야기를 이어서 물어볼게요. ${q.text}` : q.text;
+    return Object.assign(q, { card: r.card.id, text: where ? `${where}\n${text}` : text }, out);
   }
 
   // ---------- GitHub 근거 ----------
@@ -183,12 +209,12 @@
   }
   // 말에 맞는 찾은 작업 (아직 카드가 안 된 것). 레포를 읽을 수 없으면 찾지 않는다
   // 실제 서비스는 레포의 커밋 메시지·PR·파일을 검색한다. 목업은 그 프로젝트의 찾은 작업에서 낱말이 두 개 이상 겹치는 것을 고른다
-  function findWork(chat, card, text) {
+  function findWork(chat, card, text, used) {
     if (!App.repoFlow.canRead(S.getProject(chat.projectId))) return null;
     const words = new Set(tokens(text)); if (words.size < 2) return null;
     const own = mergeEvidence(card && card.evidence, { commits: [], prs: [], files: [] });
     const onCard = (d) => d.evidence.prs.some((p) => own.prs.some((x) => x.number === p.number)) || d.evidence.commits.some((c) => own.commits.some((x) => x.sha === c.sha));
-    const hits = S.leftDrafts(chat.projectId).filter((d) => !onCard(d)).map((d) => {
+    const hits = S.leftDrafts(chat.projectId).filter((d) => !used.includes(d) && !onCard(d)).map((d) => {
       const body = new Set(tokens([d.title, d.resumeLine, ...d.evidence.commits.map((c) => c.message), ...d.evidence.prs.map((p) => p.title)].join(' ')));
       return { d, n: [...words].filter((w) => body.has(w)).length };
     }).filter((x) => x.n >= 2).sort((a, b) => b.n - a.n);
@@ -243,7 +269,7 @@
     if (f === 'memo') return say('메모는 카드에서 직접 쓰는 칸이에요.');
     if (!f) return say(`경험 카드에는 ${name} 칸이 없어요. 제목, 역량, 상황, 과제, 행동, 결과, 이력서 한 줄을 고칠 수 있어요.`);
     const star = STAGES.includes(f);
-    const done = (verb, o) => { S.feed(chat.id, Object.assign({ cardId: card.id }, o)); return say(`${josa(name, '을', '를')} ${verb}.`, { card: card.id, touch: { card: card.id, title: card.title, created: false, fields: [f] } }); };
+    const done = (verb, o) => { S.feed(chat.id, [Object.assign({ cardId: card.id }, o)]); return say(`${josa(name, '을', '를')} ${verb}.`, { touch: [{ card: card.id, title: card.title, created: false, fields: [f] }] }); };
     const same = () => say('이미 그렇게 적혀 있어요.');
     if (f === 'keywords') {
       const bare = rest.replace(/\s/g, ''); const said = App.keywords.names().filter((n) => bare.includes(n.replace(/\s/g, '')));
@@ -259,7 +285,7 @@
       if (f === 'title') return say('제목은 비울 수 없어요. 바꿀 제목을 알려 주세요.');
       if (!now) return say('이미 비어 있어요.');
       if (f === 'resumeLine') return done('비웠어요', { patch: (e) => { e.resumeLine = ''; } });
-      return Object.assign(done('비웠어요', { changes: [{ field: f, after: '' }], patch: settle({}) }), { stage: f });
+      return Object.assign(done('비웠어요', { changes: [{ field: f, after: '' }], patch: settle({}) }), { card: card.id, stage: f });
     }
     const to = rest.match(new RegExp(`^["'「“‘]?(.+?)["'」”’]?\\s?(?:(?:으로|로|이?라고)\\s?(?:바꿔|고쳐|변경해|수정해|해)|이?라고\\s?(?:써|적어))${ASK}$`));
     if (to && !del) { const v = star ? sentence(to[1]) : to[1]; if (f === 'title' && v.length > 50) return say('제목은 50자까지 쓸 수 있어요.'); return v === now ? same() : set(v); }
@@ -284,14 +310,16 @@
       const want = tokens(which); const hit = S.cardsOf(chat.projectId).filter((e) => { const own = tokens(e.title); return want.length && want.every((w) => own.includes(w) || e.title.includes(w)); }); if (hit.length === 1) card = hit[0];
     }
     if (!card) return say('어느 카드를 지울까요? 오른쪽에서 카드를 먼저 골라 주세요.');
-    return proposal({ op: 'delete', cardId: card.id, before: JSON.parse(JSON.stringify(card)), after: null, fields: [], ids: [], cmds: [] });
+    return propose(chat, { changes: [{ op: 'delete', cardId: card.id, before: JSON.parse(JSON.stringify(card)), after: null, fields: [], links: [] }], cmds: [chat.msgs[chat.msgs.length - 1].id] });
   }
-  // 마지막으로 담은 일을 되돌린다 (오른쪽 위 「되돌리기」와 같다)
+  // 마지막 답이 바꾼 것을 모두 되돌린다 (오른쪽 위 「되돌리기」와 같다)
   const wantsUndo = (t) => new RegExp(`^(?:방금|아까)?\\s?(?:거|것|한 거|담은 거|바꾼 거|내용)?(?:을|를)?\\s?(?:되돌려|되돌리기|취소(?:해)?|원래대로(?: (?:해|돌려))?)${ASK}?$`).test(plain(t));
   function undo(chat) {
-    const r = S.revert(chat.id); if (!r) return say('되돌릴 내용이 없어요.');
-    if (r.removed) { S.setFocus(chat.id, null); return say(`방금 만든 「${r.removed.title}」 카드를 삭제했어요.`); }
-    return say(`「${r.card.title}」 카드에 방금 담은 내용을 되돌렸어요.`);
+    const changed = chat.last && !S.canRevert(chat.id); const r = S.revert(chat.id);
+    if (!r) return say(changed ? '그사이 카드가 바뀌어서 되돌리지 않았어요.' : '되돌릴 내용이 없어요.');
+    const n = r.restored.length + r.removed.length; const names = r.removed.map((e) => `「${e.title}」`).join(', ');
+    if (n > 1) return say(`방금 바꾼 카드 ${n}장을 모두 되돌렸어요.${names ? ` 새로 만든 ${names} 카드는 삭제했어요.` : ''}`);
+    return say(names ? `방금 만든 ${names} 카드를 삭제했어요.` : `「${r.restored[0].title}」 카드에 방금 담은 내용을 되돌렸어요.`);
   }
   const OK = '네+|넵|넹|예|응|어|ㅇㅇ|ㅇㅋ|ok|오케이|아니요?|아뇨|아니에요|맞아요?|맞습니다|그래요?|그렇습니다|좋아요?|알겠어요|알겠습니다|고마워요?|고맙습니다|감사해요|감사합니다|안녕|안녕하세요?|[ㅋㅎㅠㅜ]+';
   const isShort = (t) => new RegExp(`^(?:(?:${OK})(?:[\\s,.!~?]+|$))+$`, 'i').test(t.trim());
@@ -353,66 +381,82 @@
     if (wantsGithub(text)) return skip({ who: 'ai', kind: 'link', link: 'github', text: 'GitHub에서 찾은 작업은 이 프로젝트의 경험 카드로 만들어져요.' });
     if (isShort(text)) return skip(say('더 담고 싶은 이야기가 있으면 이어서 적어 주세요.'));
     if (wantsSummary(t)) return skip(say(S.cardsOf(chat.projectId).length ? '말씀하신 내용은 오른쪽 경험 카드에 바로 담고 있어요.' : '아직 담을 이야기가 없어요. 있었던 일을 한 줄만 들려주세요.'));
-    if (isStuck(t)) return skip(Object.assign(ask(chat, null, true), { card: focus }));
+    if (isStuck(t)) return skip(ask(chat, null, true));
     if (wantsNext(t)) { const card = focusCard(chat); const miss = card && missingOf(card)[0]; return skip(Object.assign(ask(chat, miss || 'situation', !miss, card), { card: focus })); }
     if (isRequest(t, text)) return skip(say(`겪은 일을 편하게 적으면 카드에 담을게요. 카드를 고치고 싶으면 ${HOW}`));
-    const to = route(chat, text);
-    const r = feed(chat, to, findWork(chat, to, text)); if (!r) return { who: 'ai', text: '아직 담을 이야기가 없어요. 있었던 일을 한 줄만 들려주세요.' };
+    const r = feed(chat, text); if (!r) return { who: 'ai', text: '아직 담을 이야기가 없어요. 있었던 일을 한 줄만 들려주세요.' };
     return told(chat, r, focus);
   }
   /* ---------- 허락 받기 (설정: 매번 묻기) ----------
-     카드를 만들거나 고치거나 지우기 전에, 무엇을 바꿀지 보여 주고 허락을 받는다.
-     바꿀 내용은 상태의 복사본에서 미리 해 보고(S.dry) 그 앞뒤 모습을 메시지에 담는다. 허락하면 그대로 반영하고, 그사이 카드가 바뀌었으면 반영하지 않는다.
-     msg.pending = { op:'create'|'update'|'delete', cardId, before, after, fields, ids:[카드에 담길 내 말], cmds:[부탁이었던 내 말. 목업에만 있다], next:허락한 뒤 AI 가 할 말, status:'wait'|'ok'|'no'|'fail'|'merged' } */
-  function proposal(p) {
-    const title = (p.before || p.after).title;
-    const names = (p.fields || []).map((f) => LABEL[f] || (f === 'keywords' ? '역량' : '')).filter(Boolean);
-    const text = p.op === 'create' ? `새 경험 카드 「${title}」${josa(title, '을', '를').slice(-1)} 만들까요?`
-      : p.op === 'delete' ? `「${title}」 카드를 삭제할까요?${S.linkCount([p.cardId]) ? ' 이 카드를 쓰고 있는 이력서와 지원 기업에서도 빠져요.' : ''} 삭제하면 되돌릴 수 없어요.`
+     카드를 만들거나 고치거나 지우기 전에, 무엇을 바꿀지 모두 한 번에 보여 주고 허락을 받는다. 허락·거절은 묶음 전체에 한다.
+     바꿀 내용은 상태의 복사본에서 미리 해 보고(S.dry) 그 앞뒤 모습을 메시지에 담는다. 허락하면 그대로 반영하고, 그사이 한 장이라도 바뀌었으면 아무것도 반영하지 않는다.
+     삭제는 설정과 상관없이 늘 묻는다. 묶음에 삭제가 하나라도 있으면 묶음 전체가 그렇다 (「항상 허용」과 「되돌리기」가 없다)
+     msg.pending = { changes:[{ op:'create'|'update'|'delete', cardId, before, after, fields, links }], next:허락한 뒤 AI 가 할 말, status:'wait'|'ok'|'no'|'fail'|'merged',
+       ids:[카드에 담길 내 말], cmds:[부탁이었던 내 말] } (ids, cmds 는 목업에만 있다) */
+  const waitingAsk = (chat) => chat.msgs.find((m) => m.pending && m.pending.status === 'wait'); // 기다리는 물음은 대화방마다 하나
+  const hasDelete = (changes) => changes.some((x) => x.op === 'delete');
+  const MORE = '더 있었던 일이 있으면 이어서 적어 주세요.';
+  function askText(changes) {
+    const dels = changes.filter((x) => x.op === 'delete'); const used = dels.length && S.linkCount(dels.map((x) => x.cardId));
+    if (changes.length > 1) return `카드 ${changes.length}장을 이렇게 바꿀까요?${used ? ' 삭제하는 카드를 쓰고 있는 이력서와 지원 기업에서도 빠져요.' : ''}${dels.length ? ' 카드 삭제가 들어 있어서 반영하면 되돌릴 수 없어요.' : ''}`;
+    const x = changes[0]; const title = (x.before || x.after).title; const names = x.fields.map((f) => LABEL[f] || (f === 'keywords' ? '역량' : '')).filter(Boolean);
+    return x.op === 'create' ? `새 경험 카드 「${title}」${josa(title, '을', '를').slice(-1)} 만들까요?`
+      : x.op === 'delete' ? `「${title}」 카드를 삭제할까요?${used ? ' 이 카드를 쓰고 있는 이력서와 지원 기업에서도 빠져요.' : ''} 삭제하면 되돌릴 수 없어요.`
       : `「${title}」 카드의 ${names.length ? josa(names.join('·'), '을', '를') : '내용을'} 이렇게 바꿀까요?`;
-    return { who: 'ai', kind: 'confirm', card: p.op === 'create' ? null : p.cardId, text, pending: Object.assign({ status: 'wait' }, p) };
+  }
+  // 묻는 답을 만든다. 이미 기다리는 물음이 있으면 닫고(merged) 그 내용까지 합쳐서 한 번만 묻는다
+  function propose(chat, { changes, next = null, ids = [], cmds = [] }) {
+    const open = waitingAsk(chat); const old = open ? open.pending : { changes: [], ids: [], cmds: [], next: null };
+    const all = old.changes.map((o) => {
+      const x = changes.find((y) => y.cardId === o.cardId); if (!x) return o;
+      return x.op === 'delete' ? x : { op: o.op, cardId: o.cardId, before: o.before, after: x.after, fields: [...new Set(o.fields.concat(x.fields))], links: o.links.concat(x.links) };
+    }).concat(changes.filter((x) => !old.changes.some((o) => o.cardId === x.cardId)));
+    const kept = all.filter((x) => x.op !== 'delete');
+    const then = next || (old.next && (!old.next.card || kept.some((x) => x.cardId === old.next.card)) ? old.next : { text: MORE });
+    const p = { changes: all, ids: old.ids.concat(ids), cmds: old.cmds.concat(cmds), status: 'wait',
+      next: kept.length ? Object.assign({}, then, { touch: kept.map((x) => ({ card: x.cardId, title: x.after.title, created: x.op === 'create', fields: x.fields })) }) : null };
+    p.ids.concat(p.cmds).forEach((id) => S.updateMsg(chat.id, id, { hold: true })); // 허락을 받을 때까지 다른 카드에 담지 않는다
+    if (open) S.updateMsg(chat.id, open.id, { pending: Object.assign({}, old, { status: 'merged' }) });
+    return { who: 'ai', kind: 'confirm', text: askText(all), pending: p };
   }
   function respond(chat) {
-    if (S.cardPerm() !== 'ask') return reply(chat);
-    const me = chat.msgs[chat.msgs.length - 1];
-    if (wantsDelete(me.text) != null) return reply(chat);
-    // 아직 답하지 않은 물음이 있고 같은 카드 이야기면, 그 물음을 닫고 합쳐서 한 번만 묻는다
-    const open = chat.msgs.slice().reverse().find((m) => m.pending && m.pending.status === 'wait' && m.pending.op !== 'delete');
+    const me = chat.msgs[chat.msgs.length - 1]; const open = waitingAsk(chat);
+    if (wantsDelete(me.text) != null || (S.cardPerm() !== 'ask' && !open)) return reply(chat);
+    // 기다리는 물음을 허락했다고 치고, 그 위에서 이번 말을 미리 담아 본다
     const r = S.dry(() => {
-      const c = S.getChat(chat.id); let base = null;
+      const c = S.getChat(chat.id);
       if (open) {
-        const a = S.applyProposal(c.id, open.pending);
-        if (!a.error) { base = open.pending; base.ids.forEach((id) => S.updateMsg(c.id, id, { done: true })); c.msgs.splice(c.msgs.length - 1, 0, Object.assign({ id: 'next', who: 'ai' }, base.next)); }
+        if (S.applyProposal(c.id, open.pending.changes).error) return { stale: true };
+        open.pending.ids.forEach((id) => S.updateMsg(c.id, id, { done: true })); if (open.pending.next) c.msgs.splice(c.msgs.length - 1, 0, Object.assign({ id: 'next', who: 'ai' }, open.pending.next));
       }
-      const rev0 = c.last && c.last.rev; const done0 = new Set(c.msgs.filter((m) => m.done).map((m) => m.id));
-      const msg = reply(c); const l = c.last;
-      if (!l || l.rev === rev0) return null; // 카드를 바꾸지 않는 답
-      const joined = base && l.cardId === c.msgs.find((m) => m.id === 'next').card;
-      return { msg, joined, cardId: l.cardId, before: joined ? base.before : l.before, after: S.get(l.cardId), links: (joined ? base.links || [] : []).concat(l.links || []), ids: c.msgs.filter((m) => m.who === 'me' && m.done && !done0.has(m.id)).map((m) => m.id) };
+      c.last = null; const done = new Set(c.msgs.filter((m) => m.done).map((m) => m.id)); const msg = reply(c);
+      if (!c.last) return null; // 카드를 바꾸지 않는 답
+      const fields = (id) => (msg.touch.find((t) => t.card === id) || { fields: [] }).fields;
+      return { msg, changes: c.last.map((x) => ({ op: x.before ? 'update' : 'create', cardId: x.cardId, before: x.before, after: S.get(x.cardId), fields: fields(x.cardId), links: x.links })), ids: c.msgs.filter((m) => m.who === 'me' && m.done && !done.has(m.id)).map((m) => m.id) };
     });
+    if (r && r.stale) { close(chat.id, open, 'fail'); return respond(chat); } // 그사이 카드가 바뀌어 반영할 수 없는 물음은 닫고, 이번 말만 다시 본다
     if (!r) return reply(chat);
-    const old = r.joined ? open.pending : { ids: [], cmds: [], fields: [] };
-    const cmds = (old.cmds || []).concat(r.ids.includes(me.id) ? [] : me.id); const ids = old.ids.concat(r.ids);
-    ids.concat(cmds).forEach((id) => S.updateMsg(chat.id, id, { hold: true })); // 허락을 받을 때까지 다른 카드에 담지 않는다
-    if (r.joined) S.updateMsg(chat.id, open.id, { pending: Object.assign({}, open.pending, { status: 'merged' }) });
-    if (r.before) S.setFocus(chat.id, r.cardId);
-    const t = r.msg.touch || {}; const fields = [...new Set(old.fields.concat(t.fields || []))];
-    const next = Object.assign({ text: r.msg.text, stage: r.msg.stage || null, card: r.cardId, touch: { card: r.cardId, title: r.after.title, created: !r.before, fields } }, r.msg.refs ? { refs: r.msg.refs } : {});
-    return proposal({ op: r.before ? 'update' : 'create', cardId: r.cardId, before: r.before, after: r.after, fields, ids, cmds, next, links: r.links }); // links: 허락하면 이 카드에 이어 붙일 찾은 작업
+    const { text, stage = null, card, refs } = r.msg; const first = r.changes.find((x) => x.before && S.get(x.cardId)); if (first) S.setFocus(chat.id, first.cardId);
+    return propose(chat, { changes: r.changes, ids: r.ids, cmds: r.ids.includes(me.id) ? [] : [me.id], next: Object.assign({ text, stage }, card ? { card } : {}, refs ? { refs } : {}) });
   }
-  // 허락하거나(yes) 거절한다 → { msg: AI 가 이어서 할 말, changed?, removed? } | null
+  // 물음을 닫는다. 허락하면 붙잡아 둔 말은 담은 말이 되고, 아니면 담지 않는 말이 된다
+  function close(chatId, m, status) {
+    const p = m.pending; const ok = status === 'ok';
+    p.ids.forEach((id) => S.updateMsg(chatId, id, Object.assign({ hold: false }, ok ? { done: true } : { command: true })));
+    p.cmds.forEach((id) => S.updateMsg(chatId, id, { hold: false, command: true }));
+    S.updateMsg(chatId, m.id, { pending: Object.assign({}, p, { status }) });
+  }
+  // 허락하거나(yes) 거절한다 → { msg: AI 가 이어서 할 말, changed? } | null
   function decide(chatId, msgId, yes) {
     const c = S.getChat(chatId); const m = c && c.msgs.find((x) => x.id === msgId); const p = m && m.pending; if (!p || p.status !== 'wait') return null;
-    const release = (patch) => { p.ids.forEach((id) => S.updateMsg(chatId, id, Object.assign({ hold: false }, patch))); (p.cmds || []).forEach((id) => S.updateMsg(chatId, id, { hold: false, command: true })); };
-    const close = (status) => S.updateMsg(chatId, msgId, { pending: Object.assign({}, p, { status }) });
-    if (!yes) { release({ command: true }); close('no'); return { msg: { who: 'ai', text: p.op === 'delete' ? '카드를 지우지 않았어요.' : '카드는 그대로 두었어요. 다르게 담고 싶으면 다시 말씀해 주세요.' } }; }
-    const r = S.applyProposal(chatId, p);
-    if (r.error) { release({ command: true }); close('fail'); return { msg: { who: 'ai', text: r.error === 'changed' ? '그사이 카드가 바뀌어서 반영하지 않았어요. 다시 말씀해 주시면 지금 카드에 맞춰 담을게요.' : '카드나 프로젝트가 지워져서 반영하지 못했어요.' } }; }
-    close('ok');
-    if (r.removed) return { removed: true, msg: { who: 'ai', text: `「${r.removed.title}」 카드를 삭제했어요. 대화방은 그대로 남아요.` } };
-    release({ done: true, card: r.card.id });
-    return { changed: true, msg: Object.assign({ who: 'ai' }, p.next) };
+    if (!yes) { close(chatId, m, 'no'); return { msg: { who: 'ai', text: p.changes.every((x) => x.op === 'delete') ? '카드를 지우지 않았어요.' : '카드는 그대로 두었어요. 다르게 담고 싶으면 다시 말씀해 주세요.' } }; }
+    const r = S.applyProposal(chatId, p.changes);
+    if (r.error) { close(chatId, m, 'fail'); return { msg: { who: 'ai', text: r.error === 'changed' ? '그사이 카드가 바뀌어서 반영하지 않았어요. 다시 말씀해 주시면 지금 카드에 맞춰 담을게요.' : '카드나 프로젝트가 지워져서 반영하지 못했어요.' } }; }
+    close(chatId, m, 'ok'); const gone = r.removed.length ? `${r.removed.map((e) => `「${e.title}」`).join(', ')} 카드를 삭제했어요.` : '';
+    if (!p.next) return { msg: { who: 'ai', text: `${gone} 대화방은 그대로 남아요.` } };
+    if (p.next.card) S.setFocus(chatId, p.next.card);
+    return { changed: true, msg: Object.assign({ who: 'ai' }, p.next, gone ? { text: `${gone}\n${p.next.text}` } : {}) };
   }
 
-  App.chat = { undo, opening, respond, decide, cardState, missingOf, githubMsg, githubName, roomName, wantsGithub, githubTopic, LABEL, STAGES };
+  App.chat = { hasDelete, undo, opening, respond, decide, cardState, missingOf, githubMsg, githubName, roomName, wantsGithub, githubTopic, LABEL, STAGES };
 })(window.App);

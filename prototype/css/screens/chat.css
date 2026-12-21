@@ -129,6 +129,13 @@
 
 /* 대화 안: 카드를 바꾸기 전에 묻는 답 (바뀔 칸만 앞뒤로) */
 .cf { display: flex; flex-direction: column; gap: 14px; max-width: 64ch; padding: 18px 20px; border: 1px solid var(--surface-3); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-sm); }
+.cf-card { display: flex; flex-direction: column; gap: 10px; }
+.cf-card + .cf-card { padding-top: 14px; border-top: 1px solid var(--border); }
+.cf-h { display: flex; align-items: center; gap: 8px; color: var(--heading); }
+.cf-h > svg { flex: none; }
+.cf-h > strong { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.cf-h > span { flex: none; font-size: var(--fs-sm); color: var(--text-2); }
+.cf-h.is-delete, .cf-h.is-delete > span { color: var(--danger); }
 .cf-rows { display: flex; flex-direction: column; gap: 10px; margin: 0; }
 .cf-row dt { font-size: var(--fs-sm); font-weight: 600; color: var(--heading); }
 .cf-row dd { margin: 2px 0 0; line-height: 1.7; overflow-wrap: anywhere; }
@@ -139,7 +146,8 @@
 .cf.is-closed .cf-rows { color: var(--text-2); }
 
 /* 대화 안: 이 답에서 바꾼 카드. 경험 카드의 색 면을 줄인 알약 */
-.chat-touch { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-height: 36px; padding: 6px 16px; border: 0; border-radius: var(--radius-pill); background: var(--card-face); color: var(--on-card); font-size: var(--fs-sm); text-align: left; }
+.chat-touches { display: flex; flex-wrap: wrap; gap: 8px; }
+.chat-touch { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-height: 36px; padding: 6px 16px; border: 0; border-radius: var(--radius-pill); background: var(--card-face); color: var(--on-card); font-size: var(--fs-sm); text-align: left; }
 .chat-touch > svg { flex: none; }
 .chat-touch:hover .chat-touch-title { text-decoration: underline; text-underline-offset: 3px; }
 .chat-touch-title { min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

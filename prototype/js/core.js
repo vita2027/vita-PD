@@ -1,7 +1,7 @@
 /* App core: store, router, ui helpers, mock AI. 모든 화면이 이 API만 사용한다. */
 window.App = window.App || {};
 (function (App) {
-  const dataKey = (accountId) => `rewrite-proto-v25:${accountId}`; // 저장하는 모양이 바뀌면 번호를 올려 새로 시작한다
+  const dataKey = (accountId) => `rewrite-proto-v26:${accountId}`; // 저장하는 모양이 바뀌면 번호를 올려 새로 시작한다
   const clone = (o) => JSON.parse(JSON.stringify(o));
   // 프로젝트 카테고리 13개 고정 (docs/requirements.md 5.0). 새로 만들 수 없다. 카테고리별 입력 항목은 js/project-form.js
   App.categories = ['직장', '인턴', '아르바이트', '공모전 및 대회', '대외활동', '동아리', '학업', '스터디 및 교육', '사이드 프로젝트', '봉사 활동', '해외 경험', '창업 및 프리랜서', '기타'];
@@ -39,7 +39,7 @@ window.App = window.App || {};
     // 찾은 작업의 카드가 지워졌으면 그 작업은 다시 목록에 보인다 (보관한 카드는 있으니 그대로)
     const kept = new Set(s.archive.flatMap((a) => a.experiences).concat(s.shelf.map((x) => x.card)).map((e) => e.id).concat([...cards]));
     s.projects.concat(s.archive.map((a) => a.project)).forEach((p) => p.drafts.forEach((d) => { if (d.cardId && !kept.has(d.cardId)) d.cardId = null; }));
-    s.chats.forEach((c) => { if (c.focus && !cards.has(c.focus)) c.focus = null; if (c.last && !cards.has(c.last.cardId)) c.last = null; });
+    s.chats.forEach((c) => { if (c.focus && !cards.has(c.focus)) c.focus = null; if (c.last && c.last.some((x) => !cards.has(x.cardId))) c.last = null; });
     s.applications.forEach((a) => {
       (a.essays || []).forEach((q) => { q.expIds = (q.expIds || []).filter((id) => cards.has(id)); });
       (a.interview || []).forEach((q) => { if (q.expId && !cards.has(q.expId)) q.expId = null; });
@@ -185,8 +185,8 @@ window.App = window.App || {};
     // ---------------- 대화방 (프로젝트마다 여러 개. 나누는 기준은 사용자가 정한다) ----------------
     // chat = { id, projectId, title, focus, last?, msgs:[{ id, who:'ai'|'me', text, at, card?, kind?:'github'|'link', stage?, touch? }], createdAt, updatedAt }
     // focus: 오른쪽에서 펼쳐 보는 카드 (사용자가 고르거나, AI 가 방금 고친 카드). 그 프로젝트의 카드는 모두 오른쪽에 보인다
-    // msg.card: 그 말이 담긴(me) / 그 말이 묻는(ai) 경험 카드 · ai.touch: { card, created, fields:[...] } 이 답에서 바꾼 카드와 칸
-    // me 메시지: done 카드에 담은 말 · command 카드에 담지 않는 말 · hold 허락을 기다리는 말 (목업에만 있는 표시. 실제 서비스는 card 와 기다리는 제안으로 알고, 부탁·거절인지는 AI 가 읽고 판단한다)
+    // ai.touch: [{ card, title, created, fields:[...] }] 이 답에서 바꾼 카드마다 하나 · ai.card, ai.stage: 이 말이 묻는 카드와 칸 (목업에만 있다. 실제 서비스는 AI 가 대화와 touch 를 읽고 판단한다)
+    // me 메시지: done 카드에 담은 말 · command 카드에 담지 않는 말 · hold 허락을 기다리는 말 (목업에만 있는 표시. 실제 서비스는 AI 가 대화와 touch, 제안 상태를 읽고 판단한다)
     rename(chatId, title) { const c = this.getChat(chatId); if (!c) return; c.title = title; emit(); },
     // 대화방 이름: 비어 있으면 「새 채팅」. 첫 대화가 끝나면 AI 가 한 번 짓고 (이름이 있으면 짓지 않는다), 그 뒤로는 사용자만 바꾼다
     chatTitle(c) { return c.title || '새 채팅'; },
@@ -222,24 +222,27 @@ window.App = window.App || {};
       c.msgs.push(m); c.updatedAt = m.at; if (m.who === 'me') this._record(); emit(); return m;
     },
     updateMsg(chatId, msgId, patch) { const c = this.getChat(chatId); const m = c && c.msgs.find((x) => x.id === msgId); if (!m) return null; Object.assign(m, clone(patch)); emit(); return m; },
-    /* 들은 말을 이 프로젝트의 카드 하나에 담는다. cardId 가 없으면 새 카드를 만든다.
+    /* AI 의 답 하나가 카드 여러 장을 만들거나 고친다. items: 카드마다 { cardId, changes, keywords, title, patch, links }. cardId 가 없으면 새 카드를 만든다.
        changes: { field, add } 뒤에 덧붙임 | { field, after } 통째로 바꿈 · patch(e): 담은 뒤의 카드로 요약과 이력서 한 줄을 정한다
-       담은 카드가 그 방의 focus 가 된다. last 는 마지막으로 담은 일의 앞모습 (무엇이 바뀌었는지 보여 주고 되돌리는 데 쓴다) */
-    feed(chatId, { cardId = null, changes = [], keywords, title = '', patch, links = [] }) {
-      const c = this.getChat(chatId); if (!c) return null;
-      let e = cardId ? this.get(cardId) : null; if (cardId && (!e || e.projectId !== c.projectId)) return null;
-      const before = e ? clone(e) : null;
-      if (!e) {
-        if (!changes.some((ch) => ch.field in EMPTY_STAR() && ch.add)) return null; // 빈 카드는 만들지 않는다
-        e = this.create({ projectId: c.projectId, title: title || '제목 없는 카드', auto: true }); if (!e) return null; // auto: 대화로 만든 카드. 가짜 AI 가 이야기 전체로 제목·역량·이력서 한 줄을 다시 쓴다 (chat.js settle)
-      }
+       첫 카드가 그 방의 focus 가 된다. last 는 마지막 답이 바꾼 것 전부의 앞모습 [{ cardId, before, rev, links }] (무엇이 바뀌었는지 보여 주고 되돌리는 데 쓴다)
+       → [{ card, created, before }] | null. 하나라도 담을 수 없으면 아무것도 담지 않는다 */
+    feed(chatId, items) {
+      const c = this.getChat(chatId); const p = c && this.getProject(c.projectId); if (!p) return null;
+      const can = ({ cardId, changes = [] }) => { const e = cardId && this.get(cardId); return cardId ? !!e && e.projectId === c.projectId : changes.some((ch) => ch.field in EMPTY_STAR() && ch.add); }; // 빈 카드는 만들지 않는다
+      if (!items.length || !items.every(can)) return null;
       const join = (cur, add) => (cur && cur.trim() ? (cur.includes(add.trim()) ? cur : `${cur.trim()} ${add.trim()}`) : add.trim());
-      changes.forEach((ch) => { const o = ch.field in EMPTY_STAR() ? e.star : ch.field === 'title' ? e : null; if (o) o[ch.field] = ch.add != null ? join(o[ch.field], ch.add) : ch.after; });
-      if (keywords) e.keywords = cleanKw(keywords);
-      if (patch) patch(e);
-      e.rev = uid('r'); e.updatedAt = stamp(); c.last = { cardId: e.id, before, rev: e.rev, links: this._link(c.projectId, links, e.id) }; c.focus = e.id;
-      const p = this.getProject(c.projectId); if (p) p.updatedAt = stamp();
-      emit(); return { card: e, created: !before, before };
+      const last = [];
+      const out = items.map(({ cardId, changes = [], keywords, title, patch, links = [] }) => {
+        const before = cardId ? clone(this.get(cardId)) : null;
+        const e = cardId ? this.get(cardId) : this.create({ projectId: c.projectId, title: title || '제목 없는 카드', auto: true }); // auto: 대화로 만든 카드. 가짜 AI 가 이야기 전체로 제목·역량·이력서 한 줄을 다시 쓴다 (chat.js settle)
+        changes.forEach((ch) => { const o = ch.field in EMPTY_STAR() ? e.star : ch.field === 'title' ? e : null; if (o) o[ch.field] = ch.add != null ? join(o[ch.field], ch.add) : ch.after; });
+        if (keywords) e.keywords = cleanKw(keywords);
+        if (patch) patch(e);
+        e.rev = uid('r'); e.updatedAt = stamp(); last.push({ cardId: e.id, before, rev: e.rev, links: this._link(c.projectId, links, e.id) });
+        return { card: e, created: !before, before };
+      });
+      c.last = last; c.focus = last[0].cardId; p.updatedAt = stamp();
+      emit(); return out;
     },
     // 미리 해 보기: 지금 상태의 복사본에서 fn 을 돌려 결과만 돌려준다. 진짜 상태는 그대로 (AI 가 바꾸기 전에 허락을 받을 때)
     dry(fn) {
@@ -249,33 +252,37 @@ window.App = window.App || {};
     // AI 채팅이 카드를 바꾸기 전에 허락을 받는가: 'ask' 매번 묻기 | 'auto' 바로 반영
     cardPerm() { return state.user.cardPerm === 'ask' ? 'ask' : 'auto'; },
     setCardPerm(v) { state.user.cardPerm = v === 'ask' ? 'ask' : 'auto'; emit(); },
-    /* 허락받은 제안을 반영한다. p = { op:'create'|'update'|'delete', cardId, before, after }
-       → { card, created } | { removed } | { error:'gone'|'changed'|'project' }. 제안한 뒤에 카드가 바뀌었으면 반영하지 않는다 */
-    applyProposal(chatId, p) {
+    /* 허락받은 제안을 통째로 반영한다. changes = [{ op:'create'|'update'|'delete', cardId, before, after, links }]
+       → { changed:[카드], removed:[카드] } | { error:'gone'|'changed'|'project' }. 제안한 뒤에 한 장이라도 바뀌거나 지워졌으면 아무것도 반영하지 않는다
+       삭제가 있으면 되돌릴 수 없어서 last 를 비운다 */
+    applyProposal(chatId, changes) {
       const c = this.getChat(chatId); if (!c) return { error: 'gone' };
-      if (p.op === 'delete') { const e = this.get(p.cardId); if (!e) return { error: 'gone' }; this.remove(e.id); return { removed: e }; }
-      if (p.op === 'create') {
-        const pr = this.getProject(c.projectId); if (!pr) return { error: 'project' };
-        if (this.get(p.after.id)) return { error: 'changed' };
-        const e = Object.assign(clone(p.after), { projectId: c.projectId, rev: uid('r'), createdAt: today(), updatedAt: stamp() });
-        state.experiences.push(e); c.last = { cardId: e.id, before: null, rev: e.rev, links: this._link(c.projectId, p.links, e.id) }; c.focus = e.id; pr.updatedAt = stamp();
-        emit(); return { card: e, created: true };
+      const pr = this.getProject(c.projectId); if (!pr) return { error: 'project' };
+      for (const x of changes) {
+        const cur = this.get(x.cardId);
+        if (x.op === 'create') { if (cur) return { error: 'changed' }; } else if (!cur) return { error: 'gone' }; else if ((cur.rev || '') !== (x.before.rev || '')) return { error: 'changed' };
       }
-      const i = state.experiences.findIndex((x) => x.id === p.cardId); const cur = state.experiences[i]; if (!cur) return { error: 'gone' };
-      if ((cur.rev || '') !== (p.before.rev || '')) return { error: 'changed' };
-      const before = clone(cur); const e = Object.assign(clone(p.after), { memo: cur.memo, rev: uid('r'), updatedAt: stamp() }); // 메모는 사용자의 글이라 그대로
-      state.experiences[i] = e; c.last = { cardId: e.id, before, rev: e.rev, links: this._link(c.projectId, p.links, e.id) }; c.focus = e.id;
-      const pr = this.getProject(c.projectId); if (pr) pr.updatedAt = stamp();
-      emit(); return { card: e, created: false };
+      const removed = changes.filter((x) => x.op === 'delete').map((x) => this.get(x.cardId)); const last = [];
+      state.experiences = state.experiences.filter((e) => !removed.includes(e));
+      const changed = changes.filter((x) => x.op !== 'delete').map((x) => {
+        const cur = this.get(x.cardId); const e = Object.assign(clone(x.after), { rev: uid('r'), updatedAt: stamp() });
+        if (cur) { e.memo = cur.memo; state.experiences[state.experiences.indexOf(cur)] = e; } else { Object.assign(e, { projectId: c.projectId, createdAt: today() }); state.experiences.push(e); } // 메모는 사용자의 글이라 그대로
+        last.push({ cardId: e.id, before: cur ? clone(cur) : null, rev: e.rev, links: this._link(c.projectId, x.links, e.id) }); return e;
+      });
+      c.last = removed.length ? null : last; if (changed.length) c.focus = changed[0].id;
+      dropRefs(state); pr.updatedAt = stamp(); emit(); return { changed, removed };
     },
-    // 마지막으로 담은 일만 되돌린다. 그 뒤에 카드가 바뀌었으면 되돌리지 않는다. 새로 만든 카드는 지운다. 메모는 그대로 둔다
-    canRevert(chatId) { const c = this.getChat(chatId); const e = c && c.last && this.get(c.last.cardId); return !!(e && c.last.rev === e.rev); },
-    revert(chatId) {
-      if (!this.canRevert(chatId)) return null; const c = this.getChat(chatId); const i = state.experiences.findIndex((x) => x.id === c.last.cardId); const cur = state.experiences[i];
-      this._unlink(c.projectId, c.last.links, cur.id); // 이 일로 이어 붙인 찾은 작업도 되돌린다
-      if (!c.last.before) { c.last = null; this.remove(cur.id); return { removed: cur }; }
-      state.experiences[i] = Object.assign(clone(c.last.before), { memo: cur.memo });
-      c.last = null; emit(); return { card: state.experiences[i] };
+    // 마지막 답이 바꾼 것을 모두 되돌린다. 그 뒤에 한 장이라도 바뀌었으면 아무것도 되돌리지 않는다. 새로 만든 카드는 지운다. 메모는 그대로 둔다
+    canRevert(chatId) { const c = this.getChat(chatId); return !!(c && c.last && c.last.every((x) => { const e = this.get(x.cardId); return e && e.rev === x.rev; })); },
+    revert(chatId) { // → { restored:[카드], removed:[카드] } | null
+      if (!this.canRevert(chatId)) return null; const c = this.getChat(chatId); const restored = []; const removed = [];
+      c.last.forEach((x) => {
+        const cur = this.get(x.cardId); this._unlink(c.projectId, x.links, x.cardId); // 이 일로 이어 붙인 찾은 작업도 되돌린다
+        if (!x.before) { removed.push(cur); return; }
+        const e = Object.assign(clone(x.before), { memo: cur.memo }); state.experiences[state.experiences.indexOf(cur)] = e; restored.push(e);
+      });
+      state.experiences = state.experiences.filter((e) => !removed.includes(e));
+      c.last = null; dropRefs(state); emit(); return { restored, removed };
     },
 
     // ---------------- GitHub ----------------

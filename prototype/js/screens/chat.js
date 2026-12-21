@@ -5,7 +5,7 @@
   const SHOW = 5; // 프로젝트마다 먼저 보여 줄 채팅 수
 
   /* ---------------- 화면 상태 (계정마다 따로) ---------------- */
-  // typing: chatId → 답을 만드는 중 · fresh: chatId → 방금 담은 rev (바뀐 글자를 보여 준다) · played: chatId → 움직임을 이미 보여 준 rev · made: chatId → GitHub 에서 방금 만든 카드 id · panel: 좁은 화면에서 카드를 펼쳤는가 · runs: msgId → GitHub 분석 중 · drafts: 쓰던 글 · keep: 다시 그릴 때 지킬 스크롤
+  // typing: chatId → 답을 만드는 중 · fresh: chatId → 방금 카드를 바꾼 답 (lastKey. 바뀐 글자를 보여 준다) · played: rev → 움직임을 이미 보여 줬는가 · made: chatId → GitHub 에서 방금 만든 카드 id · panel: 좁은 화면에서 카드를 펼쳤는가 · runs: msgId → GitHub 분석 중 · drafts: 쓰던 글 · keep: 다시 그릴 때 지킬 스크롤
   let ui = null; let view = null; // view: 지금 열려 있는 화면 { chatId, draw, drawTree }
   const foldKey = (id) => `rewrite-chat-fold:${id}`;
   function U() {
@@ -80,10 +80,12 @@
     if (now && now.startsWith(old)) return `${esc(old)}<mark class="mark is-in">${esc(now.slice(old.length))}</mark>`;
     return `<del>${esc(old)}</del>${now ? ` <ins class="is-in">${esc(now)}</ins>` : ''}`;
   }
-  // 이 방에서 방금 바뀐 카드 → { card, before, created } | null
+  // 마지막 답이 바꾼 것을 가리키는 이름표 (바꾼 것이 없으면 '')
+  const lastKey = (chat) => ((chat && chat.last) || []).map((x) => x.rev).join();
+  // 이 방에서 방금 바뀐 카드들 → Map(카드 id → { card, before })
   function freshOf(chat) {
-    const l = chat && chat.last; const e = l && S.get(l.cardId);
-    return e && l.rev === e.rev && U().fresh[chat.id] === e.rev ? { card: e, before: l.before, created: !l.before } : null;
+    const out = new Map(); if (!lastKey(chat) || U().fresh[chat.id] !== lastKey(chat)) return out;
+    chat.last.forEach((x) => { const e = S.get(x.cardId); if (e && e.rev === x.rev) out.set(e.id, { card: e, before: x.before }); }); return out;
   }
   const focusOf = (chat, cur) => { const id = chat ? chat.focus : cur && cur.focus; const e = id && S.get(id); return e && e.projectId === (chat ? chat.projectId : cur.projectId) ? e : null; };
   // 역량: 경험 카드의 알약. 방금 더한 역량은 주황
@@ -95,7 +97,7 @@
     return `<li><button type="button" class="cc-tile${App.ui.cardTone(e.keywords)} ${isNew ? 'is-new' : ''}" data-do="see" data-id="${e.id}" data-flip="${e.id}" aria-expanded="false"><span class="cc-face"><span class="cc-tile-title">${esc(e.title)}</span>${kws}</span>${line}</button></li>`;
   }
   function detailHTML(e, f, flash) {
-    const show = !!(f && f.card === e); const b = (show && f.before) || { title: '', star: {}, keywords: [], resumeLine: '' };
+    const show = !!f; const b = (show && f.before) || { title: '', star: {}, keywords: [], resumeLine: '' };
     const row = (label, html, changed, cls = '') => `<div class="chat-f ${cls} ${changed ? 'is-changed' : ''}"><dt>${label}</dt><dd>${html}</dd></div>`;
     const blank = `<span class="chat-blank">${BLANK}</span>`;
     const text = (old, now) => (now || (show && old) ? `<p>${diffHTML(old, now, show)}</p>${now ? '' : blank}` : blank);
@@ -115,13 +117,13 @@
   function panelHTML(chat, project, cur) {
     const u = U(); const typing = !!(chat && u.typing[chat.id]); const list = project ? cardsIn(project.id) : [];
     const focus = focusOf(chat, cur); const f = freshOf(chat); const made = new Set((chat && u.made[chat.id]) || []);
-    const flash = !!(f && focus === f.card && u.played[chat.id] !== f.card.rev); if (flash) u.played[chat.id] = f.card.rev;
+    const flash = !!(focus && f.has(focus.id) && !u.played[focus.rev]); if (flash) u.played[focus.rev] = true;
     const close = `<button type="button" class="icon-btn chat-card-x" data-do="panel" aria-label="경험 카드 닫기">${I('close')}</button>`;
     const asking = !!(chat && chat.msgs.some((m) => m.pending && m.pending.status === 'wait'));
-    const st = typing ? '<span class="chat-card-st" role="status"><span class="spinner"></span>담는 중</span>' : asking ? `<span class="chat-card-st">${I('lock', 15)}허락을 기다려요</span>` : f && S.canRevert(chat.id) ? `<button type="button" class="btn btn-ghost btn-sm" data-do="revert">${I('restore', 15)}되돌리기</button>` : '';
+    const st = typing ? '<span class="chat-card-st" role="status"><span class="spinner"></span>담는 중</span>' : asking ? `<span class="chat-card-st">${I('lock', 15)}허락을 기다려요</span>` : f.size && S.canRevert(chat.id) ? `<button type="button" class="btn btn-ghost btn-sm" data-do="revert">${I('restore', 15)}${f.size > 1 ? '모두 되돌리기' : '되돌리기'}</button>` : '';
     const top = `<div class="chat-card-top"><h2>경험 카드${list.length ? `<span class="cc-n">${list.length}장</span>` : ''}</h2>${st}${close}</div>`;
     if (!list.length) return `${top}<div class="chat-card-body" data-card-scroll><div class="cc-empty"><p>아직 경험 카드가 없어요</p></div></div>`;
-    return `${top}<div class="chat-card-body" data-card-scroll><ul class="cc-list">${list.map((e) => (e === focus ? detailHTML(e, f, flash) : tileHTML(e, made.has(e.id)))).join('')}</ul></div>`;
+    return `${top}<div class="chat-card-body" data-card-scroll><ul class="cc-list">${list.map((e) => (e === focus ? detailHTML(e, f.get(e.id), flash) : tileHTML(e, made.has(e.id) || f.has(e.id)))).join('')}</ul></div>`;
   }
 
   /* ---------------- 채팅 안의 GitHub ---------------- */
@@ -228,9 +230,8 @@
     delete u.typing[chatId];
     const c = S.getChat(chatId); const last = c && c.msgs[c.msgs.length - 1];
     if (!c || !S.getProject(c.projectId) || last.who !== 'me') { refresh(chatId); return; }
-    const rev = c.last && c.last.rev; const msg = C.respond(c); // 카드에 담고, 할 말을 돌려준다
-    if (c.last && c.last.rev !== rev) u.fresh[chatId] = c.last.rev; else delete u.fresh[chatId];
-    if (c.last && c.last.rev !== rev) delete u.made[chatId];
+    const key = lastKey(c); const msg = C.respond(c); // 카드에 담고, 할 말을 돌려준다
+    if (lastKey(c) && lastKey(c) !== key) { u.fresh[chatId] = lastKey(c); delete u.made[chatId]; } else delete u.fresh[chatId];
     if (msg.kind === 'github') { addGithub(chatId, msg.gh.topic); return; } // 「배포 관련 작업도 찾아 줘」: 그 주제로 레포에서 더 찾는다
     S.addMsg(chatId, msg); S.nameChat(chatId, C.roomName(c)); // 첫 대화가 끝나면 이름을 짓는다
     refresh(chatId);
@@ -240,33 +241,36 @@
   const aiHTML = (inner, id) => `<div class="chat-m is-ai" ${id ? `data-m-id="${id}"` : ''}><span class="ai-dot" aria-hidden="true"><img src="assets/vita-mark.svg" alt="" /></span><div class="chat-ai"><span class="sr-only">AI</span>${inner}</div></div>`;
   function msgHTML(chat, m) {
     if (m.who === 'me') return `<div class="chat-m is-me" data-m-id="${m.id}"><div class="chat-b"><span class="sr-only">나</span>${esc(m.text)}</div></div>`;
-    return aiHTML(`${m.touch ? touchHTML(m.touch) : ''}<p class="chat-t">${esc(m.kind === 'github' ? ghText(chat, m) : m.text)}</p>${m.refs ? refsHTML(m.refs) : ''}${m.kind === 'link' ? linkHTML(chat, m) : m.kind === 'github' ? ghHTML(chat, m) : m.kind === 'confirm' ? confirmHTML(m) : ''}`, m.id);
+    return aiHTML(`${m.touch ? `<div class="chat-touches">${m.touch.map(touchHTML).join('')}</div>` : ''}<p class="chat-t">${esc(m.kind === 'github' ? ghText(chat, m) : m.text)}</p>${m.refs ? refsHTML(m.refs) : ''}${m.kind === 'link' ? linkHTML(chat, m) : m.kind === 'github' ? ghHTML(chat, m) : m.kind === 'confirm' ? confirmHTML(m) : ''}`, m.id);
   }
-  // 허락을 구하는 답: 바뀔 칸만 앞뒤로 보여 주고(지운 글자는 취소선, 더한 글자는 주황 강조), 허용·항상 허용·거절
+  // 허락을 구하는 답: 카드마다 바뀔 칸만 앞뒤로 보여 주고(지운 글자는 취소선, 더한 글자는 주황 강조), 묶음 전체를 허용·항상 허용·거절
+  const OP = { create: '새 카드', update: '고치기', delete: '삭제' };
+  function changeHTML(x, show, many) {
+    const b = x.before || { title: '', star: {}, keywords: [], resumeLine: '' }; const a = x.after; let rows = '';
+    const row = (label, html) => `<div class="cf-row"><dt>${label}</dt><dd>${html}</dd></div>`;
+    const head = many ? `<div class="cf-h${x.op === 'delete' ? ' is-delete' : ''}">${I(x.op === 'delete' ? 'trash' : 'card', 16)}<strong>${esc((x.before || a).title)}</strong><span>${OP[x.op]}</span></div>` : '';
+    if (x.op === 'delete') return `<section class="cf-card">${head}</section>`;
+    if (b.title !== a.title && !(many && x.op === 'create')) rows += row('제목', diffHTML(b.title, a.title, show)); // 여러 장이면 새 카드의 제목은 머리에 있다
+    C.STAGES.forEach((k) => { if ((b.star[k] || '') !== (a.star[k] || '')) rows += row(C.LABEL[k], diffHTML(b.star[k] || '', a.star[k] || '', show) || '<span class="subtle">비움</span>'); });
+    if ((b.keywords || []).join() !== (a.keywords || []).join()) rows += row('역량', `<span class="chat-kws">${kwsHTML(a.keywords, (k) => show && !(b.keywords || []).includes(k))}</span>`);
+    if ((b.resumeLine || '') !== (a.resumeLine || '')) rows += row('이력서 한 줄', diffHTML(b.resumeLine || '', a.resumeLine || '', show));
+    const evs = (e) => { const v = e.evidence || {}; return (v.prs || []).map((r) => `PR #${r.number} ${r.title}`).concat((v.commits || []).map((c) => `${c.sha} ${c.message}`)); };
+    const added = evs(a).filter((t) => !evs(b).includes(t)); // 붙인 근거 (PR·커밋)
+    if (added.length) rows += row('근거', added.map((t) => diffHTML('', t, show)).join('<br>'));
+    return `<section class="cf-card">${head}${rows ? `<dl class="cf-rows">${rows}</dl>` : ''}</section>`;
+  }
   function confirmHTML(m) {
-    const p = m.pending; const st = p.status; const wait = st === 'wait';
-    let rows = '';
-    if (p.op !== 'delete') { // 지우기는 묻는 말에 카드 이름이 있어서 단추만
-      const b = p.before || { title: '', star: {}, keywords: [], resumeLine: '' }; const a = p.after; const show = wait;
-      const row = (label, html) => `<div class="cf-row"><dt>${label}</dt><dd>${html}</dd></div>`;
-      if (b.title !== a.title) rows += row('제목', diffHTML(b.title, a.title, show));
-      C.STAGES.forEach((k) => { if ((b.star[k] || '') !== (a.star[k] || '')) rows += row(C.LABEL[k], diffHTML(b.star[k] || '', a.star[k] || '', show) || '<span class="subtle">비움</span>'); });
-      if ((b.keywords || []).join() !== (a.keywords || []).join()) rows += row('역량', `<span class="chat-kws">${kwsHTML(a.keywords, (k) => show && !(b.keywords || []).includes(k))}</span>`);
-      if ((b.resumeLine || '') !== (a.resumeLine || '')) rows += row('이력서 한 줄', diffHTML(b.resumeLine || '', a.resumeLine || '', show));
-      const evs = (e) => { const x = e.evidence || {}; return (x.prs || []).map((r) => `PR #${r.number} ${r.title}`).concat((x.commits || []).map((c) => `${c.sha} ${c.message}`)); };
-      const added = evs(a).filter((t) => !evs(b).includes(t)); // 붙인 근거 (PR·커밋)
-      if (added.length) rows += row('근거', added.map((t) => diffHTML('', t, show)).join('<br>'));
-    }
-    const yes = { create: '만들기', update: '반영하기', delete: '삭제하기' }[p.op];
+    const p = m.pending; const st = p.status; const wait = st === 'wait'; const many = p.changes.length > 1; const del = C.hasDelete(p.changes);
+    const yes = many ? '반영하기' : { create: '만들기', update: '반영하기', delete: '삭제하기' }[p.changes[0].op];
     const done = { ok: ['허용했어요', 'check'], no: ['거절했어요', 'close'], fail: ['반영하지 못했어요', 'warning'], merged: ['새 말과 합쳐 다시 물었어요', 'chevron-down'] }[st];
-    const foot = wait ? `<div class="cf-foot"><button type="button" class="btn ${p.op === 'delete' ? 'btn-danger' : 'btn-primary'} btn-sm" data-do="cf-ok" data-id="${m.id}">${I(p.op === 'delete' ? 'trash' : 'check', 15)}${yes}</button>${p.op === 'delete' ? '' : `<button type="button" class="btn btn-sm" data-do="cf-all" data-id="${m.id}" title="앞으로는 묻지 않고 바로 카드에 반영해요. 입력창 위의 「카드 바꾸기 전에 묻기」로 다시 켤 수 있어요">항상 허용</button>`}<button type="button" class="btn btn-ghost btn-sm" data-do="cf-no" data-id="${m.id}">거절</button></div>`
+    const foot = wait ? `<div class="cf-foot"><button type="button" class="btn ${del ? 'btn-danger' : 'btn-primary'} btn-sm" data-do="cf-ok" data-id="${m.id}">${I(del && !many ? 'trash' : 'check', 15)}${yes}</button>${del ? '' : `<button type="button" class="btn btn-sm" data-do="cf-all" data-id="${m.id}" title="앞으로는 묻지 않고 바로 카드에 반영해요. 입력창 위의 「카드 바꾸기 전에 묻기」로 다시 켤 수 있어요">항상 허용</button>`}<button type="button" class="btn btn-ghost btn-sm" data-do="cf-no" data-id="${m.id}">거절</button></div>`
       : `<p class="cf-st">${I(done[1], 15)}${done[0]}</p>`;
-    if (p.op === 'delete') return wait ? foot : ''; // 지운 뒤에는 이어지는 답이 결과를 말한다
-    return `<div class="cf ${wait ? '' : 'is-closed'}" role="group" aria-label="바뀔 내용">${rows ? `<dl class="cf-rows">${rows}</dl>` : ''}${foot}</div>`;
+    if (del && !many) return wait ? foot : ''; // 한 장만 지우면 묻는 말에 카드 이름이 있어서 단추만. 지운 뒤에는 이어지는 답이 결과를 말한다
+    return `<div class="cf ${wait ? '' : 'is-closed'}" role="group" aria-label="바뀔 내용">${p.changes.map((x) => changeHTML(x, wait, many)).join('')}${foot}</div>`;
   }
   // 경험 카드 권한 토글: 켜면 AI가 카드를 만들고 고치고 지우기 전에 묻는다, 끄면 바로 반영한다
-  const permHTML = () => `<label class="chat-perm" title="끄면 묻지 않고 바로 카드에 반영해요. 「되돌리기」로 마지막 변경을 취소할 수 있어요"><span class="switch"><input type="checkbox" role="switch" data-perm ${S.cardPerm() === 'ask' ? 'checked' : ''} /><span></span></span>카드 바꾸기 전에 묻기</label>`;
-  // 이 답에서 바꾼 카드: 누르면 오른쪽에서 그 카드를 펼친다
+  const permHTML = () => `<label class="chat-perm" title="끄면 묻지 않고 바로 카드에 반영해요. 「되돌리기」로 마지막 답이 바꾼 것을 취소할 수 있어요"><span class="switch"><input type="checkbox" role="switch" data-perm ${S.cardPerm() === 'ask' ? 'checked' : ''} /><span></span></span>카드 바꾸기 전에 묻기</label>`;
+  // 이 답에서 바꾼 카드마다 칩 하나: 누르면 오른쪽에서 그 카드를 펼친다
   // 카드가 보관함에 있거나 지워졌어도 모습은 같다. 누르면 그때 알려 준다 (see)
   const titleOf = (id, saved) => { const e = S.get(id) || S.archivedCard(id); return e ? e.title : saved || '경험 카드'; };
   function touchHTML(t) {
@@ -413,7 +417,7 @@
       // 제안을 허용하거나 거절한다. 허용하면 바뀐 칸을 오른쪽 카드에서 보여 준다
       function decideNow(id, yes) {
         const r = C.decide(cur.chatId, id, yes); if (!r) { draw({ stay: true }); return null; }
-        const c = chatNow(); if (r.changed && c.last) { u.fresh[cur.chatId] = c.last.rev; delete u.made[cur.chatId]; }
+        const c = chatNow(); if (r.changed && c.last) { u.fresh[cur.chatId] = lastKey(c); delete u.made[cur.chatId]; }
         S.addMsg(cur.chatId, r.msg);
         draw({ jump: true }); drawTree(); return r;
       }

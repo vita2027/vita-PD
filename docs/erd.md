@@ -47,7 +47,6 @@ erDiagram
     competencies ||--o{ card_competencies : ""
 
     chat_rooms ||--o{ chat_messages : ""
-    chat_messages }o--o| experience_cards : "담은·묻는 카드"
     chat_messages ||--o| card_change_proposals : "바꾸기 전에 묻기"
     chat_messages ||--o| github_runs : "채팅에서 돌린 분석"
     github_runs |o--o{ github_drafts : "처음 찾은 분석"
@@ -359,10 +358,10 @@ GitHub 작업으로 카드를 만들 때 붙고, 채팅에서 AI가 레포에서
 | user_id | uuid FK→users CASCADE | |
 | project_id | uuid **NOT NULL** FK→projects CASCADE | 한 프로젝트에 여러 개 |
 | title | varchar(40)? | 비어 있으면 「새 채팅」. 첫 대화(내 말 + AI 답)가 끝나면 AI가 한 번 짓고, 그 뒤로는 사용자만 바꾼다. GitHub에서 찾기로 시작한 방은 읽기가 끝나면 짓는다(「moyeobom-backend에서 찾은 경험 3개」, 읽지 못했으면 짓지 않는다). 카드 제목과 무관 |
-| last_change | jsonb? | 「되돌리기」용 `{card_id, before, version, draft_ids}`. AI가 이 방에서 마지막으로 바꾼 카드 하나. `before`에는 근거 목록도 담는다. 새로 만든 카드면 `before`가 비어 있다. `draft_ids`: 그때 이 카드에 이어 붙인 찾은 작업(되돌리면 `made_card_id`를 다시 비운다) |
+| last_change | jsonb? | 「되돌리기」용. AI의 마지막 답 하나가 바꾼 것 전부 `[{card_id, before, version, draft_ids[]}]`, 카드마다 하나. `before`에는 근거 목록도 담는다. 새로 만든 카드면 `before`가 비어 있다. `draft_ids`: 그때 이 카드에 이어 붙인 찾은 작업(되돌리면 `made_card_id`를 다시 비운다). 카드 삭제가 든 묶음을 반영하면 비운다 |
 | created_at / last_message_at | timestamptz | |
 
-- **되돌리기**: 지금 카드의 `version`이 `last_change.version`과 같을 때만 `before`로 돌린다(그사이 직접 고쳤으면 하지 않는다). 새로 만든 카드면 지운다. 메모는 되돌리지 않는다.
+- **되돌리기**: `last_change`의 카드를 한 트랜잭션에서 모두 `before`로 돌린다. 한 장이라도 지금 `version`이 `last_change`의 `version`과 다르거나 지워졌으면 아무것도 되돌리지 않는다. 새로 만든 카드면 지운다. 메모는 되돌리지 않는다.
 - 대화방 삭제: 메시지·제안·분석 작업이 함께 지워지고 카드는 남는다.
 - 인덱스 `(user_id, last_message_at desc)`.
 
@@ -374,33 +373,41 @@ GitHub 작업으로 카드를 만들 때 붙고, 채팅에서 AI가 레포에서
 | sender | enum(`ai`,`me`) | |
 | body | text **NOT NULL** | |
 | kind | enum(`text`,`github_link`,`github`,`confirm`) default `text` | 글이 아닌 답의 종류(chat-replies). `github_link` GitHub로 이어 주기, `github` 레포 분석, `confirm` 바꾸기 전에 묻기 |
-| card_id | uuid? FK→experience_cards SET NULL | `me`: 이 말을 담은 카드(담지 않았으면 비어 있다) / `ai`: 이 질문이 묻는 카드 |
-| touch | jsonb? | 카드 칩 `{card_id, title, created, fields[]}`. `title`은 그때 제목 스냅샷 |
+| touch | jsonb? | `ai`만. 이 답이 만들거나 고친 카드 `[{card_id, title, created, fields[]}]`. 카드마다 칩 하나. `title`은 그때 제목 스냅샷 |
 | refs | jsonb? | `ai`만. 이 답에서 AI가 참고한 GitHub 출처 `[{type:'pr', repo_github_id, repo_full_name, number, title, url} \| {type:'commit', repo_github_id, repo_full_name, sha, message, url}]`. 말풍선의 출처 칩. 근거에 없는 커밋(레포 검색 결과)도 가리키고, 근거에서 빠지거나 레포 연결을 풀어도 남아야 해서 FK가 아니다 |
 | created_at / updated_at | timestamptz | 방 안 순서는 `created_at` |
 
-- **카드 칩을 누르면** 카드 상태를 계산한다: 보이는 카드 → 펼치기 / 카드나 프로젝트가 보관됨 → 「보관함에 있는 카드예요」 / 없음 → 「지워진 카드예요」. 그래서 `touch.card_id`는 FK가 아니다.
-- 인덱스 `(chat_id, created_at)`, `(card_id)`.
+- **카드 칩을 누르면** 카드 상태를 계산한다: 보이는 카드 → 펼치기 / 카드나 프로젝트가 보관됨 → 「보관함에 있는 카드예요」 / 없음 → 「지워진 카드예요」. 그래서 `touch`의 `card_id`는 FK가 아니다.
+- 내 말을 담았는지, 어느 카드 이야기인지는 따로 저장하지 않는다. AI가 대화와 `touch`를 읽고 판단한다.
+- 인덱스 `(chat_id, created_at)`.
 
 ### `card_change_proposals` — 「카드 바꾸기 전에 묻기」 (메시지 1 : 0..1)
+제안 하나에 카드 여러 장의 변경을 담는다. 허락·거절·항상 허용은 묶음 전체에 한다(카드별로 고르지 않는다).
+
 | 열 | 형 | 설명 |
 |---|---|---|
 | message_id | uuid **PK** FK→chat_messages CASCADE | `kind='confirm'` 메시지 |
 | chat_id | uuid FK→chat_rooms CASCADE | 부분 유일 제약용 |
-| op | enum(`create`,`update`,`delete`) | |
-| card_id | uuid | `create`는 미리 정한 id. FK 없음 |
-| base_version | int? | 제안할 때 카드 `version`. 반영할 때 다르면 `fail` |
-| before / after | jsonb? | 바뀔 칸을 앞뒤로 보여 줄 카드 스냅샷. 근거 목록도 담는다 |
-| fields | text[] | 바뀌는 칸. 근거면 `evidence` |
-| held_message_ids | uuid[] | 허락을 기다리며 붙잡아 둔 `me` 메시지(허락하면 카드에 담는다) |
-| follow_up | jsonb? | 허락한 뒤 AI가 이어서 할 말 `{text, card_id, touch, refs}` |
-| draft_ids | uuid[] | 허락하면 이 카드에 이어 붙일 찾은 작업(`github_drafts`). 붙일 근거가 찾아 둔 작업과 같을 때 |
+| changes | jsonb **NOT NULL** | 카드마다 하나 `[{op, card_id, base_version, before, after, fields[], draft_ids[]}]` (아래) |
+| follow_up | jsonb? | 허락한 뒤 AI가 이어서 할 말 `{text, touch, refs}` |
 | status | enum(`wait`,`ok`,`no`,`fail`,`merged`) | 기다림 / 반영 / 거절 / 실패(그사이 카드가 바뀜·지워짐·프로젝트 보관) / 새 말과 합쳐 다시 물음 |
 | decided_at | timestamptz? | |
 
+`changes`의 키:
+
+| 키 | 설명 |
+|---|---|
+| op | `create`, `update`, `delete` |
+| card_id | `create`는 미리 정한 id. 한 묶음에 같은 카드는 한 번만 |
+| base_version | 제안할 때 카드 `version`. `create`면 비어 있다 |
+| before / after | 바뀔 칸을 앞뒤로 보여 줄 카드 스냅샷. 근거 목록도 담는다. `create`는 `before`가, `delete`는 `after`가 비어 있다 |
+| fields | 바뀌는 칸. 근거면 `evidence` |
+| draft_ids | 허락하면 이 카드에 이어 붙일 찾은 작업(`github_drafts`). 붙일 근거가 찾아 둔 작업과 같을 때 |
+
+- **반영**: 묶음을 한 트랜잭션에서 모두 반영하고 `last_change`를 채운다(삭제가 들어 있으면 비운다). 한 장이라도 지금 `version`이 `base_version`과 다르거나 지워졌으면 아무것도 반영하지 않고 `fail`로 닫는다.
 - **UNIQUE (chat_id) WHERE status='wait'** — 기다리는 물음은 대화방마다 하나. 기다리는 동안 새 말을 하면 앞 물음을 `merged`로 닫고 합친 물음을 새로 만든다.
 - 「항상 허용」 = `status='ok'`와 `users.card_perm='auto'`를 한 트랜잭션에서.
-- 카드 삭제(`op='delete'`)는 토글이 꺼져 있어도 늘 묻고, 「항상 허용」은 없다.
+- 카드 삭제(`op='delete'`)는 토글이 꺼져 있어도 늘 묻고, 「항상 허용」은 없다. **묶음에 삭제가 하나라도 있으면 묶음 전체가 그렇다.** 지운 카드는 되살릴 수 없어서 반영한 뒤 「되돌리기」도 없다.
 - 반영할 때도 지금 카드의 메모는 그대로 둔다.
 
 ### `daily_answers` — 오늘의 질문 답 (프로젝트 1 : N)
@@ -548,7 +555,7 @@ GitHub 작업으로 카드를 만들 때 붙고, 채팅에서 AI가 레포에서
 | 프로젝트 꺼내기 | 대화방·오늘의 질문 답·카드가 돌아온다(따로 보관한 카드는 보관함에 남는다) | 끊은 연결은 돌아오지 않는다 |
 | 카드 보관 | 숨김: 그 카드. 끊음: 자소서 선택·이력서 줄 삭제, 면접 `card_id` 비움 | 카드 칩, 찾은 작업의 만든 카드 연결 |
 | 카드 꺼내기 | 원래 프로젝트로 돌아온다. 프로젝트도 보관 중이면 함께 꺼낼지 묻는다 | 끊은 연결은 돌아오지 않는다 |
-| 카드 삭제 | 역량·근거·자소서 선택·이력서 줄 | 메시지 `card_id`·면접 `card_id`·찾은 작업의 `made_card_id`는 `SET NULL`(그 작업이 목록에 다시 보인다). 칩은 「지워진 카드예요」 |
+| 카드 삭제 | 역량·근거·자소서 선택·이력서 줄 | 면접 `card_id`·찾은 작업의 `made_card_id`는 `SET NULL`(그 작업이 목록에 다시 보인다). 칩은 「지워진 카드예요」 |
 | 대화방 삭제 | 메시지·바꾸기 전에 묻기·그 방의 분석 작업 | 카드, 찾은 작업(`found_run_id`만 비워진다) |
 | 지원 기업 삭제 | 문항·질문과 그 연결 | 카드, 제출용 이력서(`application_id`만 비워진다) |
 | 제출용 이력서 삭제 | 그 이력서 | 카드, 마스터 이력서, 지원 기업 |
@@ -599,7 +606,7 @@ GitHub 작업으로 카드를 만들 때 붙고, 채팅에서 AI가 레포에서
 
 ## 11. 프로토타입과 다른 점
 
-프로토타입(`prototype/js/core.js`, 저장 키 `rewrite-proto-v25`)은 계정마다 JSON 하나를 localStorage에 둔다. 서버가 없어서 생기는 차이(카카오 모의 창, 공개 API로 GitHub 읽기, 레포를 `소유자/이름`으로 구분, 코드 원문 저장, 예시 계정)는 빼고, **기획과 다르게 움직이는 것**만 적는다.
+프로토타입(`prototype/js/core.js`, 저장 키 `rewrite-proto-v26`)은 계정마다 JSON 하나를 localStorage에 둔다. 서버가 없어서 생기는 차이(카카오 모의 창, 공개 API로 GitHub 읽기, 레포를 `소유자/이름`으로 구분, 코드 원문 저장, 예시 계정)는 빼고, **기획과 다르게 움직이는 것**만 적는다.
 
 | 기획 (이 문서) | 프로토타입 |
 |---|---|
@@ -607,7 +614,8 @@ GitHub 작업으로 카드를 만들 때 붙고, 채팅에서 AI가 레포에서
 | 분석 회차를 `github_runs`에 남긴다 | 회차를 따로 저장하지 않는다. 채팅 말풍선(`msg.gh.run`)에 그 분석의 결과만 담는다 |
 | 주제로 찾을 때 AI가 레포를 그 주제로 검색한다 | 레포를 다시 읽어 처음 분석보다 많이 고른 뒤, 주제 낱말이 제목·STAR·커밋·PR·파일 경로에 있는 작업만 남긴다 |
 | AI가 역량의 `description`과 문맥을 보고 역량을 고른다 | 역량마다 정해 둔 낱말(`hints`)이 글에 있으면 그 역량을 고른다 |
-| 답을 어느 칸에 담을지 AI가 앞의 질문과 답의 내용을 읽고 그때그때 정한다. 여러 칸을 한 번에 묻거나 어느 칸도 아닌 질문을 할 수도 있다 | 한 번에 한 칸씩 묻고 그 칸을 메시지에 남긴다(`msg.stage`). 답은 그 칸과 답에 있는 낱말로 정한다 |
-| 내 말을 담았는지는 메시지의 `card_id`로, 허락을 기다리는지는 `wait` 제안의 `held_message_ids`로 안다. 부탁·거절인지는 AI가 글과 제안 상태를 읽고 판단한다 | 메시지에 표시를 남긴다(`done` 담음, `hold` 허락 대기, `command` 담지 않는 말). 부탁이었던 말은 제안에도 따로 적는다(`pending.cmds`) |
+| 답을 어느 카드의 어느 칸에 담을지 AI가 앞의 질문과 답, `touch`를 읽고 그때그때 정한다. 여러 칸을 한 번에 묻거나 어느 칸도 아닌 질문을 할 수도 있다 | 한 번에 한 칸씩 묻고 그 카드와 칸을 메시지에 남긴다(`msg.card`, `msg.stage`). 답은 그 칸과 답에 있는 낱말로 정한다 |
+| 한 말에 든 이야기를 AI가 읽고 카드 여러 장에 나눠 담는다 | 「다른 이야기인데,」로 여는 문장은 새 카드로, 다른 카드의 제목과 낱말이 꽤 겹치는 문장은 그 카드로 나눈다 |
+| 내 말을 담았는지, 허락을 기다리는지, 부탁·거절인지는 AI가 대화와 `touch`, 제안 상태를 읽고 판단한다 | 메시지에 표시를 남긴다(`done` 담음, `hold` 허락 대기, `command` 담지 않는 말). 제안에도 담길 말(`pending.ids`)과 부탁이었던 말(`pending.cmds`)을 적는다 |
 | 채팅 AI가 사용자가 말한 작업의 커밋·PR을 레포에서 찾아 근거로 붙인다 | 이미 찾아 둔 작업(`drafts`) 가운데 낱말이 두 개 이상 겹치는 것만 붙인다 |
 | 근거를 넣을지 따로 묻는다(「근거에 넣기」). 근거를 빼자고도 할 수 있고, 사용자 말과 코드가 다르면 알려 준다 | 근거는 그 말을 카드에 담는 물음에 함께 보인다(바뀔 칸 「근거」). 근거 빼기와 다르다고 알리기는 없다 |
