@@ -275,7 +275,6 @@ Table competencies [headercolor: #E69500] {
   id smallint [pk, note: '역량 ID | 표시 순서. 고정 12개']
   name varchar [not null, unique, note: '역량 이름']
   description text [not null, note: '역량 설명']
-  hints "text[]" [not null, note: '단서 낱말 | AI 분류용']
 
   Note: '역량'
 }

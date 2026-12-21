@@ -450,7 +450,7 @@ window.App = window.App || {};
 
   /* ---------------- Mock AI ---------------- */
   App.ai = {
-    // 텍스트에서 역량 키워드 추출 (힌트 단어 매칭)
+    // 텍스트에서 역량 키워드 추출 (목업: 역량마다 정해 둔 낱말 hints 로 찾는다. 실제 서비스는 AI 가 역량 설명과 문맥으로 고른다)
     extractKeywords(text) {
       const found = [];
       window.SEED.keywords.forEach((k) => { if (k.hints.some((h) => text.includes(h))) found.push(k.name); });
