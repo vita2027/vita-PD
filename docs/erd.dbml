@@ -45,12 +45,6 @@ Enum chat_messages_kind {
   confirm
 }
 
-Enum chat_messages_feed_state {
-  fed
-  command
-  held
-}
-
 Enum card_change_proposals_op {
   create
   update
@@ -306,7 +300,6 @@ Table chat_messages [headercolor: #3B78E7] {
   body text [not null, note: '내용']
   kind chat_messages_kind [not null, default: 'text', note: '메시지 종류 | 글 / GitHub로 잇기 / 레포 분석 / 바꾸기 전에 묻기']
   card_id uuid [note: '관련 카드 | 내 말은 담은 카드. AI 말은 묻는 카드']
-  feed_state chat_messages_feed_state [note: '담기 상태 | 담음 / 담지 않는 말 / 허락 대기']
   touch jsonb [note: '카드 칩 | 그때 제목 스냅샷']
   refs jsonb [note: '참고 출처 | AI가 참고한 GitHub 커밋과 PR']
   created_at timestamptz [not null, note: '보낸 시각']
@@ -330,7 +323,6 @@ Table card_change_proposals [headercolor: #3B78E7] {
   after jsonb [note: '바꾼 뒤 카드']
   fields "text[]" [not null, note: '바뀌는 칸']
   held_message_ids "uuid[]" [not null, note: '대기 메시지 | 허락하면 카드에 담는다']
-  command_message_ids "uuid[]" [not null, note: '부탁 메시지 | 카드에 담지 않는다']
   follow_up jsonb [note: '이어서 할 말 | 허락한 뒤 AI가 한다']
   draft_ids "uuid[]" [not null, note: '이어 붙일 작업 | 허락하면 카드에 잇는다']
   status card_change_proposals_status [not null, note: '제안 상태 | 기다림 / 반영 / 거절 / 실패 / 합침']

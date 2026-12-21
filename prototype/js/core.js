@@ -186,7 +186,7 @@ window.App = window.App || {};
     // chat = { id, projectId, title, focus, last?, msgs:[{ id, who:'ai'|'me', text, at, card?, kind?:'github'|'link', stage?, touch? }], createdAt, updatedAt }
     // focus: 오른쪽에서 펼쳐 보는 카드 (사용자가 고르거나, AI 가 방금 고친 카드). 그 프로젝트의 카드는 모두 오른쪽에 보인다
     // msg.card: 그 말이 담긴(me) / 그 말이 묻는(ai) 경험 카드 · ai.touch: { card, created, fields:[...] } 이 답에서 바꾼 카드와 칸
-    // me 메시지: done 카드에 담은 말 · command 카드에 담지 않는 말
+    // me 메시지: done 카드에 담은 말 · command 카드에 담지 않는 말 · hold 허락을 기다리는 말 (목업에만 있는 표시. 실제 서비스는 card 와 기다리는 제안으로 알고, 부탁·거절인지는 AI 가 읽고 판단한다)
     rename(chatId, title) { const c = this.getChat(chatId); if (!c) return; c.title = title; emit(); },
     // 대화방 이름: 비어 있으면 「새 채팅」. 첫 대화가 끝나면 AI 가 한 번 짓고 (이름이 있으면 짓지 않는다), 그 뒤로는 사용자만 바꾼다
     chatTitle(c) { return c.title || '새 채팅'; },

@@ -363,7 +363,7 @@
   /* ---------- 허락 받기 (설정: 매번 묻기) ----------
      카드를 만들거나 고치거나 지우기 전에, 무엇을 바꿀지 보여 주고 허락을 받는다.
      바꿀 내용은 상태의 복사본에서 미리 해 보고(S.dry) 그 앞뒤 모습을 메시지에 담는다. 허락하면 그대로 반영하고, 그사이 카드가 바뀌었으면 반영하지 않는다.
-     msg.pending = { op:'create'|'update'|'delete', cardId, before, after, fields, ids:[카드에 담길 내 말], cmds:[부탁이었던 내 말], next:허락한 뒤 AI 가 할 말, status:'wait'|'ok'|'no'|'fail'|'merged' } */
+     msg.pending = { op:'create'|'update'|'delete', cardId, before, after, fields, ids:[카드에 담길 내 말], cmds:[부탁이었던 내 말. 목업에만 있다], next:허락한 뒤 AI 가 할 말, status:'wait'|'ok'|'no'|'fail'|'merged' } */
   function proposal(p) {
     const title = (p.before || p.after).title;
     const names = (p.fields || []).map((f) => LABEL[f] || (f === 'keywords' ? '역량' : '')).filter(Boolean);
