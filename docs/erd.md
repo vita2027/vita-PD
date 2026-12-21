@@ -63,7 +63,6 @@ erDiagram
     competencies ||--o{ essay_question_competencies : ""
     competencies ||--o{ interview_question_competencies : ""
 
-    resumes ||--o{ resume_skills : ""
     resumes ||--o{ resume_entries : ""
     resume_entries }o--o| projects : "가져온 프로젝트"
     resume_entries ||--o{ resume_bullets : ""
@@ -158,7 +157,7 @@ erDiagram
 | title | varchar(50) **NOT NULL** | GitHub에서 가져오면 먼저 고른 레포의 `소유자/이름`이 들어가고 고칠 수 있다 |
 | summary | varchar(200) default '' | 프로젝트 개요(선택) |
 | details | jsonb **NOT NULL** default '{}' | 카테고리별 추가 항목(아래) |
-| tech_stack | varchar(40)[] **NOT NULL** default '{}' | 기술 스택. 레포를 연결하면 생기는 칸. 값이 있으면 레포를 모두 해제해도 남는다. 20개까지 |
+| tech_stack | varchar(300) **NOT NULL** default '' | 기술 스택(선택). 입력한 글 그대로. 이력서에 가져온 항목에도 보인다 |
 | period_start | date **NOT NULL** | 시작일. 기본값 없음. 오늘이나 그 전만 받는다(서버가 검사한다. 날짜 고르기도 오늘까지만) |
 | period_end | date? | 종료일. 비어 있으면 진행 중 |
 | archived_at | timestamptz? | 값이 있으면 보관함에 있다 |
@@ -166,7 +165,7 @@ erDiagram
 
 - CHECK `period_end IS NULL OR period_end >= period_start`.
 - **상태는 계산한다**: `period_end`가 있고 오늘 이하면 완료, 아니면 진행 중. 「프로젝트 완료」는 `period_end`를 오늘로, 「다시 진행하기」는 비운다. 종료일을 미래로 적어 두면 그날부터 완료다.
-- **개요·기술 스택 자동 채우기**: 레포를 연결하면(새 프로젝트 포함) AI가 레포를 읽어 **비어 있는 것만** 채운다. 여러 레포면 개요는 처음 찾은 것, 기술 스택은 모두 합친 것. 그 뒤로는 사용자가 고친다.
+- **개요·기술 스택 자동 채우기**: 레포를 연결하면(새 프로젝트 포함) AI가 레포를 읽어 **비어 있는 것만** 채운다. 여러 레포면 개요는 처음 찾은 것, 기술 스택은 모두 합쳐 `, `로 이어 적고 300자를 넘지 않게 한다. 그 뒤로는 사용자가 고친다.
 - 인덱스 `(user_id, archived_at, period_end, updated_at)` — 목록 순서(9장).
 
 **`details` 키** — 모두 선택. 서버가 카테고리에 맞는 키만 받는다. 카테고리를 바꿔 저장하면 새 카테고리에 없는 키는 지운다.
@@ -497,16 +496,6 @@ GitHub 작업으로 카드를 만들 때 붙고, 채팅에서 AI가 레포에서
 | intro | text **NOT NULL** default '' | 자기소개 |
 | updated_at | timestamptz | |
 
-### `resume_skills`
-| 열 | 형 | 설명 |
-|---|---|---|
-| id | uuid **PK** | |
-| user_id | uuid FK→resumes CASCADE | |
-| name | varchar(40) | **UNIQUE (user_id, lower(name))** |
-| skill_group | enum(`language`,`framework`,`db_infra`,`tool`) | 언어 / 프레임워크·라이브러리 / DB·인프라 / 도구·협업. 이름으로 자동 분류 |
-| included | boolean default true | |
-| sort | int | |
-
 ### `resume_entries` — 항목
 | 열 | 형 | 설명 |
 |---|---|---|
@@ -521,6 +510,7 @@ GitHub 작업으로 카드를 만들 때 붙고, 채팅에서 AI가 레포에서
 
 - CHECK `(section IN ('education','award')) = (project_id IS NULL)` — 프로젝트·경력·활동은 직접 쓸 수 없고, 학력·수상은 직접 쓴다.
 - **UNIQUE (user_id, project_id) WHERE project_id IS NOT NULL** — 한 프로젝트는 항목 하나로만.
+- 기술 스택은 항목에 저장하지 않는다. 늘 `projects.tech_stack`을 보여 주고(비어 있으면 그 줄이 없다), 고치려면 프로젝트에서 고친다.
 
 ### `resume_bullets` — 항목 안의 줄
 | 열 | 형 | 설명 |
@@ -545,10 +535,10 @@ GitHub 작업으로 카드를 만들 때 붙고, 채팅에서 AI가 레포에서
 | user_id | uuid FK→users CASCADE | |
 | application_id | uuid? **UNIQUE** FK→applications SET NULL | 이 이력서를 낼 지원 기업. 연결하지 않아도 된다. 지원 하나에 이력서 하나 |
 | name | varchar(40) **NOT NULL** | 「네이버 백엔드」. 지원 기업에서 만들면 기업과 직무로 채우고 고칠 수 있다 |
-| content | jsonb **NOT NULL** | 이력서 전체 `{profile, skills[{name, skill_group, included}], entries[{section, title, org, role, period_start, period_end, included, bullets[{text, included}]}]}`. 순서는 배열 순서 |
+| content | jsonb **NOT NULL** | 이력서 전체 `{profile, entries[{section, title, org, role, tech_stack, period_start, period_end, included, bullets[{text, included}]}]}`. 순서는 배열 순서 |
 | created_at / updated_at | timestamptz | |
 
-- **만들기**: 그때의 마스터를 통째로 복사한다. 카드 줄은 카드의 이력서 한 줄을 글자로 굳혀 넣고, 문장이 빈 카드는 뺀다. 마스터에서 꺼 둔 것도 `included=false`로 함께 복사해, 회사에 맞춰 다시 켤 수 있다.
+- **만들기**: 그때의 마스터를 통째로 복사한다. 카드 줄은 카드의 이력서 한 줄을 글자로 굳혀 넣고, 문장이 빈 카드는 뺀다. 프로젝트의 기술 스택도 그때의 글을 항목에 넣는다. 마스터에서 꺼 둔 것도 `included=false`로 함께 복사해, 회사에 맞춰 다시 켤 수 있다.
 - 카드나 프로젝트를 가리키는 id는 담지 않는다. 그래서 프로젝트·카드를 지우거나 보관해도 제출용 이력서는 그대로다.
 - 이력서 하나를 통째로 읽고 저장하며 안의 줄을 따로 찾을 일이 없어서, 테이블로 나누지 않고 `jsonb`로 둔다.
 - 인덱스 `(user_id, updated_at desc)`.
@@ -613,7 +603,7 @@ GitHub 작업으로 카드를 만들 때 붙고, 채팅에서 AI가 레포에서
 
 ## 11. 프로토타입과 다른 점
 
-프로토타입(`prototype/js/core.js`, 저장 키 `rewrite-proto-v23`)은 계정마다 JSON 하나를 localStorage에 둔다. 서버가 없어서 생기는 차이(카카오 모의 창, 공개 API로 GitHub 읽기, 레포를 `소유자/이름`으로 구분, 코드 원문 저장, 예시 계정)는 빼고, **기획과 다르게 움직이는 것**만 적는다.
+프로토타입(`prototype/js/core.js`, 저장 키 `rewrite-proto-v24`)은 계정마다 JSON 하나를 localStorage에 둔다. 서버가 없어서 생기는 차이(카카오 모의 창, 공개 API로 GitHub 읽기, 레포를 `소유자/이름`으로 구분, 코드 원문 저장, 예시 계정)는 빼고, **기획과 다르게 움직이는 것**만 적는다.
 
 | 기획 (이 문서) | 프로토타입 |
 |---|---|

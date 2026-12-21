@@ -764,7 +764,7 @@
     const hit = text.split(/\n\s*\n/).map((b) => b.split('\n').filter((l) => !/^\s*(#|[-*+|=]|\d+\.|\[)/.test(l)).join(' ').replace(/^\s*>\s*/, '').replace(/[*_`]/g, '').replace(/\s+/g, ' ').trim()).find((b) => b.length >= 15);
     return hit || '';
   }
-  // 레포 → { summary, stack }. 새 프로젝트 폼과 레포 연결에서 빈 칸을 채운다
+  // 레포 → { summary, stack: [기술 이름] }. 새 프로젝트 폼과 레포 연결에서 빈 칸을 채운다
   async function describeRepo(repo) {
     const about = (window.SEED.repoAbout || {})[keyOf(repo.owner, repo.name)];
     if (about) { await sleep(900); return clone(about); }

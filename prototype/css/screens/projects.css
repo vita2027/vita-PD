@@ -26,7 +26,7 @@ a.pj-repo-name:hover { text-decoration: underline; text-underline-offset: 3px; }
 .pj-info { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-top: 14px; font-size: var(--fs-sm); }
 .pj-info > div { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
 .pj-info dt { flex: none; color: var(--text-3); }
-.pj-info dd { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.pj-info dd { min-width: 0; overflow-wrap: anywhere; }
 .pj-info a { color: var(--primary-ink); text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
 
 /* GitHub로 카드 만들기: 분석 → 고르기 */

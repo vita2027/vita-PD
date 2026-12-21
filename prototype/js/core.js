@@ -1,7 +1,7 @@
 /* App core: store, router, ui helpers, mock AI. 모든 화면이 이 API만 사용한다. */
 window.App = window.App || {};
 (function (App) {
-  const dataKey = (accountId) => `rewrite-proto-v23:${accountId}`; // 저장하는 모양이 바뀌면 번호를 올려 새로 시작한다
+  const dataKey = (accountId) => `rewrite-proto-v24:${accountId}`; // 저장하는 모양이 바뀌면 번호를 올려 새로 시작한다
   const clone = (o) => JSON.parse(JSON.stringify(o));
   // 프로젝트 카테고리 13개 고정 (docs/requirements.md 5.0). 새로 만들 수 없다. 카테고리별 입력 항목은 js/project-form.js
   App.categories = ['직장', '인턴', '아르바이트', '공모전 및 대회', '대외활동', '동아리', '학업', '스터디 및 교육', '사이드 프로젝트', '봉사 활동', '해외 경험', '창업 및 프리랜서', '기타'];
@@ -52,7 +52,7 @@ window.App = window.App || {};
     const { user, projects, experiences, chats, daily, activity, github, applications, resume, submissions, archive, shelf } = clone(window.SEED);
     return { user: Object.assign(user, { email: me.email }), projects, experiences, chats, daily, activity, github, applications, resume, submissions, archive, shelf };
   }
-  function EMPTY_RESUME() { return { profile: { name: '', headline: '', email: '', phone: '', github: '', blog: '', intro: '' }, skills: [], entries: [] }; }
+  function EMPTY_RESUME() { return { profile: { name: '', headline: '', email: '', phone: '', github: '', blog: '', intro: '' }, entries: [] }; }
   function persist() { const me = App.auth.current(); if (!me || me.id !== owner) return; try { localStorage.setItem(dataKey(me.id), JSON.stringify(state)); } catch (e) { /* ignore */ } }
   let dryRun = false; // S.dry() 안: 바꾼 것을 저장하지도 알리지도 않는다
   let writes = 0; // 저장한 횟수. 화면을 떠나며 저장했는지 안다 (app.js render)
@@ -158,7 +158,7 @@ window.App = window.App || {};
     removeArchived(id) { this._dropShelf(id); state.archive = state.archive.filter((a) => a.project.id !== id); emit(); },
 
     // ---------------- 프로젝트 (해커톤·팀과제·알바·스터디도 모두 프로젝트). status: ongoing | done ----------------
-    // details: 카테고리별 추가 항목 · stack: 기술 스택. 항목 이름은 js/project-form.js
+    // details: 카테고리별 추가 항목 · stack: 기술 스택 (글 하나, 300자까지). 항목 이름은 js/project-form.js
     projectRole(p) { const d = (p && p.details) || {}; return d.job || d.task || ''; },
     projectOrg(p) { const d = (p && p.details) || {}; return d.company || d.workplace || d.host || d.club || d.school || d.edu || d.place || ''; },
     // 어디서나 같은 순서: 진행 중(최근에 바뀐 것부터) → 완료(최근에 끝난 것부터)
@@ -169,7 +169,7 @@ window.App = window.App || {};
     getProject(id) { return state.projects.find((p) => p.id === id) || null; },
     createProject(partial = {}) {
       const p = Object.assign({
-        id: uid('p'), title: '', category: '기타', period: { start: '', end: '' }, status: 'ongoing', summary: '', details: {}, stack: [], repos: [], drafts: [], createdAt: today(), updatedAt: stamp(),
+        id: uid('p'), title: '', category: '기타', period: { start: '', end: '' }, status: 'ongoing', summary: '', details: {}, stack: '', repos: [], drafts: [], createdAt: today(), updatedAt: stamp(),
       }, clone(partial));
       state.projects.push(p); emit(); return p;
     },
@@ -377,11 +377,11 @@ window.App = window.App || {};
       a[list] = a[list].filter((x) => x.id !== itemId); a.updatedAt = today(); emit();
     },
     // ---------------- 이력서: 마스터(state.resume) 하나와 제출용(state.submissions) 여러 개 ----------------
-    // 둘은 같은 모양 { profile, skills, entries } 이고 included=true 인 것만 이력서에 보인다. 아래 함수는 마지막 인자 r 로 고칠 이력서를 받는다 (없으면 마스터)
+    // 둘은 같은 모양 { profile, entries } 이고 included=true 인 것만 이력서에 보인다. 아래 함수는 마지막 인자 r 로 고칠 이력서를 받는다 (없으면 마스터)
     // entry = { id, section:'project'|'career'|'activity'|'education'|'award', title, org, period:{start,end}, role, projectId?, included, order, bullets:[Bullet] }
     // Bullet = { id, text?, included, addedAt, source:{ type:'card'|'manual', projectId?, expId? } }
     //   카드 줄은 글을 갖지 않고 카드의 이력서 한 줄을 그대로 보인다. 직접 쓴 줄(manual)만 text 를 갖는다
-    // skill = { id, name, group:'언어'|'프레임워크·라이브러리'|'DB·인프라'|'도구·협업', included, source? }
+    // 기술 스택: 마스터 항목은 프로젝트의 것을 그대로 보이고, 제출용 항목은 만들 때의 글을 stack 에 갖는다
     resume() { return state.resume; },
     inResume(expId) { return state.resume.entries.some((e) => e.included && e.bullets.some((b) => b.included && b.source && b.source.expId === expId)); },
     updateResumeProfile(patch, r = state.resume) { Object.assign(r.profile, clone(patch)); this.resumeSaved(r); },
@@ -415,16 +415,6 @@ window.App = window.App || {};
       const e = this.resumeEntry(entryId, r); if (!e) return;
       e.bullets.sort((a, b) => orderIds.indexOf(a.id) - orderIds.indexOf(b.id)); this.resumeSaved(r);
     },
-    skillGroup(name) {
-      const n = String(name).toLowerCase();
-      if (/^(java|kotlin|javascript|typescript|python|go|c\+\+|c#|c|rust|swift|sql)$/.test(n)) return '언어';
-      if (/(mysql|postgres|redis|mongo|docker|kubernetes|aws|gcp|nginx|kafka|elastic|github actions|jenkins|h2|sqlite|firebase)/.test(n)) return 'DB·인프라';
-      if (/(git|jira|notion|slack|figma|swagger|postman|junit|jest)/.test(n)) return '도구·협업';
-      return '프레임워크·라이브러리';
-    },
-    addSkill(partial, r = state.resume) { const s = Object.assign({ id: uid('rs'), name: '', group: '프레임워크·라이브러리', included: true, source: { type: 'manual' } }, clone(partial)); r.skills.push(s); this.resumeSaved(r); return s; },
-    updateSkill(id, patch, r = state.resume) { const s = r.skills.find((x) => x.id === id); if (!s) return; Object.assign(s, clone(patch)); this.resumeSaved(r); },
-    removeSkill(id, r = state.resume) { r.skills = r.skills.filter((x) => x.id !== id); this.resumeSaved(r); },
     resumeSaved(r) { const s = state.submissions.find((x) => x.content === r); if (s) s.updatedAt = stamp(); emit(); },
     // 제출용 이력서 = { id, name, appId: 낼 지원 기업(없으면 null, 지원 하나에 하나), content: 이력서, createdAt, updatedAt }
     // 마스터를 복사해 만들고 그 뒤로는 따로 움직인다. 카드·프로젝트를 가리키지 않고 문장을 글자로 갖는다 (복사는 js/screens/resume.js 의 copyOfMaster)

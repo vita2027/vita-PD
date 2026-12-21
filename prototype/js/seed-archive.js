@@ -5,7 +5,7 @@
 
   SEED.archive = [
     {
-      project: { id: 'pa1', title: '학과 축제 부스', category: '동아리', period: { start: '2024-09-02', end: '2024-10-11' }, status: 'done', details: {}, stack: [], summary: '학과 축제에서 음료 부스를 열어 이틀 동안 운영했다.', repos: [], drafts: [], createdAt: '2026-10-22', updatedAt: '2026-10-22' },
+      project: { id: 'pa1', title: '학과 축제 부스', category: '동아리', period: { start: '2024-09-02', end: '2024-10-11' }, status: 'done', details: {}, stack: '', summary: '학과 축제에서 음료 부스를 열어 이틀 동안 운영했다.', repos: [], drafts: [], createdAt: '2026-10-22', updatedAt: '2026-10-22' },
       experiences: [
         card('ea1', 'pa1', '재료가 일찍 떨어진 부스 살리기', '2026-10-22', ['문제 해결력', '실행력'],
           ['축제 첫날 오후 3시에 준비한 컵과 얼음이 모두 떨어짐.', '저녁 시간 전에 판매를 다시 시작해야 했음.', '근처 마트 세 곳에 전화해 재고를 확인하고 두 명씩 나눠 사 옴. 둘째 날은 첫날 판매량을 시간대별로 적어 재료를 미리 나눠 둠.', '40분 만에 판매를 다시 시작했고, 둘째 날에는 재료가 떨어지지 않음.'],
@@ -21,7 +21,7 @@
       archivedAt: '2026-11-20 21:15',
     },
     {
-      project: { id: 'pa2', title: '개인 블로그', category: '사이드 프로젝트', period: { start: '2024-07-01', end: '2024-08-30' }, status: 'done', details: { team: 'solo' }, stack: ['React'], summary: '공부한 내용을 정리하려고 만든 개인 블로그.', repos: [], drafts: [], createdAt: '2026-10-25', updatedAt: '2026-10-25' },
+      project: { id: 'pa2', title: '개인 블로그', category: '사이드 프로젝트', period: { start: '2024-07-01', end: '2024-08-30' }, status: 'done', details: { team: 'solo' }, stack: 'React', summary: '공부한 내용을 정리하려고 만든 개인 블로그.', repos: [], drafts: [], createdAt: '2026-10-25', updatedAt: '2026-10-25' },
       experiences: [
         card('ea3', 'pa2', '첫 화면 이미지 용량 줄이기', '2026-10-25', ['분석적 사고', '학습능력'],
           ['블로그 첫 화면이 휴대폰에서 늦게 떴음.', '원인을 찾아 첫 화면을 빠르게 띄워야 했음.', '개발자 도구로 확인해 큰 이미지가 원인인 것을 찾고, 크기를 줄여 WebP로 바꾸고 아래쪽 이미지는 나중에 불러오게 함.', '첫 화면에서 받는 용량이 4.2MB에서 0.9MB로 줄어듦.'],

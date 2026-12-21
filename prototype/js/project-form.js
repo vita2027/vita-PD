@@ -19,21 +19,19 @@
   };
   const keysOf = (category) => BY_CATEGORY[category] || [];
   const TEAM = { solo: '개인', team: '팀' };
-  const splitStack = (s) => [...new Set(String(s || '').split(/[,\n]/).map((x) => x.trim()).filter(Boolean))].slice(0, 20);
   const url = (s) => { try { const u = new URL(/^[a-z][a-z\d+.-]*:/i.test(s) ? s : 'https://' + s); return /^https?:$/.test(u.protocol) && u.hostname.includes('.') ? u.href : ''; } catch (e) { return ''; } };
 
   const blank = () => ({ category: '', title: '', start: '', end: '', ongoing: false, summary: '', stack: '', details: {} });
   function draftOf(p) {
-    return { category: p.category, title: p.title, start: p.period.start, end: p.period.end, ongoing: p.status !== 'done' && !p.period.end, summary: p.summary || '', stack: (p.stack || []).join(', '), details: Object.assign({}, p.details) };
+    return { category: p.category, title: p.title, start: p.period.start, end: p.period.end, ongoing: p.status !== 'done' && !p.period.end, summary: p.summary || '', stack: p.stack, details: Object.assign({}, p.details) };
   }
 
   const { REQ, OPT } = App.ui;
   const err = (id) => `<p class="field-error" id="${id}-e" role="alert" hidden></p>`;
 
-  // opts: { draft, ai: 레포 분석 Promise<{ summary, stack }> | null, stack: 기술 스택 칸을 보일지, onRetry() → 새 Promise }
+  // opts: { draft, ai: 레포 분석 Promise<{ summary, stack }> | null, onRetry() → 새 Promise }
   function mount(el, opts = {}) {
     const d = Object.assign(blank(), opts.draft); d.details = Object.assign({}, d.details);
-    const withStack = !!(opts.ai || opts.stack || d.stack);
     el.innerHTML = `<div class="pf">
       <div class="field"><label class="label" for="pf-category">카테고리 ${REQ}</label><select class="select" id="pf-category" data-pf="category" aria-required="true">
         <option value="" disabled${d.category ? '' : ' selected'}>카테고리를 골라 주세요</option>${App.categories.map((c) => `<option${c === d.category ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>${err('pf-category')}</div>
@@ -43,7 +41,7 @@
         <div class="pf-two"><div><label class="pf-sub" for="pf-start">시작일</label>${App.ui.dateField('pf-start', d.start, { max: App.store.localDay(), attrs: 'data-pf="start" aria-required="true"' })}${err('pf-start')}</div>
           <div><label class="pf-sub" for="pf-end">종료일</label>${App.ui.dateField('pf-end', '', { min: d.start, attrs: 'data-pf="end"' })}${err('pf-end')}</div></div></div>
       <div class="field"><label class="label" for="pf-summary">프로젝트 개요 ${OPT}</label><textarea class="textarea pf-summary" id="pf-summary" data-pf="summary" maxlength="200" rows="3">${esc(d.summary)}</textarea></div>
-      ${withStack ? `<div class="field"><label class="label" for="pf-stack">기술 스택 ${OPT}</label><input class="input" id="pf-stack" data-pf="stack" maxlength="300" autocomplete="off" placeholder="쉼표로 나눠 적어 주세요" value="${esc(d.stack)}" /></div>` : ''}
+      <div class="field"><label class="label" for="pf-stack">기술 스택 ${OPT}</label><input class="input" id="pf-stack" data-pf="stack" maxlength="300" autocomplete="off" placeholder="Java, Spring Boot, MySQL" value="${esc(d.stack)}" /></div>
       <div class="pf-ai" data-pf-ai role="status"></div>
       <div data-pf-more></div></div>`;
     const $ = (s) => el.querySelector(s);
@@ -70,13 +68,13 @@
     function watch(promise) {
       const box = $('[data-pf-ai]'); box.innerHTML = '<span class="spinner"></span><span>AI가 레포를 읽고 내용을 채우는 중이에요</span>';
       promise.then((r) => {
-        if (!el.contains(box)) return; const stack = (r.stack || []).join(', ');
-        const filled = [['summary', r.summary], ['stack', stack]].filter(([k, v]) => {
+        if (!el.contains(box)) return;
+        const filled = [['summary', r.summary], ['stack', r.stack]].filter(([k, v]) => {
           if (v && !d[k].trim()) { d[k] = v; $('#pf-' + k).value = v; }
           return v && d[k] === v;
         }).length;
         if (filled) box.innerHTML = `${I('sparkle', 15)}<span>AI가 레포를 읽고 내용을 채웠어요.</span>`;
-        else box.innerHTML = r.summary || stack ? '' : '<span>레포에서 채울 내용을 찾지 못했어요.</span>';
+        else box.innerHTML = r.summary || r.stack ? '' : '<span>레포에서 채울 내용을 찾지 못했어요.</span>';
       }, (e) => {
         if (!el.contains(box)) return;
         box.innerHTML = `${I('warning', 15)}<span>${esc(e.message || '레포를 읽지 못했어요.')}</span><button type="button" class="btn btn-sm" data-pf-retry>다시 시도</button>`;
@@ -118,7 +116,7 @@
         if (v !== '') details[k] = v;
       });
       if (errors.length) { errors.forEach(([id, m]) => setError(id, m)); $('#' + errors[0][0]).focus(); return null; }
-      return { category: d.category, title, period: { start: d.start, end }, status: d.ongoing || end > App.store.localDay() ? 'ongoing' : 'done', summary: d.summary.trim(), stack: splitStack(d.stack), details };
+      return { category: d.category, title, period: { start: d.start, end }, status: d.ongoing || end > App.store.localDay() ? 'ongoing' : 'done', summary: d.summary.trim(), stack: d.stack.trim(), details };
     }
     return { read, draft: () => Object.assign({}, d, { details: Object.assign({}, d.details) }) };
   }
@@ -131,7 +129,7 @@
       if (f.type === 'url') { const u = url(v[k]); return [f.label, u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</a>` : '']; }
       return [f.label, esc(v[k]) + (f.unit || '')];
     });
-    if ((p.stack || []).length) rows.push(['기술 스택', p.stack.map((s) => `<span class="tag">${esc(s)}</span>`).join('')]);
+    rows.push(['기술 스택', esc(p.stack)]);
     return rows.filter(([, x]) => x);
   }
 

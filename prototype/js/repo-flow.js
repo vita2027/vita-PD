@@ -57,11 +57,13 @@
   }
 
   /* ---------------- ② 새 프로젝트 ---------------- */
+  // 기술 스택은 ', '로 이어 적고, 300자를 넘기는 이름은 뺀다
+  const joinStack = (names) => [...new Set(names)].reduce((s, n) => { const next = s ? `${s}, ${n}` : n; return next.length > 300 ? s : next; }, '');
   // 레포를 다 읽고 하나로 모은다: 개요는 처음 찾은 것, 기술 스택은 모두 합친 것. 읽지 못한 레포는 빼고, 하나도 읽지 못했으면 실패
   async function describeAll(repos) {
     const res = await Promise.allSettled(repos.map((r) => App.github.describeRepo(r))); const list = res.filter((x) => x.status === 'fulfilled').map((x) => x.value);
     if (!list.length) throw res[0].reason;
-    return { summary: (list.find((x) => x.summary) || {}).summary || '', stack: [...new Set(list.flatMap((x) => x.stack || []))] };
+    return { summary: (list.find((x) => x.summary) || {}).summary || '', stack: joinStack(list.flatMap((x) => x.stack)) };
   }
   const linkAll = (projectId, repos) => repos.forEach((r) => S.linkRepo(projectId, { owner: r.owner, name: r.name, url: r.url, branch: r.branch || 'main' }));
   // 레포를 읽은 결과로 비어 있는 개요·기술 스택만 채운다. 실패하면 빈 채로 둔다 (사용자가 수정에서 적는다)
@@ -69,7 +71,7 @@
     const me = (App.auth.current() || {}).id;
     promise.then((r) => {
       const p = S.getProject(projectId); if (!p || (App.auth.current() || {}).id !== me) return; const patch = {};
-      if (!p.summary && r.summary) patch.summary = r.summary; if (!(p.stack || []).length && (r.stack || []).length) patch.stack = r.stack;
+      if (!p.summary && r.summary) patch.summary = r.summary; if (!p.stack && r.stack) patch.stack = r.stack;
       if (!Object.keys(patch).length) return; S.updateProject(projectId, patch);
       if (location.hash === '#/vault/p/' + encodeURIComponent(projectId) && !document.querySelector('#modal-root > .modal-backdrop')) App.rerender();
     }).catch(() => {});
@@ -88,7 +90,7 @@
     // 레포가 바뀌거나 직접 만들기로 가면 그 레포에서 온 값은 비운다. 사용자가 고친 값은 남긴다
     function dropFilled() {
       if (!st.filledFor) return; const v = (reads.get(st.filledFor) || {}).value || {};
-      if (draft.title === st.filledName) draft.title = ''; if (draft.summary === v.summary) draft.summary = ''; if (draft.stack === (v.stack || []).join(', ')) draft.stack = '';
+      if (draft.title === st.filledName) draft.title = ''; if (draft.summary === v.summary) draft.summary = ''; if (draft.stack === v.stack) draft.stack = '';
       st.filledFor = '';
     }
     function draw(focus) {
@@ -102,7 +104,7 @@
           if (st.filledFor !== keysOf(repos)) { dropFilled(); if (!draft.title) draft.title = st.filledName = names[0].slice(0, 50); st.filledFor = keysOf(repos); } // 이름은 먼저 고른 레포로 채운다
           pane.innerHTML = `<div class="rf-chosen">${App.icon('github', 18)}<b>${names.map(esc).join('<br>')}</b><button type="button" class="btn btn-ghost btn-sm" data-rf-back>레포 바꾸기</button></div><div data-rf-form-box></div>`;
           pane.querySelector('[data-rf-back]').onclick = () => { keep(); st.step = 'pick'; draw(true); };
-        } else { dropFilled(); draft.stack = ''; }
+        } else dropFilled();
         form = App.projectForm.mount(repos ? pane.querySelector('[data-rf-form-box]') : pane, { draft, ai: repos && read(repos), onRetry: () => read(repos) });
       }
       state();

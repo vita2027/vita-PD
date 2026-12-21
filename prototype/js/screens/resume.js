@@ -14,7 +14,6 @@
   const LABEL = Object.fromEntries(SECTIONS);
   const WIKI = new Set(['project', 'career', 'activity']); // 경험 위키에서 가져오는 섹션
   const ADD_LABEL = { project: '프로젝트 추가', career: '경력 추가', activity: '활동 추가', education: '학력 추가', award: '수상·자격 추가' };
-  const SKILL_GROUPS = ['언어', '프레임워크·라이브러리', 'DB·인프라', '도구·협업'];
   const PROFILE = [
     ['name', '이름', ''], ['headline', '한 줄 소개', '데이터로 병목을 찾는 백엔드 개발자'], ['email', '이메일', 'name@example.com'],
     ['phone', '연락처', '010-0000-0000'], ['github', 'GitHub', 'github.com/아이디'], ['blog', '블로그', 'velog.io/@아이디'], ['intro', '자기소개', '어떤 문제를 어떻게 푸는 사람인지 두세 문장으로'],
@@ -45,6 +44,8 @@
   const expIdOf = (b) => (b.source && b.source.type === 'card' ? b.source.expId : null);
   // 연결한 프로젝트가 보관함에 있거나 지워졌으면 이력서에서도 빠진다
   const gone = (e) => WIKI.has(e.section) && !!e.projectId && !S.getProject(e.projectId);
+  // 항목의 기술 스택: 마스터는 프로젝트의 것 그대로, 제출용은 복사해 둔 글
+  const stackOf = (e) => clean(e.projectId ? S.getProject(e.projectId).stack : e.stack);
   const lineOf = (c) => (ui && ui.draft && ui.draft.expId === c.id ? clean(ui.draft.text) : c.resumeLine || '');
 
   // 항목에 보이는 줄: 담은 순서 → 아직 담지 않은 이 프로젝트의 카드. kind: card | manual
@@ -64,9 +65,9 @@
       key, label,
       items: ofSection(key).filter((e) => e.included && !gone(e)).map((e) => ({ e, lines: rowsOf(e).filter((x) => x.on) })).filter((x) => clean(x.e.title) || x.lines.length),
     })).filter((s) => s.items.length);
-    return { profile: r.profile, skills: r.skills.filter((s) => s.included), sections };
+    return { profile: r.profile, sections };
   }
-  const isBlank = () => { const c = current(); return !c.sections.length && !c.skills.length && !PROFILE.some(([k]) => !['name', 'email'].includes(k) && clean(c.profile[k])); };
+  const isBlank = () => { const c = current(); return !c.sections.length && !PROFILE.some(([k]) => !['name', 'email'].includes(k) && clean(c.profile[k])); };
   const cardItem = (c) => ({ included: false, source: { type: 'card', expId: c.id, projectId: c.projectId } });
   // 아직 담지 않은 카드도 (뺀 상태로) 줄로 만든다 — 순서를 기억하기 위해
   function ensureBullets(e) { const fresh = rowsOf(e).filter((r) => r.kind === 'card' && !r.b).map((r) => cardItem(r.c)); if (fresh.length) S.addResumeBullets(e.id, fresh); }
@@ -80,21 +81,17 @@
     const contact = [['이메일', 'email'], ['연락처', 'phone'], ['GitHub', 'github'], ['블로그', 'blog']].filter(([, k]) => clean(pr[k]));
     const sec = (label, body) => `<section class="rs-p-sec"><h3>${label}</h3><div class="rs-p-body">${body}</div></section>`;
     const entry = ({ e, lines }) => {
-      const sub = [['org', e.org], ['role', e.role]].filter(([, v]) => clean(v)); const date = fmtPeriod(e);
+      const sub = [['org', e.org], ['role', e.role]].filter(([, v]) => clean(v)); const date = fmtPeriod(e); const stack = stackOf(e);
       return `<div class="rs-p-entry"><div class="rs-p-row"><h4>${clean(e.title) ? K(`e.${e.id}.title`, e.title) : ghost('제목')}</h4>${date ? `<span class="rs-p-date">${K(`e.${e.id}.date`, date)}</span>` : ''}</div>
         ${sub.length ? `<div class="rs-p-sub">${sub.map(([k, v]) => K(`e.${e.id}.${k}`, v)).join('')}</div>` : ''}
+        ${stack ? `<div class="rs-p-stack"><span>기술 스택</span>${K(`e.${e.id}.stack`, stack)}</div>` : ''}
         ${lines.length ? `<ul>${lines.map((l) => `<li>${K(`b.${l.key}`, l.text)}</li>`).join('')}</ul>` : ''}</div>`;
     };
-    const skills = c.skills.length ? sec('기술', `<dl class="rs-p-skills">${SKILL_GROUPS.map((g) => {
-      const l = c.skills.filter((s) => (SKILL_GROUPS.includes(s.group) ? s.group : SKILL_GROUPS[1]) === g);
-      return l.length ? `<dt>${g}</dt><dd>${l.map((s) => K(`s.${s.id}`, s.name)).join(', ')}</dd>` : '';
-    }).join('')}</dl>`) : '';
     return `<header class="rs-p-head">
         <div><h2>${clean(pr.name) ? K('p.name', pr.name) : ghost('이름')}</h2><p class="rs-p-headline">${clean(pr.headline) ? K('p.headline', pr.headline) : ghost('한 줄 소개')}</p></div>
         ${contact.length ? `<dl class="rs-p-contact">${contact.map(([l, k]) => `<dt>${l}</dt><dd>${K('p.' + k, pr[k])}</dd>`).join('')}</dl>` : ''}
       </header>
       ${clean(pr.intro) ? `<p class="rs-p-intro">${K('p.intro', pr.intro)}</p>` : ''}
-      ${skills}
       ${c.sections.map((s) => sec(s.label, s.items.map(entry).join(''))).join('')}
       ${c.sections.length ? '' : `<div class="rs-ghosts">${sec('프로젝트', `<div class="rs-p-entry"><div class="rs-p-row"><h4>${ghost('경험 위키에서 가져온 프로젝트')}</h4></div><ul><li>${ghost('고른 경험 카드의 이력서 한 줄이 여기에 놓여요')}</li></ul></div>`)}</div>`}`;
   }
@@ -103,12 +100,11 @@
     const push = (...x) => L.push(...x.filter(Boolean));
     push(clean(pr.name), clean(pr.headline), [pr.email, pr.phone, pr.github, pr.blog].map(clean).filter(Boolean).join(' | '));
     if (clean(pr.intro)) L.push('', pr.intro.trim());
-    if (c.skills.length) { L.push('', '[기술]'); SKILL_GROUPS.forEach((g) => { const l = c.skills.filter((s) => (SKILL_GROUPS.includes(s.group) ? s.group : SKILL_GROUPS[1]) === g); if (l.length) L.push(`${g}: ${l.map((s) => s.name).join(', ')}`); }); }
     c.sections.forEach((s) => {
       L.push('', `[${s.label}]`);
       s.items.forEach(({ e, lines }, i) => {
         const d = fmtPeriod(e); if (i && lines.length) L.push('');
-        push(`${clean(e.title)}${d ? ` (${d})` : ''}`, [e.org, e.role].map(clean).filter(Boolean).join(' | '));
+        push(`${clean(e.title)}${d ? ` (${d})` : ''}`, [e.org, e.role].map(clean).filter(Boolean).join(' | '), stackOf(e) && `기술 스택: ${stackOf(e)}`);
         lines.forEach((l) => L.push(`- ${l.text}`));
       });
     });
@@ -120,9 +116,9 @@
   function copyOfMaster() {
     const m = S.resume();
     return {
-      profile: m.profile, skills: m.skills.map(({ id, name, group, included }) => ({ id, name, group, included })),
+      profile: m.profile,
       entries: sorted(m).filter((e) => !gone(e)).map((e, i) => ({
-        id: e.id, section: e.section, title: e.title, org: e.org, role: e.role, period: e.period, projectId: null, included: e.included, order: i,
+        id: e.id, section: e.section, title: e.title, org: e.org, role: e.role, stack: stackOf(e), period: e.period, projectId: null, included: e.included, order: i,
         bullets: rowsOf(e).filter((x) => clean(x.text)).map((x, n) => ({ id: `${e.id}-${n}`, text: x.text, included: x.on })),
       })),
     };
@@ -195,16 +191,11 @@
     return `<div class="rs-grid">${PROFILE.map(([k, l, ph]) => `<div class="${['email', 'phone', 'github', 'blog'].includes(k) ? '' : 'rs-wide'}"><label class="label" for="rs-p-${k}">${l}</label>
       ${k === 'intro' ? `<textarea class="textarea" id="rs-p-${k}" data-pf="${k}" rows="4" placeholder="${esc(ph)}">${esc(pr[k])}</textarea>` : `<input class="input" id="rs-p-${k}" data-pf="${k}" value="${esc(pr[k])}" placeholder="${esc(ph)}" autocomplete="off">`}</div>`).join('')}</div>`;
   }
-  function skillsBody() {
-    const sk = doc().skills;
-    return `${sk.length ? `<div class="rs-skills">${sk.map((s) => `<span class="chip rs-skill ${s.included ? 'is-in' : ''}"><button type="button" class="rs-skill-t" data-act="skill" data-id="${esc(s.id)}" data-fk="s.${esc(s.id)}" aria-pressed="${!!s.included}">${I(s.included ? 'check' : 'plus', 14)}<span>${esc(s.name)}</span></button><button type="button" class="chip-x" data-act="skill-del" data-id="${esc(s.id)}" aria-label="${esc(s.name)} 삭제">${I('close', 14)}</button></span>`).join('')}</div>` : ''}
-      <div class="rs-inline"><input class="input" data-skill data-fk="skill-new" aria-label="기술 추가" placeholder="Kafka, React" maxlength="40" autocomplete="off"><button type="button" class="btn" data-act="skill-add">추가</button></div>`;
-  }
   function formHTML(e) {
     const F = FIELDS[e.section]; const ph = PLACEHOLDER[e.section] || {}; const id = esc(e.id); const p = e.period || {};
     const f = (k, wide) => (F[k] ? `<div class="${wide ? 'rs-wide' : ''}"><label class="label" for="rs-${id}-${k}">${F[k]}</label><input class="input" id="rs-${id}-${k}" data-ef="${k}" data-id="${id}" value="${esc(e[k])}" placeholder="${esc(ph[k] || '')}" autocomplete="off"></div>` : '');
     const m = (k, label) => `<div><label class="label" for="rs-${id}-${k}">${label}</label>${App.ui.dateField(`rs-${e.id}-${k}`, p[k] || '', { month: true, clear: true, min: k === 'end' ? p.start : '', attrs: `data-ef="${k}" data-id="${id}"` })}</div>`;
-    return `<div class="rs-grid rs-form" data-dp-host>${f('title', true)}${f('org')}${f('role')}${e.section === 'award' ? m('start', '취득한 달') : `${m('start', '시작')}${m('end', '끝 (비우면 진행 중)')}`}<p class="field-error rs-wide" data-perr="${id}" role="alert" hidden>${I('warning', 15)}끝나는 달이 시작보다 빨라요.</p></div>`;
+    return `<div class="rs-grid rs-form" data-dp-host>${f('title', true)}${f('org')}${f('role')}${WIKI.has(e.section) && !e.projectId ? `<div class="rs-wide"><label class="label" for="rs-${id}-stack">기술 스택</label><input class="input" id="rs-${id}-stack" data-ef="stack" data-id="${id}" value="${esc(e.stack)}" maxlength="300" autocomplete="off"></div>` : ''}${e.section === 'award' ? m('start', '취득한 달') : `${m('start', '시작')}${m('end', '끝 (비우면 진행 중)')}`}<p class="field-error rs-wide" data-perr="${id}" role="alert" hidden>${I('warning', 15)}끝나는 달이 시작보다 빨라요.</p></div>`;
   }
   function cardRowHTML(e, r, i, n) {
     const a = `data-e="${esc(e.id)}" data-key="${esc(r.key)}"`;
@@ -248,8 +239,8 @@
     return `<section class="rs-sec"><h2 class="rs-sec-h"><button type="button" data-act="sec" data-sec="${key}" data-fk="sec.${key}" aria-expanded="${open}"><span>${label}</span>${count ? `<span class="count">${count}</span>` : ''}${I('chevron-down', 18)}</button></h2>${open ? `<div class="rs-sec-body">${body()}</div>` : ''}</section>`;
   }
   function editorHTML() {
-    const blank = isBlank(); const inn = (l) => l.filter((x) => x.included).length;
-    return `${sectionHTML('profile', '기본 정보', 0, profileBody)}${sectionHTML('skills', '기술', inn(doc().skills), skillsBody)}
+    const blank = isBlank();
+    return `${sectionHTML('profile', '기본 정보', 0, profileBody)}
       ${SECTIONS.map(([key, label]) => { const list = ofSection(key); return sectionHTML(key, label, list.filter((e) => e.included && !gone(e)).length, () => `${list.map((e, i) => entryHTML(e, i, list.length)).join('')}
         ${WIKI.has(key) && !ui.id ? `<button type="button" class="btn ${blank && key === 'project' ? 'btn-primary' : ''} rs-import" data-act="import" data-sec="${key}" data-fk="imp.${key}">${I('wiki', 16)}경험 위키에서 가져오기</button>` : `<button type="button" class="btn rs-import" data-act="entry-add" data-sec="${key}" data-fk="add.${key}">${I('plus', 16)}${ADD_LABEL[key]}</button>`}`); }).join('')}`;
   }
@@ -330,11 +321,6 @@
         ensureBullets(e); const rows = rowsOf(e); const i = rows.findIndex((r) => r.key === key); if (!rows[i + dir]) return;
         const ids = e.bullets.map((b) => b.id); S.reorderResumeBullets(e.id, swap(ids, ids.indexOf(rows[i].b.id), ids.indexOf(rows[i + dir].b.id)), doc());
       }
-      function addSkills() {
-        const inp = editor.querySelector('[data-skill]'); const names = inp.value.split(',').map(clean).filter(Boolean); if (!names.length) { inp.focus(); return; }
-        names.forEach((name) => { const cur = doc().skills.find((s) => s.name.toLowerCase() === name.toLowerCase()); if (cur) S.updateSkill(cur.id, { included: true }, doc()); else S.addSkill({ name, group: S.skillGroup(name) }, doc()); });
-        draw({ focus: 'skill-new' });
-      }
       const putBack = (r, list, i, x) => { list.splice(i, 0, x); S.resumeSaved(r); }; // r: 그 줄이 있던 이력서
 
       function onClick(ev) {
@@ -356,9 +342,6 @@
           case 'line-move': if (en) moveLine(en, key, +a.dataset.dir); draw({ focus: 'c.' + key, sel: `[data-fk="${CSS.escape('l.' + key)}"]` }); break;
           case 'line-add': { S.addResumeBullets(id, [{ text: '', source: { type: 'manual' } }], r); const b = en.bullets[en.bullets.length - 1]; draw({ focus: 'l.' + b.id }); break; }
           case 'line-del': { const b = en && bulletBy(en, key); if (!b) break; const i = en.bullets.indexOf(b); S.removeResumeBullet(en.id, b.id, r); draw(); if (clean(b.text)) undoToast('한 줄을 삭제했어요', () => putBack(r, en.bullets, i, b)); break; }
-          case 'skill': { const s = r.skills.find((x) => x.id === id); if (s) S.updateSkill(id, { included: !s.included }, r); draw(); break; }
-          case 'skill-del': { const l = r.skills; const i = l.findIndex((x) => x.id === id); const s = l[i]; if (!s) break; S.removeSkill(id, r); draw({ focus: 'skill-new' }); undoToast(`「${s.name}」 기술을 삭제했어요`, () => putBack(r, r.skills, i, s)); break; }
-          case 'skill-add': addSkills(); break;
           default: break;
         }
       }
@@ -391,8 +374,7 @@
       }
       function onKey(ev) {
         if (ev.isComposing) return; const t = ev.target;
-        if (t.matches('[data-skill]') && ev.key === 'Enter') { ev.preventDefault(); addSkills(); }
-        else if (t.matches('[data-line]') && ev.key === 'Enter') { ev.preventDefault(); const b = editor.querySelector(`[data-entry="${CSS.escape(t.dataset.e)}"] [data-act=line-add]`); if (b && clean(t.value)) b.click(); }
+        if (t.matches('[data-line]') && ev.key === 'Enter') { ev.preventDefault(); const b = editor.querySelector(`[data-entry="${CSS.escape(t.dataset.e)}"] [data-act=line-add]`); if (b && clean(t.value)) b.click(); }
         else if (t.matches('[data-draft]') && (ev.key === 'Escape' || (ev.key === 'Enter' && !ev.shiftKey))) { ev.preventDefault(); const k = ui.draft && ui.draft.expId; if (ev.key === 'Escape') ui.draft = null; else commit(); draw({ focus: 't.' + k }); }
       }
       function onTop(ev) {

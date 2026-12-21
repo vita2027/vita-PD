@@ -15,22 +15,6 @@
     intro: '감으로 고치기보다 쿼리 로그와 지표로 원인부터 확인하는 신입 백엔드 개발자예요. Spring Boot와 JPA 기반 팀 프로젝트 2건에서 검색 API 응답 시간을 1.8초에서 0.3초로 줄이고, 동시 예약 충돌을 0건으로 막았어요.',
   };
 
-  const skills = [
-    { id: 'rs1', name: 'Java', group: '언어', included: true, source: { type: 'manual' } },
-    { id: 'rs2', name: 'Python', group: '언어', included: false, source: { type: 'manual' } },
-    { id: 'rs3', name: 'Spring Boot', group: '프레임워크·라이브러리', included: true, source: { type: 'card', expId: 'e10' } },
-    { id: 'rs4', name: 'JPA', group: '프레임워크·라이브러리', included: true, source: { type: 'card', expId: 'e1' } },
-    { id: 'rs5', name: 'MySQL', group: 'DB·인프라', included: true, source: { type: 'manual' } },
-    { id: 'rs6', name: 'Redis', group: 'DB·인프라', included: true, source: { type: 'card', expId: 'g1' } },
-    { id: 'rs7', name: 'Docker', group: 'DB·인프라', included: true, source: { type: 'manual' } },
-    { id: 'rs8', name: 'GitHub Actions', group: 'DB·인프라', included: false, source: { type: 'manual' } },
-    { id: 'rs9', name: 'PostgreSQL', group: 'DB·인프라', included: false, source: { type: 'manual' } },
-    { id: 'rs10', name: 'Git', group: '도구·협업', included: true, source: { type: 'manual' } },
-    { id: 'rs11', name: 'Swagger', group: '도구·협업', included: true, source: { type: 'card', expId: 'e8' } },
-    { id: 'rs12', name: 'JUnit5', group: '도구·협업', included: false, source: { type: 'manual' } },
-    { id: 'rs13', name: 'Notion', group: '도구·협업', included: false, source: { type: 'manual' } },
-  ];
-
   // 경험 카드에서 가져온 줄 / 직접 쓴 줄
   const card = (id, expId, included = true, addedAt = '2026-11-05') => {
     const e = SEED.experiences.find((x) => x.id === expId);
@@ -90,16 +74,15 @@
   ];
 
   /* ---- 제출용 이력서: 마스터를 복사해 모아페이에 맞게 고친 것. 문장을 글자로 갖고 카드·프로젝트를 가리키지 않는다 ---- */
-  const content = clone({ profile, skills, entries });
-  content.skills.forEach((s) => { delete s.source; });
+  const content = clone({ profile, entries });
   content.entries.forEach((e) => {
+    e.stack = e.projectId ? SEED.projects.find((p) => p.id === e.projectId).stack : '';
     e.projectId = null;
     e.bullets = e.bullets.map((b) => ({ id: b.id, text: b.source.type === 'card' ? SEED.experiences.find((x) => x.id === b.source.expId).resumeLine : b.text, included: b.included })).filter((b) => b.text);
   });
   content.profile.headline = '느린 API의 원인을 지표로 찾는 백엔드 개발자';
-  content.skills.find((s) => s.name === 'GitHub Actions').included = true;
   content.entries.find((e) => e.id === 're5').included = false;
 
-  SEED.resume = { profile, skills, entries };
+  SEED.resume = { profile, entries };
   SEED.submissions = [{ id: 'sr1', name: '모아페이 백엔드', appId: 'a1', content, createdAt: '2026-11-18 21:10', updatedAt: '2026-11-18 21:40:00' }];
 })(window.SEED);

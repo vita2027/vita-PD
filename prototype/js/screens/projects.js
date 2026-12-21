@@ -10,7 +10,7 @@
     let form = null;
     return App.ui.modal({
       title: '프로젝트 수정', confirmText: '저장', body: '<div data-pj-form></div>',
-      onOpen(root) { form = App.projectForm.mount(root.querySelector('[data-pj-form]'), { draft: App.projectForm.draftOf(p), stack: p.repos.length > 0 }); root.querySelector('#pf-title').focus(); },
+      onOpen(root) { form = App.projectForm.mount(root.querySelector('[data-pj-form]'), { draft: App.projectForm.draftOf(p) }); root.querySelector('#pf-title').focus(); },
       onConfirm() {
         const v = form.read(); if (!v) return false;
         const saved = S.updateProject(p.id, v); if (done) setTimeout(() => done(saved), 0);

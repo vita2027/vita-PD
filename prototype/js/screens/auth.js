@@ -20,7 +20,6 @@
         <div class="au-p-title">프로젝트</div>
         <ul class="au-slots">${SCENES.map((x) => `<li class="au-slot"><div class="au-slot-head"><b>${esc(x.p)}</b><span>${esc(x.when)}</span></div>
           <div class="au-say"><div><p><span class="au-said" data-say="${esc(x.say)}">${esc(x.say)}</span></p></div></div><p class="au-line">${lineHTML(x.line)}</p></li>`).join('')}</ul>
-        <div class="au-p-title">기술</div><div class="au-bars">${bars(64, 48)}</div>
         <div class="au-p-title">학력</div><div class="au-bars">${bars(56, 80, 40)}</div></div></div>`;
   }
   function play(root) {

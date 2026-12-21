@@ -86,13 +86,6 @@ Enum interview_questions_source {
   user
 }
 
-Enum resume_skills_skill_group {
-  language
-  framework
-  db_infra
-  tool
-}
-
 Enum resume_entries_section {
   project
   career
@@ -169,7 +162,7 @@ Table projects [headercolor: #E69500] {
   title varchar(50) [not null, note: '프로젝트 이름']
   summary varchar(200) [not null, default: '', note: '프로젝트 개요']
   details jsonb [not null, default: '{}', note: '추가 항목 | 카테고리마다 키가 다르다']
-  tech_stack "varchar(40)[]" [not null, default: '{}', note: '기술 스택 | 20개까지']
+  tech_stack varchar(300) [not null, default: '', note: '기술 스택 | 입력한 글 그대로']
   period_start date [not null, note: '시작일']
   period_end date [note: '종료일 | 비어 있으면 진행 중']
   archived_at timestamptz [note: '보관 시각 | 값이 있으면 보관함에 있다']
@@ -484,21 +477,6 @@ Table resumes [headercolor: #E0566B] {
   Note: '마스터 이력서'
 }
 
-Table resume_skills [headercolor: #E0566B] {
-  id uuid [pk, note: '기술 ID']
-  user_id uuid [not null, note: '마스터 이력서']
-  name varchar(40) [not null, note: '기술 이름 | 대소문자만 다르면 같은 기술']
-  skill_group resume_skills_skill_group [not null, note: '기술 분류 | 언어 / 프레임워크 / DB·인프라 / 도구']
-  included boolean [not null, default: true, note: '표시 여부 | 참이면 이력서에 보인다']
-  sort int [not null, note: '순서']
-
-  indexes {
-    (user_id, `lower(name)`) [unique]
-  }
-
-  Note: '이력서 기술'
-}
-
 Table resume_entries [headercolor: #E0566B] {
   id uuid [pk, note: '항목 ID']
   user_id uuid [not null, note: '마스터 이력서']
@@ -590,7 +568,6 @@ Ref: interview_questions.card_id > experience_cards.id [delete: set null]
 Ref: interview_question_competencies.question_id > interview_questions.id [delete: cascade]
 Ref: interview_question_competencies.competency_id > competencies.id
 Ref: users.id - resumes.user_id [delete: cascade]
-Ref: resume_skills.user_id > resumes.user_id [delete: cascade]
 Ref: resume_entries.user_id > resumes.user_id [delete: cascade]
 Ref: resume_entries.project_id > projects.id [delete: cascade]
 Ref: resume_bullets.entry_id > resume_entries.id [delete: cascade]
@@ -639,7 +616,6 @@ TableGroup "지원_기업" [color: #1F9D73] {
 
 TableGroup "이력서" [color: #E0566B] {
   resumes
-  resume_skills
   resume_entries
   resume_bullets
   submission_resumes

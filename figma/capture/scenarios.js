@@ -12,7 +12,7 @@
   const menuIn = (sel) => (T) => T.click(`${sel} [aria-haspopup]`);
   const steps = (T, ...fs) => fs.reduce((p, f) => p.then(() => f(T)), Promise.resolve());
   const gh = (S, App) => S.setGithub(App.github.sampleAccount());
-  const mine = (S, o = {}) => S.createProject(Object.assign({ title: '교내 해커톤', category: '공모전 및 대회', period: { start: '2026-11-07', end: '' }, summary: '', details: {}, stack: [] }, o));
+  const mine = (S, o = {}) => S.createProject(Object.assign({ title: '교내 해커톤', category: '공모전 및 대회', period: { start: '2026-11-07', end: '' }, summary: '', details: {}, stack: '' }, o));
   const real = (p, S) => S.linkRepo(p.id, { owner: 'minseo-lee', name: 'todo-app', url: 'https://github.com/minseo-lee/todo-app', branch: 'main' });
   const firstId = (S) => S.state.projects[0].id;
   const toP = (tail = '') => (T, S) => T.go(`#/vault/p/${firstId(S)}${tail}`);
@@ -200,7 +200,7 @@
   s('G09', '오늘의 질문: 답함', '#/vault/p/p1', '하루에 답 하나. 오늘 안에는 고칠 수 있다.', { run: (T) => steps(T, () => T.type('[data-dq-text]', '검색 결과를 지역별로 캐시에 담아 봤어요.'), () => T.$('[data-dq-form]').requestSubmit(), () => T.wait()) });
   s('G10', '오늘의 질문: 답을 수정하는 중', '#/vault/p/p1', '저장하지 않고 떠나면 원래 답 그대로다. Esc로 취소한다.', { focus: true, run: (T) => steps(T, () => T.type('[data-dq-text]', '검색 결과를 지역별로 캐시에 담아 봤어요.'), () => T.$('[data-dq-form]').requestSubmit(), () => T.wait(), () => T.click('[data-dq=edit]')) });
   s('G11', '오늘의 질문: 지난 질문 펼침', '#/vault/p/p1', '답한 날만 최근 순서로 보인다.', { run: (T) => T.click('.dq-past summary') });
-  s('G12', '프로젝트 수정', '#/vault/p/p1', '새 프로젝트와 같은 칸. 레포가 있으면 기술 스택 칸도 보인다.', { run: (T) => T.click('.page-head [data-act=edit]') });
+  s('G12', '프로젝트 수정', '#/vault/p/p1', '새 프로젝트와 같은 칸.', { run: (T) => T.click('.page-head [data-act=edit]') });
   s('G13', '알림: 저장했어요', '#/vault/p/p1', '', { run: (T) => steps(T, () => T.click('.page-head [data-act=edit]'), () => T.ok()) });
   s('G14', '경험 카드 직접 만들기', '#/vault/p/p1', '제목만 적으면 빈 카드가 생기고 카드 화면에서 나머지를 쓴다.', { run: (T) => T.click('[data-act=manual]') });
   s('G15', '경험 카드 직접 만들기: 제목이 빔', '#/vault/p/p1', '', { run: (T) => steps(T, () => T.click('[data-act=manual]'), () => T.ok()) });
@@ -277,8 +277,8 @@
   /* ============================================================ */
   group('이력서');
   const sec = (k) => (T) => T.click(`[data-act=sec][data-sec=${k}]`); const entry = (id) => (T) => T.click(`[data-act=entry][data-id=${id}]`);
-  s('K01', '마스터 이력서', '#/resume', '왼쪽에서 고치면 오른쪽 종이가 바로 바뀐다. 프로젝트, 경력, 활동은 경험 위키에서 가져오고 문장은 경험 카드의 「이력서 한 줄」을 그대로 쓴다.');
-  s('K02', '기본 정보와 기술', '#/resume', '기술은 누르면 이력서에 넣고 뺀다. 쉼표로 여러 개를 한꺼번에 더할 수 있다.', { run: (T) => steps(T, sec('project'), sec('profile'), sec('skills')) });
+  s('K01', '마스터 이력서', '#/resume', '왼쪽에서 고치면 오른쪽 종이가 바로 바뀐다. 프로젝트, 경력, 활동은 경험 위키에서 가져오고 문장은 경험 카드의 「이력서 한 줄」을 그대로 쓴다. 기술 스택은 프로젝트의 것이 그대로 보인다(고치려면 프로젝트에서).');
+  s('K02', '기본 정보', '#/resume', '', { run: (T) => steps(T, sec('project'), sec('profile')) });
   s('K03', '프로젝트 항목 펼침', '#/resume', '체크한 카드만 이력서에 들어간다. 아직 담지 않은 카드도 목록에 보인다.', { run: entry('re1') });
   s('K04', '이력서 한 줄 고치는 중', '#/resume', '여기서 고치면 경험 카드의 이력서 한 줄도 함께 바뀐다. Enter 저장, Esc 취소.', { focus: true, run: (T) => steps(T, entry('re1'), () => T.click('.rs-line-text')) });
   s('K05', '이름과 기간 수정', '#/resume', '이력서에 보이는 이름만 바뀐다. 경험 위키의 프로젝트 이름은 그대로다.', { run: (T) => steps(T, entry('re1'), () => T.click('[data-act=form]')) });
@@ -308,7 +308,6 @@
   s('K27', '알림: 복사하지 못했어요', '#/resume', '', { run: (T) => { CAP.noCopy = true; return T.click('[data-top=copy]'); } });
   s('K28', '알림: 이력서에서 뺐어요', '#/resume', '', { run: (T) => T.click('[data-act=entry-del][data-id=re2]') });
   s('K29', '알림: 한 줄을 삭제했어요', '#/resume', '', { run: (T) => steps(T, sec('project'), sec('education'), entry('re6'), () => T.click('[data-act=line-del][data-e=re6]')) });
-  s('K30', '알림: 기술을 삭제했어요', '#/resume', '', { run: (T) => steps(T, sec('project'), sec('skills'), () => T.click('[data-act=skill-del]')) });
   s('K31', '보관하거나 지운 프로젝트의 항목', '#/resume', '다른 탭에서 프로젝트를 지운 경우처럼 연결이 끊긴 항목. 이력서에는 나오지 않는다.', { prep: (S) => { S.resume().entries.forEach((e) => { if (e.id === 're2') e.projectId = 'pa1'; if (e.id === 're3') e.projectId = 'gone'; }); } });
   s('K32', '빈 이력서', '#/resume', '채우지 않은 자리는 종이에 옅은 글로 보인다.', { as: 'new' });
 
