@@ -375,7 +375,6 @@ GitHub 작업으로 카드를 만들 때 붙고, 채팅에서 AI가 레포에서
 | body | text **NOT NULL** | |
 | kind | enum(`text`,`github_link`,`github`,`confirm`) default `text` | 글이 아닌 답의 종류(chat-replies). `github_link` GitHub로 이어 주기, `github` 레포 분석, `confirm` 바꾸기 전에 묻기 |
 | card_id | uuid? FK→experience_cards SET NULL | `me`: 이 말을 담은 카드 / `ai`: 이 질문이 묻는 카드 |
-| stage | enum(`situation`,`task`,`action`,`result`)? | AI가 물은 STAR 칸. 다음 답을 어디에 담을지 정한다 |
 | feed_state | enum(`fed`,`command`,`held`)? | `me`만. 카드에 담음 / 담지 않는 말(부탁·거절) / 허락 대기 |
 | touch | jsonb? | 카드 칩 `{card_id, title, created, fields[]}`. `title`은 그때 제목 스냅샷 |
 | refs | jsonb? | `ai`만. 이 답에서 AI가 참고한 GitHub 출처 `[{type:'pr', repo_github_id, repo_full_name, number, title, url} \| {type:'commit', repo_github_id, repo_full_name, sha, message, url}]`. 말풍선의 출처 칩. 근거에 없는 커밋(레포 검색 결과)도 가리키고, 근거에서 빠지거나 레포 연결을 풀어도 남아야 해서 FK가 아니다 |
@@ -396,7 +395,7 @@ GitHub 작업으로 카드를 만들 때 붙고, 채팅에서 AI가 레포에서
 | fields | text[] | 바뀌는 칸. 근거면 `evidence` |
 | held_message_ids | uuid[] | 허락을 기다리며 붙잡아 둔 `me` 메시지(허락하면 카드에 담는다) |
 | command_message_ids | uuid[] | 「제목을 …로 바꿔 줘」 같은 부탁 메시지(카드에 담지 않는다) |
-| follow_up | jsonb? | 허락한 뒤 AI가 이어서 할 말 `{text, stage, card_id, touch, refs}` |
+| follow_up | jsonb? | 허락한 뒤 AI가 이어서 할 말 `{text, card_id, touch, refs}` |
 | draft_ids | uuid[] | 허락하면 이 카드에 이어 붙일 찾은 작업(`github_drafts`). 붙일 근거가 찾아 둔 작업과 같을 때 |
 | status | enum(`wait`,`ok`,`no`,`fail`,`merged`) | 기다림 / 반영 / 거절 / 실패(그사이 카드가 바뀜·지워짐·프로젝트 보관) / 새 말과 합쳐 다시 물음 |
 | decided_at | timestamptz? | |
@@ -610,5 +609,6 @@ GitHub 작업으로 카드를 만들 때 붙고, 채팅에서 AI가 레포에서
 | 분석 회차를 `github_runs`에 남긴다 | 회차를 따로 저장하지 않는다. 채팅 말풍선(`msg.gh.run`)에 그 분석의 결과만 담는다 |
 | 주제로 찾을 때 AI가 레포를 그 주제로 검색한다 | 레포를 다시 읽어 처음 분석보다 많이 고른 뒤, 주제 낱말이 제목·STAR·커밋·PR·파일 경로에 있는 작업만 남긴다 |
 | AI가 역량의 `description`과 문맥을 보고 역량을 고른다 | 역량마다 정해 둔 낱말(`hints`)이 글에 있으면 그 역량을 고른다 |
+| 답을 어느 칸에 담을지 AI가 앞의 질문과 답의 내용을 읽고 그때그때 정한다. 여러 칸을 한 번에 묻거나 어느 칸도 아닌 질문을 할 수도 있다 | 한 번에 한 칸씩 묻고 그 칸을 메시지에 남긴다(`msg.stage`). 답은 그 칸과 답에 있는 낱말로 정한다 |
 | 채팅 AI가 사용자가 말한 작업의 커밋·PR을 레포에서 찾아 근거로 붙인다 | 이미 찾아 둔 작업(`drafts`) 가운데 낱말이 두 개 이상 겹치는 것만 붙인다 |
 | 근거를 넣을지 따로 묻는다(「근거에 넣기」). 근거를 빼자고도 할 수 있고, 사용자 말과 코드가 다르면 알려 준다 | 근거는 그 말을 카드에 담는 물음에 함께 보인다(바뀔 칸 「근거」). 근거 빼기와 다르다고 알리기는 없다 |

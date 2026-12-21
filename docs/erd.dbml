@@ -45,13 +45,6 @@ Enum chat_messages_kind {
   confirm
 }
 
-Enum chat_messages_stage {
-  situation
-  task
-  action
-  result
-}
-
 Enum chat_messages_feed_state {
   fed
   command
@@ -313,7 +306,6 @@ Table chat_messages [headercolor: #3B78E7] {
   body text [not null, note: '내용']
   kind chat_messages_kind [not null, default: 'text', note: '메시지 종류 | 글 / GitHub로 잇기 / 레포 분석 / 바꾸기 전에 묻기']
   card_id uuid [note: '관련 카드 | 내 말은 담은 카드. AI 말은 묻는 카드']
-  stage chat_messages_stage [note: 'STAR 칸 | AI가 물은 칸']
   feed_state chat_messages_feed_state [note: '담기 상태 | 담음 / 담지 않는 말 / 허락 대기']
   touch jsonb [note: '카드 칩 | 그때 제목 스냅샷']
   refs jsonb [note: '참고 출처 | AI가 참고한 GitHub 커밋과 PR']

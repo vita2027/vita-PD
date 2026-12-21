@@ -412,7 +412,7 @@ window.SEED = (function () {
 
   /* 채팅 = 프로젝트 안의 대화방. 한 프로젝트에 여러 개 (무엇을 이야기할지는 사용자가 정한다)
      focus: 오른쪽 패널에서 고른 카드 (마지막으로 이야기한 카드)
-     msg: { id, who:'ai'|'me', text, at, card?, done?, stage? } · card: 그 말이 담긴(또는 그 말이 묻는) 경험 카드 · done: 카드에 담은 말 */
+     msg: { id, who:'ai'|'me', text, at, card?, done?, stage? } · card: 그 말이 담긴(또는 그 말이 묻는) 경험 카드 · done: 카드에 담은 말 · stage: AI 가 물은 STAR 칸 (목업에만 있다) */
   const chats = [
     {
       id: 'c_e1',

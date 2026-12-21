@@ -42,6 +42,7 @@
   // ---------- 아직 카드에 담지 않은 말 ----------
   const waiting = (chat) => chat.msgs.filter((m) => m.who === 'me' && !m.done && !m.command && !m.hold);
   // 이 말이 들어갈 칸: 분명하면 그 칸, 아니면 바로 앞에서 이 카드에 대해 물어본 칸
+  // (목업: 물은 칸을 msg.stage 에 남겨 두고 쓴다. 실제 서비스는 AI 가 앞의 질문과 답을 읽고 그때그때 정한다)
   function fieldOf(chat, m, card) {
     let asked = null; for (const x of chat.msgs) { if (x === m) break; if (x.who === 'ai') asked = (x.card || null) === (card ? card.id : null) ? x.stage || null : null; }
     const guess = inferField(m.text, null);
