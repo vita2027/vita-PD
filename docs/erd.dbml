@@ -1,0 +1,646 @@
+// vita ERD (dbdiagram.io용). 기준은 erd.md다.
+// note는 「논리 이름 | 설명」 형식이다.
+
+Project vita {
+  database_type: 'PostgreSQL'
+}
+
+Enum users_card_perm {
+  auto
+  ask
+}
+
+Enum auth_sessions_client {
+  web
+  ios
+  android
+}
+
+Enum push_tokens_platform {
+  ios
+  android
+}
+
+Enum user_consents_kind {
+  terms
+  privacy
+  marketing
+}
+
+Enum github_runs_status {
+  running
+  error
+  done
+}
+
+Enum chat_messages_sender {
+  ai
+  me
+}
+
+Enum chat_messages_kind {
+  text
+  github_link
+  github
+  confirm
+}
+
+Enum chat_messages_stage {
+  situation
+  task
+  action
+  result
+}
+
+Enum chat_messages_feed_state {
+  fed
+  command
+  held
+}
+
+Enum card_change_proposals_op {
+  create
+  update
+  delete
+}
+
+Enum card_change_proposals_status {
+  wait
+  ok
+  no
+  fail
+  merged
+}
+
+Enum applications_status {
+  preparing
+  applied
+  passed
+  failed
+}
+
+Enum interview_questions_source {
+  common
+  competency
+  essay
+  user
+}
+
+Enum resume_skills_skill_group {
+  language
+  framework
+  db_infra
+  tool
+}
+
+Enum resume_entries_section {
+  project
+  career
+  activity
+  education
+  award
+}
+
+Table users [headercolor: #E69500] {
+  id uuid [pk, note: '계정 ID']
+  kakao_id bigint [not null, unique, note: '카카오 회원번호']
+  email citext [note: '이메일 | 카카오 선택 동의로 받는다']
+  name varchar(20) [not null, note: '이름 | 처음엔 카카오 닉네임']
+  target_job varchar(30) [note: '목표 직무']
+  card_perm users_card_perm [not null, default: 'auto', note: '카드 변경 허용 방식 | auto 바로 반영 / ask 바꾸기 전에 묻기']
+  onboarded_at timestamptz [note: '온보딩 완료 시각 | 비어 있으면 온보딩으로 보낸다']
+  created_at timestamptz [not null, note: '만든 시각']
+  updated_at timestamptz [not null, note: '고친 시각']
+
+  Note: '계정'
+}
+
+Table auth_sessions [headercolor: #7A8394] {
+  id uuid [pk, note: '세션 ID']
+  user_id uuid [not null, note: '계정']
+  token_hash bytea [not null, unique, note: '토큰 해시 | 원문은 저장하지 않는다']
+  client auth_sessions_client [not null, note: '접속 환경 | 웹 / iOS / Android']
+  device_label varchar(60) [not null, note: '기기 이름 | 설정의 로그인한 기기에 보인다']
+  created_at timestamptz [not null, note: '로그인 시각']
+  last_used_at timestamptz [not null, note: '마지막 사용 시각']
+  expires_at timestamptz [not null, note: '만료 시각 | 쓰지 않으면 웹 30일 앱 90일 뒤']
+
+  Note: '로그인 유지'
+}
+
+Table push_tokens [headercolor: #7A8394] {
+  id uuid [pk, note: '푸시 토큰 ID']
+  user_id uuid [not null, note: '계정']
+  platform push_tokens_platform [not null, note: '앱 종류 | iOS / Android']
+  token text [not null, unique, note: '푸시 토큰 | FCM 또는 APNs']
+  created_at timestamptz [not null, note: '만든 시각']
+  last_seen_at timestamptz [not null, note: '마지막 확인 시각']
+
+  Note: '앱 푸시'
+}
+
+Table user_consents [headercolor: #7A8394] {
+  id bigint [pk, note: '동의 이력 ID']
+  user_id uuid [not null, note: '계정']
+  kind user_consents_kind [not null, note: '동의 종류 | 이용약관 / 개인정보 / 마케팅']
+  version varchar(20) [not null, note: '약관 버전']
+  agreed boolean [not null, note: '동의 여부 | true 동의 / false 철회']
+  created_at timestamptz [not null, note: '동의·철회 시각']
+
+  indexes {
+    (user_id, kind, `created_at desc`)
+  }
+
+  Note: '동의 이력'
+}
+
+Table project_categories [headercolor: #E69500] {
+  id smallint [pk, note: '카테고리 ID | 표시 순서. 고정 13개']
+  code varchar [not null, unique, note: '카테고리 코드 | 영문 고정 키']
+  name varchar [not null, note: '카테고리 이름 | 화면에 보이는 이름']
+
+  Note: '프로젝트 카테고리'
+}
+
+Table projects [headercolor: #E69500] {
+  id uuid [pk, note: '프로젝트 ID']
+  user_id uuid [not null, note: '계정']
+  category_id smallint [not null, note: '카테고리']
+  title varchar(50) [not null, note: '프로젝트 이름']
+  summary varchar(200) [not null, default: '', note: '프로젝트 개요']
+  details jsonb [not null, default: '{}', note: '추가 항목 | 카테고리마다 키가 다르다']
+  tech_stack "text[]" [not null, default: '{}', note: '기술 스택 | 20개까지']
+  period_start date [not null, note: '시작일']
+  period_end date [note: '종료일 | 비어 있으면 진행 중']
+  archived_at timestamptz [note: '보관 시각 | 값이 있으면 보관함에 있다']
+  created_at timestamptz [not null, note: '만든 시각']
+  updated_at timestamptz [not null, note: '고친 시각 | 안의 카드가 바뀔 때도 갱신']
+
+  indexes {
+    (user_id, archived_at, period_end, updated_at)
+  }
+
+  Note: '프로젝트'
+}
+
+Table project_repos [headercolor: #7E5BEF] {
+  id uuid [pk, note: '레포 연결 ID']
+  user_id uuid [not null, note: '계정']
+  project_id uuid [not null, note: '프로젝트']
+  repo_github_id bigint [not null, note: 'GitHub 레포 ID | 이름이 바뀌어도 같은 숫자']
+  repo_owner varchar [not null, note: '레포 소유자']
+  repo_name varchar [not null, note: '레포 이름']
+  default_branch varchar [not null, note: '기본 브랜치 | 분석할 브랜치']
+  linked_at timestamptz [not null, note: '연결 시각']
+  analyzed_at timestamptz [note: '마지막 분석 시각 | 다음엔 이 뒤에 갱신된 PR만 읽는다']
+  analyzed_sha varchar(40) [note: '마지막 분석 커밋 | 다음엔 이 뒤의 커밋만 읽는다']
+
+  indexes {
+    (user_id, repo_github_id) [unique]
+  }
+
+  Note: '연결한 레포'
+}
+
+Table github_connections [headercolor: #7E5BEF] {
+  user_id uuid [pk, note: '계정 | 계정마다 하나']
+  github_id bigint [not null, note: 'GitHub 회원 ID | GitHub의 숫자 id']
+  login varchar [not null, note: 'GitHub 아이디']
+  access_token_enc bytea [not null, note: '액세스 토큰 | 암호화해 저장']
+  refresh_token_enc bytea [not null, note: '갱신 토큰 | 암호화해 저장']
+  token_expires_at timestamptz [not null, note: '토큰 만료 시각']
+  directory jsonb [not null, note: '레포 목록 | 읽을 수 있는 레포의 캐시']
+  fetched_at timestamptz [not null, note: '목록 불러온 시각']
+
+  Note: 'GitHub 연결'
+}
+
+Table github_runs [headercolor: #7E5BEF] {
+  id uuid [pk, note: '분석 ID']
+  user_id uuid [not null, note: '계정']
+  project_id uuid [not null, note: '프로젝트']
+  message_id uuid [unique, note: '메시지 | 채팅에서 돌렸을 때만']
+  topic varchar(100) [note: '찾은 주제 | 비어 있으면 새 부분 읽기']
+  scope jsonb [not null, note: '읽은 범위 | 레포마다 시작 커밋과 끝 커밋']
+  status github_runs_status [not null, note: '분석 상태 | 진행 중 / 오류 / 끝']
+  step smallint [not null, note: '진행 단계 | 0부터 4까지']
+  commit_count int [note: '커밋 수 | 이번에 새로 읽은 것만']
+  pr_count int [note: 'PR 수 | 이번에 새로 읽은 것만']
+  error text [note: '오류 내용']
+  started_at timestamptz [not null, note: '시작 시각']
+  finished_at timestamptz [note: '종료 시각']
+
+  Note: '레포 분석'
+}
+
+Table github_drafts [headercolor: #7E5BEF] {
+  id uuid [pk, note: '찾은 작업 ID']
+  user_id uuid [not null, note: '계정']
+  project_id uuid [not null, note: '프로젝트']
+  repo_github_id bigint [not null, note: 'GitHub 레포 ID | 이 작업을 찾은 레포']
+  draft_key varchar [not null, note: '작업 키 | 서버가 출처로 붙인다']
+  found_run_id uuid [note: '처음 찾은 분석']
+  title varchar(50) [not null, note: '작업 제목']
+  payload jsonb [not null, note: '작업 내용 | STAR와 역량과 근거']
+  made_card_id uuid [note: '만든 카드 | 이어 붙인 카드도 포함. 비어 있으면 목록에 보인다']
+  found_at timestamptz [not null, note: '찾은 시각']
+
+  indexes {
+    (project_id, draft_key) [unique]
+    (project_id, `found_at desc`)
+  }
+
+  Note: '찾은 작업'
+}
+
+Table experience_cards [headercolor: #E69500] {
+  id uuid [pk, note: '카드 ID']
+  user_id uuid [not null, note: '계정']
+  project_id uuid [not null, note: '프로젝트']
+  title varchar(50) [not null, note: '카드 제목']
+  star_situation text [not null, default: '', note: '상황 | STAR의 S']
+  star_task text [not null, default: '', note: '과제 | STAR의 T. 내 역할도 여기에']
+  star_action text [not null, default: '', note: '행동 | STAR의 A']
+  star_result text [not null, default: '', note: '결과 | STAR의 R']
+  resume_line varchar(200) [not null, default: '', note: '이력서 한 줄 | 마스터 이력서와 같은 문장을 공유']
+  retrospect text [not null, default: '', note: '회고 | 사용자만 쓴다']
+  evidence jsonb [not null, default: '{"commits":[],"prs":[],"files":[]}', note: 'GitHub 근거 | 커밋과 PR과 파일']
+  version int [not null, default: 1, note: '버전 | 회고 말고 다른 칸이 바뀔 때마다 1씩 증가']
+  archived_at timestamptz [note: '보관 시각 | 이 카드만 따로 보관했을 때']
+  created_at timestamptz [not null, note: '만든 시각']
+  updated_at timestamptz [not null, note: '고친 시각']
+
+  indexes {
+    (user_id, `updated_at desc`)
+    (project_id, `created_at desc`)
+  }
+
+  Note: '경험 카드'
+}
+
+Table competencies [headercolor: #E69500] {
+  id smallint [pk, note: '역량 ID | 표시 순서. 고정 12개']
+  name varchar [not null, unique, note: '역량 이름']
+  description text [not null, note: '역량 설명']
+  hints "text[]" [not null, note: '단서 낱말 | AI 분류용']
+
+  Note: '역량'
+}
+
+Table card_competencies [headercolor: #E69500] {
+  card_id uuid [not null, note: '카드']
+  competency_id smallint [not null, note: '역량 | 카드마다 3개까지']
+
+  indexes {
+    (card_id, competency_id) [pk]
+  }
+
+  Note: '카드의 역량'
+}
+
+Table chat_rooms [headercolor: #3B78E7] {
+  id uuid [pk, note: '대화방 ID']
+  user_id uuid [not null, note: '계정']
+  project_id uuid [not null, note: '프로젝트']
+  title varchar(40) [note: '대화방 제목 | 비어 있으면 새 채팅']
+  last_change jsonb [note: '마지막 카드 변경 | 되돌리기용']
+  created_at timestamptz [not null, note: '만든 시각']
+  last_message_at timestamptz [not null, note: '마지막 메시지 시각']
+
+  indexes {
+    (user_id, `last_message_at desc`)
+  }
+
+  Note: '대화방'
+}
+
+Table chat_messages [headercolor: #3B78E7] {
+  id uuid [pk, note: '메시지 ID']
+  chat_id uuid [not null, note: '대화방']
+  sender chat_messages_sender [not null, note: '보낸 쪽 | AI / 나']
+  body text [not null, note: '내용']
+  kind chat_messages_kind [not null, default: 'text', note: '메시지 종류 | 글 / GitHub로 잇기 / 레포 분석 / 바꾸기 전에 묻기']
+  card_id uuid [note: '관련 카드 | 내 말은 담은 카드. AI 말은 묻는 카드']
+  stage chat_messages_stage [note: 'STAR 칸 | AI가 물은 칸']
+  feed_state chat_messages_feed_state [note: '담기 상태 | 담음 / 담지 않는 말 / 허락 대기']
+  touch jsonb [note: '카드 칩 | 그때 제목 스냅샷']
+  refs jsonb [note: '참고 출처 | AI가 참고한 GitHub 커밋과 PR']
+  created_at timestamptz [not null, note: '보낸 시각']
+  updated_at timestamptz [not null, note: '고친 시각']
+
+  indexes {
+    (chat_id, created_at)
+    card_id
+  }
+
+  Note: '메시지'
+}
+
+Table card_change_proposals [headercolor: #3B78E7] {
+  message_id uuid [pk, note: '메시지 | 메시지마다 하나']
+  chat_id uuid [not null, note: '대화방 | 기다리는 물음은 방마다 하나']
+  op card_change_proposals_op [not null, note: '변경 종류 | 만들기 / 고치기 / 지우기']
+  card_id uuid [not null, note: '대상 카드 | FK 아님']
+  base_version int [note: '기준 버전 | 제안할 때의 카드 version']
+  before jsonb [note: '바꾸기 전 카드']
+  after jsonb [note: '바꾼 뒤 카드']
+  fields "text[]" [not null, note: '바뀌는 칸']
+  held_message_ids "uuid[]" [not null, note: '대기 메시지 | 허락하면 카드에 담는다']
+  command_message_ids "uuid[]" [not null, note: '부탁 메시지 | 카드에 담지 않는다']
+  follow_up jsonb [note: '이어서 할 말 | 허락한 뒤 AI가 한다']
+  draft_ids "uuid[]" [not null, note: '이어 붙일 작업 | 허락하면 카드에 잇는다']
+  status card_change_proposals_status [not null, note: '제안 상태 | 기다림 / 반영 / 거절 / 실패 / 합침']
+  decided_at timestamptz [note: '결정 시각']
+
+  Note: '바꾸기 전에 묻기'
+}
+
+Table daily_answers [headercolor: #3B78E7] {
+  id uuid [pk, note: '답 ID']
+  user_id uuid [not null, note: '계정']
+  project_id uuid [not null, note: '프로젝트']
+  answered_on date [not null, note: '답한 날 | 한국 날짜']
+  question text [not null, note: '질문 | 그때 받은 질문']
+  answer text [not null, note: '답 | 1000자까지']
+  created_at timestamptz [not null, note: '만든 시각']
+  updated_at timestamptz [not null, note: '고친 시각']
+
+  indexes {
+    (project_id, answered_on) [unique]
+  }
+
+  Note: '오늘의 질문 답'
+}
+
+Table activity_days [headercolor: #7A8394] {
+  user_id uuid [not null, note: '계정']
+  date date [not null, note: '날짜 | 한국 날짜']
+  count int [not null, note: '기록 수 | 지워도 줄이지 않는다']
+
+  indexes {
+    (user_id, date) [pk]
+  }
+
+  Note: '잔디'
+}
+
+Table applications [headercolor: #1F9D73] {
+  id uuid [pk, note: '지원 ID']
+  user_id uuid [not null, note: '계정']
+  company varchar(40) [not null, note: '기업 이름']
+  job varchar(50) [not null, note: '직무']
+  status applications_status [not null, note: '지원 상태 | 준비 중 / 지원 완료 / 합격 / 불합격']
+  board_rank int [not null, note: '칸 안 순서 | 같은 상태끼리의 순서']
+  deadline date [note: '마감일']
+  posting_url text [note: '채용공고 링크']
+  posting_text text [note: '공고 내용']
+  memo text [not null, default: '', note: '메모']
+  created_at timestamptz [not null, note: '만든 시각']
+  updated_at timestamptz [not null, note: '고친 시각']
+
+  indexes {
+    (user_id, status, board_rank)
+  }
+
+  Note: '지원 기업'
+}
+
+Table essay_questions [headercolor: #1F9D73] {
+  id uuid [pk, note: '문항 ID']
+  application_id uuid [not null, note: '지원 기업']
+  sort int [not null, note: '순서']
+  question varchar(500) [not null, note: '문항']
+  char_limit int [note: '글자 수 제한 | 비우면 제한 없음']
+  answer text [not null, default: '', note: '본문']
+  note text [not null, default: '', note: '메모']
+  ai_draft jsonb [note: 'AI 초안 | 마지막 생성 결과']
+  prev_answer text [note: '이전 본문 | 생성 한 번 되돌리기용']
+  prev_ai_draft jsonb [note: '이전 AI 초안 | 생성 한 번 되돌리기용']
+
+  Note: '자소서 문항'
+}
+
+Table essay_question_cards [headercolor: #1F9D73] {
+  question_id uuid [not null, note: '자소서 문항']
+  card_id uuid [not null, note: '카드 | 문항마다 3장까지']
+
+  indexes {
+    (question_id, card_id) [pk]
+  }
+
+  Note: '문항에 쓸 카드'
+}
+
+Table essay_question_competencies [headercolor: #1F9D73] {
+  question_id uuid [not null, note: '자소서 문항']
+  competency_id smallint [not null, note: '역량 | 문항마다 3개까지']
+
+  indexes {
+    (question_id, competency_id) [pk]
+  }
+
+  Note: '문항의 핵심 역량'
+}
+
+Table interview_questions [headercolor: #1F9D73] {
+  id uuid [pk, note: '면접 질문 ID']
+  application_id uuid [not null, note: '지원 기업']
+  sort int [not null, note: '순서']
+  question varchar(200) [not null, note: '질문']
+  source interview_questions_source [not null, note: '질문 출처 | 공통 / 공고의 역량 / 자소서 / 직접 추가']
+  card_id uuid [note: '카드 | 답에 쓸 카드 하나']
+  note text [not null, default: '', note: '메모']
+  checked boolean [not null, default: false, note: '준비 완료 여부']
+
+  indexes {
+    (application_id, question) [unique]
+  }
+
+  Note: '면접 질문'
+}
+
+Table interview_question_competencies [headercolor: #1F9D73] {
+  question_id uuid [not null, note: '면접 질문']
+  competency_id smallint [not null, note: '역량 | 질문마다 3개까지']
+
+  indexes {
+    (question_id, competency_id) [pk]
+  }
+
+  Note: '면접 질문의 역량'
+}
+
+Table resumes [headercolor: #E0566B] {
+  user_id uuid [pk, note: '계정 | 계정마다 하나']
+  name text [not null, default: '', note: '이름 | 이력서에 찍히는 이름']
+  headline text [not null, default: '', note: '한 줄 소개']
+  email text [not null, default: '', note: '이메일']
+  phone text [not null, default: '', note: '전화번호']
+  github_url text [not null, default: '', note: 'GitHub 주소']
+  blog_url text [not null, default: '', note: '블로그 주소']
+  intro text [not null, default: '', note: '자기소개']
+  updated_at timestamptz [not null, note: '고친 시각']
+
+  Note: '마스터 이력서'
+}
+
+Table resume_skills [headercolor: #E0566B] {
+  id uuid [pk, note: '기술 ID']
+  user_id uuid [not null, note: '마스터 이력서']
+  name varchar(40) [not null, note: '기술 이름 | 대소문자만 다르면 같은 기술']
+  skill_group resume_skills_skill_group [not null, note: '기술 분류 | 언어 / 프레임워크 / DB·인프라 / 도구']
+  included boolean [not null, default: true, note: '표시 여부 | 참이면 이력서에 보인다']
+  sort int [not null, note: '순서']
+
+  indexes {
+    (user_id, `lower(name)`) [unique]
+  }
+
+  Note: '이력서 기술'
+}
+
+Table resume_entries [headercolor: #E0566B] {
+  id uuid [pk, note: '항목 ID']
+  user_id uuid [not null, note: '마스터 이력서']
+  section resume_entries_section [not null, note: '항목 종류 | 프로젝트 / 경력 / 활동 / 학력 / 수상']
+  project_id uuid [note: '프로젝트 | 가져온 프로젝트. 학력과 수상은 비움']
+  title text [not null, default: '', note: '제목']
+  org text [not null, default: '', note: '소속 기관']
+  role text [not null, default: '', note: '역할']
+  period_start date [note: '시작일 | 달 단위. 그달 1일']
+  period_end date [note: '종료일 | 달 단위. 그달 1일']
+  included boolean [not null, default: true, note: '표시 여부 | 참이면 이력서에 보인다']
+  sort int [not null, note: '순서']
+
+  indexes {
+    (user_id, project_id) [unique]
+  }
+
+  Note: '이력서 항목'
+}
+
+Table resume_bullets [headercolor: #E0566B] {
+  id uuid [pk, note: '줄 ID']
+  entry_id uuid [not null, note: '이력서 항목']
+  card_id uuid [note: '카드 | 카드에서 고른 줄일 때만']
+  text text [note: '문장 | 직접 쓴 줄일 때만']
+  included boolean [not null, note: '표시 여부 | 참이면 이력서에 보인다']
+  sort int [not null, note: '순서']
+  added_at timestamptz [not null, note: '추가 시각']
+
+  indexes {
+    (entry_id, card_id) [unique]
+  }
+
+  Note: '이력서 항목의 줄'
+}
+
+Table submission_resumes [headercolor: #E0566B] {
+  id uuid [pk, note: '제출용 이력서 ID']
+  user_id uuid [not null, note: '계정']
+  application_id uuid [unique, note: '지원 기업 | 연결하지 않아도 된다']
+  name varchar(40) [not null, note: '이력서 이름']
+  content jsonb [not null, note: '이력서 내용 | 마스터를 복사한 전체']
+  created_at timestamptz [not null, note: '만든 시각']
+  updated_at timestamptz [not null, note: '고친 시각']
+
+  indexes {
+    (user_id, `updated_at desc`)
+  }
+
+  Note: '제출용 이력서'
+}
+
+Ref: auth_sessions.user_id > users.id [delete: cascade]
+Ref: push_tokens.user_id > users.id [delete: cascade]
+Ref: user_consents.user_id > users.id [delete: cascade]
+Ref: projects.user_id > users.id [delete: cascade]
+Ref: projects.category_id > project_categories.id
+Ref: project_repos.user_id > users.id [delete: cascade]
+Ref: project_repos.project_id > projects.id [delete: cascade]
+Ref: users.id - github_connections.user_id [delete: cascade]
+Ref: github_runs.user_id > users.id [delete: cascade]
+Ref: github_runs.project_id > projects.id [delete: cascade]
+Ref: chat_messages.id - github_runs.message_id [delete: cascade]
+Ref: github_drafts.user_id > users.id [delete: cascade]
+Ref: github_drafts.project_id > projects.id [delete: cascade]
+Ref: github_drafts.found_run_id > github_runs.id [delete: set null]
+Ref: github_drafts.made_card_id > experience_cards.id [delete: set null]
+Ref: experience_cards.user_id > users.id [delete: cascade]
+Ref: experience_cards.project_id > projects.id [delete: cascade]
+Ref: card_competencies.card_id > experience_cards.id [delete: cascade]
+Ref: card_competencies.competency_id > competencies.id
+Ref: chat_rooms.user_id > users.id [delete: cascade]
+Ref: chat_rooms.project_id > projects.id [delete: cascade]
+Ref: chat_messages.chat_id > chat_rooms.id [delete: cascade]
+Ref: chat_messages.card_id > experience_cards.id [delete: set null]
+Ref: chat_messages.id - card_change_proposals.message_id [delete: cascade]
+Ref: card_change_proposals.chat_id > chat_rooms.id [delete: cascade]
+Ref: daily_answers.user_id > users.id [delete: cascade]
+Ref: daily_answers.project_id > projects.id [delete: cascade]
+Ref: activity_days.user_id > users.id [delete: cascade]
+Ref: applications.user_id > users.id [delete: cascade]
+Ref: essay_questions.application_id > applications.id [delete: cascade]
+Ref: essay_question_cards.question_id > essay_questions.id [delete: cascade]
+Ref: essay_question_cards.card_id > experience_cards.id [delete: cascade]
+Ref: essay_question_competencies.question_id > essay_questions.id [delete: cascade]
+Ref: essay_question_competencies.competency_id > competencies.id
+Ref: interview_questions.application_id > applications.id [delete: cascade]
+Ref: interview_questions.card_id > experience_cards.id [delete: set null]
+Ref: interview_question_competencies.question_id > interview_questions.id [delete: cascade]
+Ref: interview_question_competencies.competency_id > competencies.id
+Ref: users.id - resumes.user_id [delete: cascade]
+Ref: resume_skills.user_id > resumes.user_id [delete: cascade]
+Ref: resume_entries.user_id > resumes.user_id [delete: cascade]
+Ref: resume_entries.project_id > projects.id [delete: cascade]
+Ref: resume_bullets.entry_id > resume_entries.id [delete: cascade]
+Ref: resume_bullets.card_id > experience_cards.id [delete: cascade]
+Ref: submission_resumes.user_id > users.id [delete: cascade]
+Ref: applications.id - submission_resumes.application_id [delete: set null]
+
+TableGroup "중심" [color: #E69500] {
+  users
+  project_categories
+  projects
+  experience_cards
+  competencies
+  card_competencies
+}
+
+TableGroup "계정_부속" [color: #7A8394] {
+  auth_sessions
+  push_tokens
+  user_consents
+  activity_days
+}
+
+TableGroup "GitHub" [color: #7E5BEF] {
+  github_connections
+  project_repos
+  github_runs
+  github_drafts
+}
+
+TableGroup "채팅_기록" [color: #3B78E7] {
+  chat_rooms
+  chat_messages
+  card_change_proposals
+  daily_answers
+}
+
+TableGroup "지원_기업" [color: #1F9D73] {
+  applications
+  essay_questions
+  essay_question_cards
+  essay_question_competencies
+  interview_questions
+  interview_question_competencies
+}
+
+TableGroup "이력서" [color: #E0566B] {
+  resumes
+  resume_skills
+  resume_entries
+  resume_bullets
+  submission_resumes
+}
