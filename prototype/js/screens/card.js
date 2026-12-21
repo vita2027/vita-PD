@@ -52,7 +52,7 @@
 
   function memoHTML(e) {
     return `<section class="section" data-wr><div class="section-title cd-sec"><label for="cd-memo">메모</label></div>
-      <textarea class="textarea" id="cd-memo" rows="4" placeholder="다시 한다면 무엇을 다르게 할지, 무엇을 배웠는지 적어 보세요.">${esc(e.memo || '')}</textarea>${App.ui.wrFoot()}</section>`;
+      <textarea class="textarea" id="cd-memo" rows="4" placeholder="이 경험에 대해 남겨 둘 것을 자유롭게 적어 보세요.">${esc(e.memo || '')}</textarea>${App.ui.wrFoot()}</section>`;
   }
 
   /* ---------- 쓰인 곳 ---------- */
