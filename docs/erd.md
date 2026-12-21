@@ -82,7 +82,7 @@ erDiagram
 |---|---|---|
 | id | uuid **PK** | |
 | kakao_id | bigint **NOT NULL UNIQUE** | 카카오 회원번호. 계정을 찾는 유일한 열. 개발용 계정은 음수 |
-| email | citext? | 카카오 선택 동의로 받는다. 없어도 모든 기능을 쓴다. 유일 제약 없음 |
+| email | text? | 카카오 선택 동의로 받는다. 없어도 모든 기능을 쓴다. 유일 제약 없음 |
 | name | varchar(20) **NOT NULL** | 처음엔 카카오 닉네임. 설정에서 바꾼다. 이력서에 찍히는 이름은 `resumes.name` |
 | target_job | varchar(30)? | 목표 직무. 온보딩(건너뛸 수 있음)·설정에서 직무 7개 중에 고르거나 직접 적는다. AI 질문의 맥락 |
 | card_perm | enum(`auto`,`ask`) default `auto` | 「카드 바꾸기 전에 묻기」. `ask`가 켜짐 |

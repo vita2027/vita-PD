@@ -104,7 +104,7 @@ Enum resume_entries_section {
 Table users [headercolor: #E69500] {
   id uuid [pk, note: '계정 ID']
   kakao_id bigint [not null, unique, note: '카카오 회원번호']
-  email citext [note: '이메일 | 카카오 선택 동의로 받는다']
+  email text [note: '이메일 | 카카오 선택 동의로 받는다']
   name varchar(20) [not null, note: '이름 | 처음엔 카카오 닉네임']
   target_job varchar(30) [note: '목표 직무']
   card_perm users_card_perm [not null, default: 'auto', note: '카드 변경 허용 방식 | auto 바로 반영 / ask 바꾸기 전에 묻기']
