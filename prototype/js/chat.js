@@ -1,7 +1,7 @@
 /* AI 채팅의 AI (목업): App.chat — 대화방은 프로젝트의 것이고, 카드를 고르는 건 AI 의 일이다.
    말을 들으면 그 프로젝트에서 가장 맞는 카드(없으면 새 카드)의 알맞은 칸에 바로 담고(respond), 그 카드의 빈칸을 이어서 묻는다.
    어느 카드에 담았는지는 답에 적고(touch), 오른쪽 카드 목록이 그 카드로 옮겨 가 바뀐 칸을 보여 준다.
-   회고(retrospect)는 사용자가 카드에서 직접 쓰는 칸이라 여기서 다루지 않는다.
+   메모(memo)는 사용자가 카드에서 직접 쓰는 칸이라 여기서 다루지 않는다.
    GitHub 근거가 있는 카드는 그 커밋·PR·코드를 들어 이유와 결과를 묻고(grounded), 말에 맞는 찾은 작업이 있으면 그 근거를 카드에 붙인다(findWork).
    참고한 PR·커밋은 답의 출처 칩(refs)으로 남는다. 「배포 관련 작업도 찾아 줘」처럼 주제를 말하면 그 주제로 레포에서 더 찾는다(githubTopic). */
 (function (App) {
@@ -217,20 +217,29 @@
   const ends = (verbs) => new RegExp(`(?:${verbs})${ASK}$`);
   const SET = ends('바꿔|고쳐|변경해|수정해|해'); const ADD = ends('추가해|넣어|더해|덧붙여|적어|써'); const MAKE = ends('써|적어|만들어|다듬어|생성해');
   const DEL = new RegExp(`(?:지워|비워|없애|빼|버려|삭제(?:해)?)${ASK}?$`);
-  const FIELD = { 제목: 'title', '이력서 한 줄': 'resumeLine', 상황: 'situation', 과제: 'task', 행동: 'action', 결과: 'result', 역량: 'keywords', 키워드: 'keywords', 회고: 'retrospect', 역할: '', 요약: '' };
-  const HEAD = /^(?:(?:이|지금|펼친)?\s?(?:경험\s?)?카드(?:의|에서|에)?\s+)?(제목|이력서 한 ?줄|상황|과제|행동|결과|역량|키워드|회고|역할|요약)(?:\s?(?:칸|내용))?(을|를|은|는|에서|에|의|도)?(?=\s|$)\s*/;
+  const FIELD = { 제목: 'title', '이력서 한 줄': 'resumeLine', 상황: 'situation', 과제: 'task', 행동: 'action', 결과: 'result', 역량: 'keywords', 키워드: 'keywords', 메모: 'memo', 역할: '', 요약: '' };
+  const HEAD = /^(?:(?:이|지금|펼친)?\s?(?:경험\s?)?카드(?:의|에서|에)?\s+)?(제목|이력서 한 ?줄|상황|과제|행동|결과|역량|키워드|메모|역할|요약)(?:\s?(?:칸|내용))?(을|를|은|는|에서|에|의|도)?(?=\s|$)\s*/;
   const HOW = '예를 들어 「결과를 0.3초로 바꿔 줘」, 「역량에서 실행력 빼 줘」처럼 말해 주세요.';
   const plain = (t) => String(t || '').trim().replace(/[.!?~…\s]+$/, '').replace(/(^|\s)(좀|한번|혹시)(?=\s)/g, '$1').replace(/\s+/g, ' ').trim();
   const say = (text, more) => Object.assign({ who: 'ai', text }, more);
 
   const WISH = /(고치|쓰|적|바꾸|더하|추가하|보완하|채우|다듬|지우|빼)고 싶(어요|습니다|은데요?)$/;
+  // 「메모」는 흔한 말이라 카드의 칸을 가리킬 때만 칸으로 본다: 「카드 메모」 「메모 칸」, 「메모 고쳐 줘」, 「메모에 …라고 적어 줘」, 「메모를 …로 바꿔 줘」.
+  // 「메모 기능 추가해 줘」, 「메모에 있는 숫자를 결과에 넣어 줘」, 「메모를 카드로 바꿔 줘」는 아니다
+  const MEMO_VERB = new RegExp(`^(?:(?:다시|새로|다|모두|전부) )?(?:(?:바꿔|고쳐|변경해|수정해|추가해|더해|덧붙여|적어|써|남겨|만들어|다듬어|생성해|채워)${ASK}|${DEL.source}|${WISH.source})`);
+  const MEMO_TO = new RegExp(`(?:으로|로|이?라고)\\s?(?:바꿔|고쳐|변경해|수정해)${ASK}$`);
+  const MEMO_SOURCE = /^(?:있는|있던|적은|적힌|적어 ?[둔놓]|쓴|써 ?[둔놓]|남긴|남겨 ?[둔놓]|정리)|(?:카드|제목|이력서|한 ?줄|상황|과제|행동|결과|역량|키워드)(?:에|으로|로)(?=\s)/;
+  function isMemoField(h, rest) {
+    if (/카드|칸|내용/.test(h[0]) || MEMO_VERB.test(rest)) return true;
+    return !MEMO_SOURCE.test(rest) && (h[2] === '에' ? ADD.test(rest) || ends('남겨').test(rest) : /^[을를]$/.test(h[2] || '') && MEMO_TO.test(rest));
+  }
   // 펼친 카드의 칸을 고치는 말 → AI 의 답 | null
   function command(chat, text) {
     const t = plain(text); const h = t.match(HEAD); if (!h) return null;
     const rest = t.slice(h[0].length); const del = DEL.test(rest) && (isAsk(rest) || /^(지워|비워|없애|빼|삭제)$/.test(rest)); if (!del && !isAsk(rest) && !WISH.test(rest)) return null;
-    const name = h[1].replace(/한줄/, '한 줄').replace('키워드', '역량'); const f = FIELD[name]; const card = focusCard(chat);
+    const name = h[1].replace(/한줄/, '한 줄').replace('키워드', '역량'); const f = FIELD[name]; if (f === 'memo' && !isMemoField(h, rest)) return null; const card = focusCard(chat);
     if (!card) return say('어느 카드를 고칠까요? 오른쪽에서 카드를 먼저 골라 주세요.');
-    if (f === 'retrospect') return say('회고는 카드에서 직접 쓰는 칸이에요.');
+    if (f === 'memo') return say('메모는 카드에서 직접 쓰는 칸이에요.');
     if (!f) return say(`경험 카드에는 ${name} 칸이 없어요. 제목, 역량, 상황, 과제, 행동, 결과, 이력서 한 줄을 고칠 수 있어요.`);
     const star = STAGES.includes(f);
     const done = (verb, o) => { S.feed(chat.id, Object.assign({ cardId: card.id }, o)); return say(`${josa(name, '을', '를')} ${verb}.`, { card: card.id, touch: { card: card.id, title: card.title, created: false, fields: [f] } }); };

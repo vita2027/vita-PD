@@ -27,7 +27,7 @@
         <button type="button" class="iv-main" data-iv="toggle" aria-expanded="${open}" aria-controls="iv-body-${id}"><span class="iv-q">${esc(q.text)}</span>${q.expId ? App.applyUtil.cardRef(q.expId) : ''}${I('chevron-down', 18)}</button></div>
       ${open ? `<div class="iv-body" id="iv-body-${id}">
         <div class="field">${none ? '' : `<label class="label" for="iv-card-${id}">답변에 쓸 경험 카드</label>${cardSelect(q)}`}${none ? `${App.ui.makeCard({ kw: (q.keywords || [])[0] })}` : ''}${q.expId ? brief(q.expId) : ''}</div>
-        <div class="field" data-wr><label class="label" for="iv-note-${id}">답변 메모</label><textarea class="textarea" id="iv-note-${id}" data-iv-note="${id}" rows="3" placeholder="꼭 말할 숫자, 마무리 한마디">${esc(q.note)}</textarea>${App.ui.wrFoot()}</div>
+        <div class="field" data-wr><label class="label" for="iv-memo-${id}">답변 메모</label><textarea class="textarea" id="iv-memo-${id}" data-iv-memo="${id}" rows="3" placeholder="꼭 말할 숫자, 마무리 한마디">${esc(q.memo)}</textarea>${App.ui.wrFoot()}</div>
         <div class="row iv-foot"><button type="button" class="btn btn-sm btn-ghost" data-iv="edit">${I('edit', 16)}수정</button><button type="button" class="btn btn-sm btn-ghost" data-iv="del">${I('trash', 16)}삭제</button></div></div>` : ''}</li>`;
   }
   function render(app) {
@@ -47,11 +47,11 @@
       const cur = () => App.store.getApp(appId);
       const find = (id) => { const a = cur(); return a && a.interview.find((q) => q.id === id); };
       const put = (id, patch) => App.store.updateAppItem(appId, 'interview', id, patch);
-      const saveNotes = () => el.querySelectorAll('[data-iv-note]').forEach((ta) => { const q = find(ta.dataset.ivNote); if (q && (q.note || '') !== ta.value) { put(q.id, { note: ta.value }); App.ui.wrSaved(ta); } });
-      const draw = () => { if (!alive || !cur()) return; saveNotes(); el.innerHTML = render(cur()); };
+      const saveMemos = () => el.querySelectorAll('[data-iv-memo]').forEach((ta) => { const q = find(ta.dataset.ivMemo); if (q && (q.memo || '') !== ta.value) { put(q.id, { memo: ta.value }); App.ui.wrSaved(ta); } });
+      const draw = () => { if (!alive || !cur()) return; saveMemos(); el.innerHTML = render(cur()); };
       const all = () => { draw(); ctx.refreshHead(); };
       const focusOn = (id, sel) => { const t = el.querySelector(`[data-iv-item="${CSS.escape(id)}"] ${sel}`); if (t) t.focus({ preventScroll: true }); };
-      const addItem = (s) => App.store.addAppItem(appId, 'interview', { text: s.text, keywords: s.keywords || [], source: s.source || 'user', expId: s.expId || null, note: '', checked: false });
+      const addItem = (s) => App.store.addAppItem(appId, 'interview', { text: s.text, keywords: s.keywords || [], source: s.source || 'user', expId: s.expId || null, memo: '', checked: false });
 
       async function suggest() {
         const acct = acctId(); ui.loading = true; draw(); await App.ai.think(900); ui.loading = false;
@@ -82,11 +82,11 @@
         });
       }
       function askRemove(q) {
-        saveNotes(); if (!String(q.note || '').trim()) { remove(q); return; }
+        saveMemos(); if (!String(q.memo || '').trim()) { remove(q); return; }
         App.ui.confirmRemove({ title: '질문을 삭제할까요?', body: '<p>답변 메모도 함께 삭제돼요.</p>', undo: true, onConfirm: () => remove(q) });
       }
       function remove(q) {
-        saveNotes(); const a = cur(); const at = a.interview.indexOf(q); const keep = JSON.parse(JSON.stringify(q)); const acct = acctId();
+        saveMemos(); const a = cur(); const at = a.interview.indexOf(q); const keep = JSON.parse(JSON.stringify(q)); const acct = acctId();
         App.store.removeAppItem(appId, 'interview', q.id); all();
         App.ui.toast('질문을 삭제했어요', { action: '되돌리기', onAction: () => { const b = cur(); if (!b || acctId() !== acct) return; const list = b.interview.slice(); list.splice(at, 0, keep); App.store.updateApp(appId, { interview: list }); if (alive) all(); } });
       }
@@ -96,7 +96,7 @@
         switch (b.dataset.iv) {
           case 'suggest': suggest(); break;
           case 'add': openQuestion(null); break;
-          case 'toggle': saveNotes(); ui.open[q.id] = !ui.open[q.id]; draw(); focusOn(q.id, '.iv-main'); break;
+          case 'toggle': saveMemos(); ui.open[q.id] = !ui.open[q.id]; draw(); focusOn(q.id, '.iv-main'); break;
           case 'edit': openQuestion(q); break;
           case 'del': askRemove(q); break;
           default: break;
@@ -107,9 +107,9 @@
         if (t.dataset.ivCheck) { put(t.dataset.ivCheck, { checked: t.checked }); all(); focusOn(t.dataset.ivCheck, '[data-iv-check]'); }
         else if (t.dataset.ivCard) { put(t.dataset.ivCard, { expId: t.value || null }); draw(); focusOn(t.dataset.ivCard, 'select'); }
       };
-      el.addEventListener('click', onClick); el.addEventListener('change', onChange); el.addEventListener('wr-save', saveNotes);
-      window.addEventListener('beforeunload', saveNotes);
-      return () => { saveNotes(); alive = false; ui.loading = false; window.removeEventListener('beforeunload', saveNotes); };
+      el.addEventListener('click', onClick); el.addEventListener('change', onChange); el.addEventListener('wr-save', saveMemos);
+      window.addEventListener('beforeunload', saveMemos);
+      return () => { saveMemos(); alive = false; ui.loading = false; window.removeEventListener('beforeunload', saveMemos); };
     },
   };
 })(window.App);

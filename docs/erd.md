@@ -282,13 +282,13 @@ erDiagram
 | STAR | 대화·GitHub 작업에서 AI가 채운다 | 대화하며 AI가 채운다. GitHub 근거가 있으면 코드로 알 수 있는 것은 묻지 않고 이유·결과를 묻는다. 모르는 수치는 지어내지 않고 빈칸 |
 | 역량 | AI가 고른다(직접 만들기는 비어 있음) | 이야기에 더 맞는 역량이 있으면 AI가 바꾼다 |
 | 이력서 한 줄 | 상황·행동·결과가 채워지면 AI가 쓴다(직접 만들기는 비어 있음) | 더 맞는 문장이 있으면 AI가 다시 쓴다 |
-| 회고 | 비어 있음 | **사용자만** 쓴다. AI는 만들지도 고치지도 않는다 |
+| 메모 | 비어 있음 | **사용자만** 쓴다. AI는 만들지도 고치지도 않는다 |
 
 **AI가 바꾸는 규칙은 하나다.**
 - AI는 누가 마지막에 고쳤는지 보지 않고, 더 맞다고 판단한 값을 낸다. 사용자가 고친 칸도 마찬가지다.
 - 반영할지는 「카드 바꾸기 전에 묻기」(`users.card_perm`)가 정한다. 켜면 바꾸기 전에 앞뒤를 보여 주고 묻고(`card_change_proposals`), 끄면 바로 반영된다. 바로 반영된 것은 「되돌리기」로 돌린다.
 - 사용자가 카드에서 직접 고치거나 채팅으로 부탁하면 AI 판단과 상관없이 그대로 바뀐다.
-- 회고만은 예외다. 사람의 글이라 AI가 바꾸지 않는다.
+- 메모만은 예외다. 사람의 글이라 AI가 바꾸지 않는다.
 
 그래서 칸마다 누가 정했는지 표시하는 열(잠금)이 없다.
 
@@ -301,9 +301,9 @@ erDiagram
 | title | varchar(50) **NOT NULL** | 비울 수 없다 |
 | star_situation / star_task / star_action / star_result | text **NOT NULL** default '' | 장면 속 내 역할은 과제(T)에 쓴다 |
 | resume_line | varchar(200) **NOT NULL** default '' | 명사형 종결. **마스터 이력서와 같은 문장을 공유하는 원본** |
-| retrospect | text **NOT NULL** default '' | |
+| memo | text **NOT NULL** default '' | |
 | evidence | jsonb **NOT NULL** default '{"commits":[],"prs":[],"files":[]}' | GitHub 근거(아래). 하나라도 있으면 카드에 GitHub 배지를 보인다 |
-| version | int default 1 | 낙관적 잠금. 제목·STAR·역량·이력서 한 줄·근거가 바뀔 때마다 +1. 회고만 고치면 올리지 않는다 |
+| version | int default 1 | 낙관적 잠금. 제목·STAR·역량·이력서 한 줄·근거가 바뀔 때마다 +1. 메모만 고치면 올리지 않는다 |
 | archived_at | timestamptz? | 이 카드만 따로 보관했을 때 |
 | created_at / updated_at | timestamptz | |
 
@@ -363,7 +363,7 @@ GitHub 작업으로 카드를 만들 때 붙고, 채팅에서 AI가 레포에서
 | last_change | jsonb? | 「되돌리기」용 `{card_id, before, version, draft_ids}`. AI가 이 방에서 마지막으로 바꾼 카드 하나. `before`에는 근거 목록도 담는다. 새로 만든 카드면 `before`가 비어 있다. `draft_ids`: 그때 이 카드에 이어 붙인 찾은 작업(되돌리면 `made_card_id`를 다시 비운다) |
 | created_at / last_message_at | timestamptz | |
 
-- **되돌리기**: 지금 카드의 `version`이 `last_change.version`과 같을 때만 `before`로 돌린다(그사이 직접 고쳤으면 하지 않는다). 새로 만든 카드면 지운다. 회고는 되돌리지 않는다.
+- **되돌리기**: 지금 카드의 `version`이 `last_change.version`과 같을 때만 `before`로 돌린다(그사이 직접 고쳤으면 하지 않는다). 새로 만든 카드면 지운다. 메모는 되돌리지 않는다.
 - 대화방 삭제: 메시지·제안·분석 작업이 함께 지워지고 카드는 남는다.
 - 인덱스 `(user_id, last_message_at desc)`.
 
@@ -405,7 +405,7 @@ GitHub 작업으로 카드를 만들 때 붙고, 채팅에서 AI가 레포에서
 - **UNIQUE (chat_id) WHERE status='wait'** — 기다리는 물음은 대화방마다 하나. 기다리는 동안 새 말을 하면 앞 물음을 `merged`로 닫고 합친 물음을 새로 만든다.
 - 「항상 허용」 = `status='ok'`와 `users.card_perm='auto'`를 한 트랜잭션에서.
 - 카드 삭제(`op='delete'`)는 토글이 꺼져 있어도 늘 묻고, 「항상 허용」은 없다.
-- 반영할 때도 지금 카드의 회고는 그대로 둔다.
+- 반영할 때도 지금 카드의 메모는 그대로 둔다.
 
 ### `daily_answers` — 오늘의 질문 답 (프로젝트 1 : N)
 대화가 아니라 하루 한 번 적는 기록이다. AI를 쓰지 않고, 답해도 응답이나 카드 변경이 없다. **답한 것만 저장한다.**
@@ -463,7 +463,7 @@ GitHub 작업으로 카드를 만들 때 붙고, 채팅에서 AI가 레포에서
 | question | varchar(500) **NOT NULL** | |
 | char_limit | int? | 글자 수 제한. 비우면 제한 없음(입력 기본값 800) |
 | answer | text **NOT NULL** default '' | 본문 |
-| note | text **NOT NULL** default '' | |
+| memo | text **NOT NULL** default '' | |
 | ai_draft | jsonb? | 마지막 「AI로 자소서 생성」 `{text, card_ids[]}`. 완료 판단에서 `[ ]`가 남았는지 볼 때 쓴다 |
 | prev_answer / prev_ai_draft | text? / jsonb? | 생성 한 번 되돌리기 |
 
@@ -479,7 +479,7 @@ GitHub 작업으로 카드를 만들 때 붙고, 채팅에서 AI가 레포에서
 | question | varchar(200) **NOT NULL** | **UNIQUE (application_id, question)** |
 | source | enum(`common`,`competency`,`essay`,`user`) | AI 추천 종류(공통 / 공고의 역량 / 자소서에 쓴 카드) / 직접 추가 |
 | card_id | uuid? FK→experience_cards SET NULL | 답에 쓸 카드 하나 |
-| note | text **NOT NULL** default '' | |
+| memo | text **NOT NULL** default '' | |
 | checked | boolean default false | 준비 끝 |
 
 - `interview_question_competencies` (question_id, competency_id **PK 둘**) — 최대 3개.
@@ -603,7 +603,7 @@ GitHub 작업으로 카드를 만들 때 붙고, 채팅에서 AI가 레포에서
 
 ## 11. 프로토타입과 다른 점
 
-프로토타입(`prototype/js/core.js`, 저장 키 `rewrite-proto-v24`)은 계정마다 JSON 하나를 localStorage에 둔다. 서버가 없어서 생기는 차이(카카오 모의 창, 공개 API로 GitHub 읽기, 레포를 `소유자/이름`으로 구분, 코드 원문 저장, 예시 계정)는 빼고, **기획과 다르게 움직이는 것**만 적는다.
+프로토타입(`prototype/js/core.js`, 저장 키 `rewrite-proto-v25`)은 계정마다 JSON 하나를 localStorage에 둔다. 서버가 없어서 생기는 차이(카카오 모의 창, 공개 API로 GitHub 읽기, 레포를 `소유자/이름`으로 구분, 코드 원문 저장, 예시 계정)는 빼고, **기획과 다르게 움직이는 것**만 적는다.
 
 | 기획 (이 문서) | 프로토타입 |
 |---|---|

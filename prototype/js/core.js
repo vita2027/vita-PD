@@ -1,7 +1,7 @@
 /* App core: store, router, ui helpers, mock AI. 모든 화면이 이 API만 사용한다. */
 window.App = window.App || {};
 (function (App) {
-  const dataKey = (accountId) => `rewrite-proto-v24:${accountId}`; // 저장하는 모양이 바뀌면 번호를 올려 새로 시작한다
+  const dataKey = (accountId) => `rewrite-proto-v25:${accountId}`; // 저장하는 모양이 바뀌면 번호를 올려 새로 시작한다
   const clone = (o) => JSON.parse(JSON.stringify(o));
   // 프로젝트 카테고리 13개 고정 (docs/requirements.md 5.0). 새로 만들 수 없다. 카테고리별 입력 항목은 js/project-form.js
   App.categories = ['직장', '인턴', '아르바이트', '공모전 및 대회', '대외활동', '동아리', '학업', '스터디 및 교육', '사이드 프로젝트', '봉사 활동', '해외 경험', '창업 및 프리랜서', '기타'];
@@ -85,7 +85,7 @@ window.App = window.App || {};
     reload() { state = load(); },
 
     // ---------------- 경험 카드 (projectId 필수) ----------------
-    // 대화방(feed), GitHub 찾은 작업(makeCards), 직접 만들기(createManual)로 생긴다. 사용자는 카드에서 제목·STAR·역량(edit), 이력서 한 줄(setResumeLine), 회고(setRetrospect)를 직접 고친다
+    // 대화방(feed), GitHub 찾은 작업(makeCards), 직접 만들기(createManual)로 생긴다. 사용자는 카드에서 제목·STAR·역량(edit), 이력서 한 줄(setResumeLine), 메모(setMemo)를 직접 고친다
     // 어디서나 최근에 바뀐 카드부터. 같은 때면 나중에 만든 카드가 먼저
     list() { return state.experiences.slice().reverse().sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || '')); },
     get(id) { return state.experiences.find((e) => e.id === id) || null; },
@@ -94,7 +94,7 @@ window.App = window.App || {};
       const p = this.getProject(partial.projectId); if (!p) return null; // 카드는 반드시 프로젝트 안에
       const exp = Object.assign({
         id: uid('e'), projectId: null, title: '제목 없는 카드',
-        star: EMPTY_STAR(), resumeLine: '', retrospect: '', keywords: [], evidence: null, createdAt: today(), updatedAt: stamp(),
+        star: EMPTY_STAR(), resumeLine: '', memo: '', keywords: [], evidence: null, createdAt: today(), updatedAt: stamp(),
       }, clone(partial));
       exp.star = Object.assign(EMPTY_STAR(), exp.star); exp.keywords = cleanKw(exp.keywords);
       state.experiences.push(exp); p.updatedAt = stamp();
@@ -112,8 +112,8 @@ window.App = window.App || {};
       e.rev = uid('r'); e.updatedAt = stamp(); const p = this.getProject(e.projectId); if (p) p.updatedAt = stamp();
       emit(); return e;
     },
-    // 회고: 사용자가 직접 쓰는 글. AI 는 읽어서 고치지 않는다
-    setRetrospect(id, text) { const e = this.get(id); if (!e) return null; e.retrospect = String(text || '').trim(); emit(); return e; },
+    // 메모: 사용자가 직접 쓰는 글. AI 는 읽어서 고치지 않는다
+    setMemo(id, text) { const e = this.get(id); if (!e) return null; e.memo = String(text || '').trim(); emit(); return e; },
     // 이력서 한 줄을 직접 고친다. 마스터 이력서에 담긴(직접 고치지 않은) 줄도 같이 바뀐다
     setResumeLine(id, text) {
       const e = this.get(id); if (!e) return null;
@@ -263,18 +263,18 @@ window.App = window.App || {};
       }
       const i = state.experiences.findIndex((x) => x.id === p.cardId); const cur = state.experiences[i]; if (!cur) return { error: 'gone' };
       if ((cur.rev || '') !== (p.before.rev || '')) return { error: 'changed' };
-      const before = clone(cur); const e = Object.assign(clone(p.after), { retrospect: cur.retrospect, rev: uid('r'), updatedAt: stamp() }); // 회고는 사용자의 글이라 그대로
+      const before = clone(cur); const e = Object.assign(clone(p.after), { memo: cur.memo, rev: uid('r'), updatedAt: stamp() }); // 메모는 사용자의 글이라 그대로
       state.experiences[i] = e; c.last = { cardId: e.id, before, rev: e.rev, links: this._link(c.projectId, p.links, e.id) }; c.focus = e.id;
       const pr = this.getProject(c.projectId); if (pr) pr.updatedAt = stamp();
       emit(); return { card: e, created: false };
     },
-    // 마지막으로 담은 일만 되돌린다. 그 뒤에 카드가 바뀌었으면 되돌리지 않는다. 새로 만든 카드는 지운다. 회고는 그대로 둔다
+    // 마지막으로 담은 일만 되돌린다. 그 뒤에 카드가 바뀌었으면 되돌리지 않는다. 새로 만든 카드는 지운다. 메모는 그대로 둔다
     canRevert(chatId) { const c = this.getChat(chatId); const e = c && c.last && this.get(c.last.cardId); return !!(e && c.last.rev === e.rev); },
     revert(chatId) {
       if (!this.canRevert(chatId)) return null; const c = this.getChat(chatId); const i = state.experiences.findIndex((x) => x.id === c.last.cardId); const cur = state.experiences[i];
       this._unlink(c.projectId, c.last.links, cur.id); // 이 일로 이어 붙인 찾은 작업도 되돌린다
       if (!c.last.before) { c.last = null; this.remove(cur.id); return { removed: cur }; }
-      state.experiences[i] = Object.assign(clone(c.last.before), { retrospect: cur.retrospect });
+      state.experiences[i] = Object.assign(clone(c.last.before), { memo: cur.memo });
       c.last = null; emit(); return { card: state.experiences[i] };
     },
 
@@ -333,7 +333,7 @@ window.App = window.App || {};
     _unlink(projectId, keys, cardId) { const p = this.getProject(projectId); (p ? p.drafts : []).forEach((d) => { if ((keys || []).includes(d.key) && d.cardId === cardId) d.cardId = null; }); },
 
     // 지원 기업 (기업 + 직무 단위로 자소서·면접 준비를 따로 관리)
-    // essay = { id, text, limit, keywords, expIds:[고른 경험 카드], answer:'자소서 본문', note } · interview = { id, text, keywords, source, expId, note, checked }
+    // essay = { id, text, limit, keywords, expIds:[고른 경험 카드], answer:'자소서 본문', memo } · interview = { id, text, keywords, source, expId, memo, checked }
     // status: preparing(지원 준비 중) | applied(지원 완료) | passed(합격) | failed(불합격)
     // rank: 같은 상태 칸 안에서 사용자가 끌어다 정한 순서
     apps() {

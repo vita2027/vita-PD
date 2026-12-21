@@ -243,12 +243,12 @@
 
   /* ============================================================ */
   group('경험 카드');
-  s('I01', '경험 카드', '#/card/e1', '제목과 역량, 이력서 한 줄, STAR, 회고, 쓰인 곳, 근거. 모두 여기서 직접 고칠 수 있다.');
+  s('I01', '경험 카드', '#/card/e1', '제목과 역량, 이력서 한 줄, STAR, 메모, 쓰인 곳, 근거. 모두 여기서 직접 고칠 수 있다.');
   s('I02', '근거 펼침', '#/card/g1', 'GitHub에서 만든 카드에는 커밋, PR, 코드 근거가 있다. 예시 레포는 링크가 없다.', { run: (T) => T.click('.cd-ev summary') });
   s('I03', '막 만든 빈 카드', '#/vault/p/p1', '직접 만든 카드. 칸마다 무엇을 적을지 안내가 보인다.', { run: (T) => steps(T, () => T.click('[data-act=manual]'), () => T.type('#mc-title', '회의록 정리 방식 바꾸기'), () => T.ok(), () => T.wait(200)) });
   s('I04', '일부가 빈 카드', '#/card/e12', '');
   s('I05', '글을 고치는 중', '#/card/e1', '고치면 그 칸에 「취소」와 「저장」이 켜진다. 저장하지 않고 떠나도 쓴 글은 남는다.', { focus: true, run: (T) => { const t = T.$('#cd-result'); t.focus(); return T.type('#cd-result', `${t.value} 저녁 시간에도 0.5초를 넘지 않음.`); } });
-  s('I06', '저장한 뒤', '#/card/e1', '', { run: (T) => steps(T, () => T.type('#cd-retro', '다음에는 처음부터 쿼리 로그를 켜 두고 시작해야겠다.'), () => T.$('#cd-retro').dispatchEvent(new CustomEvent('wr-save', { bubbles: true }))) });
+  s('I06', '저장한 뒤', '#/card/e1', '', { run: (T) => steps(T, () => T.type('#cd-memo', '다음에는 처음부터 쿼리 로그를 켜 두고 시작해야겠다.'), () => T.$('#cd-memo').dispatchEvent(new CustomEvent('wr-save', { bubbles: true }))) });
   s('I07', '이력서 한 줄을 고친 카드', '#/card/e1', '마스터 이력서의 같은 문장도 함께 바뀐다. 직접 고친 뒤에는 AI가 덮어쓰지 않는다.', { prep: (S) => S.setResumeLine('e1', '쿼리 로그로 N+1을 찾아 모임 검색 응답을 1.8초에서 0.3초로 단축') });
   s('I09', '카드 메뉴', '#/card/e1', '', { run: menuIn('.cd-acts') });
   s('I10', '제목 바꾸기', '#/card/e1', '60자까지.', { run: (T) => T.click('[data-act=title]') });
@@ -353,8 +353,8 @@
   s('M03', '카드를 고르기 전', E, '하나 이상 골라야 「AI로 자소서 생성」이 켜진다.', { run: q('aq3') });
   s('M04', '다른 카드 보기', E, '맞는 역량이 없는 카드도 프로젝트끼리 모아 볼 수 있다.', { run: (T) => steps(T, q('aq2'), () => T.click('[data-ae=others]')) });
   s('M05', '다른 카드 보기: 찾은 것이 없음', E, '', { run: (T) => T.type('[data-ae-find]', '마케팅') });
-  s('M06', '맞는 카드가 없는 역량', E, '', { prep: (S) => { S.state.experiences.forEach((e) => { e.keywords = e.keywords.filter((k) => k !== '창의력'); }); S.addAppItem('a1', 'essays', { id: 'aqx', text: '새로운 방식으로 문제를 푼 경험을 작성해 주세요.', limit: 600, keywords: ['창의력'], expIds: [], answer: '', note: '' }); }, run: async (T, S) => { const l = S.getApp('a1').essays; await q(l[l.length - 1].id)(T); } });
-  s('M07', '경험 카드가 하나도 없음', '#/home', '', { as: 'new', prep: (S) => S.createApp({ id: 'n1', company: '누리마켓', job: '백엔드 개발자', deadline: '2026-12-10', essays: [{ id: 'nq1', text: '문제를 해결한 경험을 작성해 주세요.', limit: 700, keywords: ['문제 해결력'], expIds: [], answer: '', note: '' }] }), run: (T) => T.go('#/apply/n1/essay') });
+  s('M06', '맞는 카드가 없는 역량', E, '', { prep: (S) => { S.state.experiences.forEach((e) => { e.keywords = e.keywords.filter((k) => k !== '창의력'); }); S.addAppItem('a1', 'essays', { id: 'aqx', text: '새로운 방식으로 문제를 푼 경험을 작성해 주세요.', limit: 600, keywords: ['창의력'], expIds: [], answer: '', memo: '' }); }, run: async (T, S) => { const l = S.getApp('a1').essays; await q(l[l.length - 1].id)(T); } });
+  s('M07', '경험 카드가 하나도 없음', '#/home', '', { as: 'new', prep: (S) => S.createApp({ id: 'n1', company: '누리마켓', job: '백엔드 개발자', deadline: '2026-12-10', essays: [{ id: 'nq1', text: '문제를 해결한 경험을 작성해 주세요.', limit: 700, keywords: ['문제 해결력'], expIds: [], answer: '', memo: '' }] }), run: (T) => T.go('#/apply/n1/essay') });
   s('M08', '알림: 카드는 3장까지', E, '', { prep: (S) => S.updateAppItem('a1', 'essays', 'aq2', { expIds: ['e1', 'e10', 'e11'] }), run: (T) => steps(T, q('aq2'), () => T.click('[data-ae-card]:not(:checked)')) });
   s('M09', 'AI가 쓰는 중', E, '고른 카드와 초안 자리만 남기고 목록을 접는다. 다른 문항으로 옮겨도 이어진다.', { prep: (S, App) => { App.ai.think = hang; }, run: (T) => steps(T, q('aq2'), () => T.click('[data-ae=write]')) });
   s('M10', 'AI가 쓴 초안', E, '카드에 적힌 사실만 쓴다. 모르는 것은 [ ]로 남기고 몇 군데인지 알려 준다.', { run: write });
@@ -378,7 +378,7 @@
   s('M29', '알림: 문항을 삭제했어요', E, '', { run: (T) => T.click('[data-ae=del]') });
   s('M30', '문항이 없음', '#/apply/a3/essay', '');
 
-  s('M31', '맞는 카드가 없는 역량이 둘', E, '', { prep: (S) => { S.state.experiences.forEach((e) => { e.keywords = e.keywords.filter((k) => k !== '창의력' && k !== '리더십'); }); S.addAppItem('a1', 'essays', { id: 'aqx', text: '새로운 방식으로 팀을 이끈 경험을 작성해 주세요.', limit: 600, keywords: ['창의력', '리더십'], expIds: [], answer: '', note: '' }); }, run: async (T, S) => { const l = S.getApp('a1').essays; await q(l[l.length - 1].id)(T); } });
+  s('M31', '맞는 카드가 없는 역량이 둘', E, '', { prep: (S) => { S.state.experiences.forEach((e) => { e.keywords = e.keywords.filter((k) => k !== '창의력' && k !== '리더십'); }); S.addAppItem('a1', 'essays', { id: 'aqx', text: '새로운 방식으로 팀을 이끈 경험을 작성해 주세요.', limit: 600, keywords: ['창의력', '리더십'], expIds: [], answer: '', memo: '' }); }, run: async (T, S) => { const l = S.getApp('a1').essays; await q(l[l.length - 1].id)(T); } });
   s('M32', '문항 삭제 확인', E, '쓴 글이나 메모가 있을 때만 묻는다.', { run: (T) => steps(T, q('aq2'), () => T.click('[data-ae=del]')) });
 
   /* ============================================================ */
@@ -397,9 +397,9 @@
   s('N11', '질문 추가: 빔', V, '', { run: (T) => steps(T, () => T.click('[data-iv=add]'), () => T.ok()) });
   s('N12', '질문 추가: 이미 있음', V, '', { run: (T) => steps(T, () => T.click('[data-iv=add]'), () => T.type('#iv-f', '1분 자기소개를 해 주세요.'), () => T.ok()) });
   s('N13', '질문 수정', V, '', { run: (T) => steps(T, () => T.click('[data-iv-item=bi3] .iv-main'), () => T.click('[data-iv=edit]')) });
-  s('N14', '알림: 질문을 삭제했어요', V, '', { prep: (S) => { S.getApp('a2').interview.find((q) => q.id === 'bi3').note = ''; }, run: (T) => steps(T, () => T.click('[data-iv-item=bi3] .iv-main'), () => T.click('[data-iv=del]')) });
-  s('N15', '경험 카드가 하나도 없음', '#/home', '', { as: 'new', prep: (S) => S.createApp({ id: 'n1', company: '누리마켓', job: '백엔드 개발자', interview: [{ id: 'nv1', text: '문제를 해결한 경험을 말씀해 주세요.', keywords: ['문제 해결력'], source: 'user', expId: null, note: '', checked: false }] }), run: (T) => steps(T, () => T.go('#/apply/n1/interview'), () => T.click('.iv-main')) });
-  s('N16', '질문 삭제 확인', V, '답변 메모가 있을 때만 묻는다.', { prep: (S) => { S.getApp('a2').interview.find((q) => q.id === 'bi3').note = '처음 맡은 일부터 말하기'; }, run: (T) => steps(T, () => T.click('[data-iv-item=bi3] .iv-main'), () => T.click('[data-iv=del]')) });
+  s('N14', '알림: 질문을 삭제했어요', V, '', { prep: (S) => { S.getApp('a2').interview.find((q) => q.id === 'bi3').memo = ''; }, run: (T) => steps(T, () => T.click('[data-iv-item=bi3] .iv-main'), () => T.click('[data-iv=del]')) });
+  s('N15', '경험 카드가 하나도 없음', '#/home', '', { as: 'new', prep: (S) => S.createApp({ id: 'n1', company: '누리마켓', job: '백엔드 개발자', interview: [{ id: 'nv1', text: '문제를 해결한 경험을 말씀해 주세요.', keywords: ['문제 해결력'], source: 'user', expId: null, memo: '', checked: false }] }), run: (T) => steps(T, () => T.go('#/apply/n1/interview'), () => T.click('.iv-main')) });
+  s('N16', '질문 삭제 확인', V, '답변 메모가 있을 때만 묻는다.', { prep: (S) => { S.getApp('a2').interview.find((q) => q.id === 'bi3').memo = '처음 맡은 일부터 말하기'; }, run: (T) => steps(T, () => T.click('[data-iv-item=bi3] .iv-main'), () => T.click('[data-iv=del]')) });
 
   /* ============================================================ */
   group('보관함');

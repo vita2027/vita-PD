@@ -32,7 +32,7 @@
 
 /* 역량 고르기 */
 
-/* 회고 */
+/* 메모 */
 .cd-sec { color: var(--heading); }
 .cd-sec .subtle { font-weight: 400; letter-spacing: 0; }
 .cd-used .list-row-sub { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }

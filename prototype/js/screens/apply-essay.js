@@ -118,7 +118,7 @@
       <div data-ae-slots>${slotBanner(q, text)}</div>
       <div class="ae-editor"><div class="ae-mirror" aria-hidden="true" data-ae-mirror>${mirror(q, text)}</div><textarea id="ae-text" data-q="${esc(q.id)}" class="textarea" spellcheck="false" aria-describedby="ae-count" placeholder="자소서를 써 주세요.">${esc(text)}</textarea></div>
       ${App.ui.wrFoot(`<span id="ae-count" data-ae-count>${countHtml(q, text)}</span>${q.prevAnswer ? `<button type="button" class="btn btn-sm btn-ghost" data-ae="undo">${I('restore', 16)}이전 글로 되돌리기</button>` : ''}<button type="button" class="btn btn-sm" data-ae="copy">${I('copy', 16)}복사</button>`)}</section>
-      ${q.note ? `<section class="ae-sec" data-wr><h3 class="section-title"><label for="ae-note">메모</label></h3><textarea id="ae-note" data-q="${esc(q.id)}" class="textarea ae-note" rows="2">${esc(q.note)}</textarea>${App.ui.wrFoot()}</section>` : ''}`;
+      ${q.memo ? `<section class="ae-sec" data-wr><h3 class="section-title"><label for="ae-memo">메모</label></h3><textarea id="ae-memo" data-q="${esc(q.id)}" class="textarea ae-memo" rows="2">${esc(q.memo)}</textarea>${App.ui.wrFoot()}</section>` : ''}`;
   }
 
   function detailHtml(app, ui) {
@@ -155,8 +155,8 @@
         drawNav(); if (had !== written(q)) ctx.refreshHead();
       }
       function leave() {
-        flush(); const note = $('#ae-note'); const q = note && byId(note.dataset.q);
-        if (q && note.value !== (q.note || '')) { put(q.id, { note: note.value }); App.ui.wrSaved(note); }
+        flush(); const memo = $('#ae-memo'); const q = memo && byId(memo.dataset.q);
+        if (q && memo.value !== (q.memo || '')) { put(q.id, { memo: memo.value }); App.ui.wrSaved(memo); }
       }
       function select(id, inside) {
         leave(); ui.sel = id; ui.inside = inside; const a = cur(); if (!$('.ae')) return;
@@ -237,13 +237,13 @@
             root.querySelector('[data-err]').hidden = !!text; ta.setAttribute('aria-invalid', String(!text)); if (!text) { ta.focus(); return false; }
             const data = { text, limit: lim > 0 ? lim : null, keywords: App.ui.kwPicked(root) };
             if (q) { leave(); put(q.id, data); ui.q[q.id] = null; drawNav(); drawDetail(); App.ui.toast('문항을 저장했어요'); return true; }
-            leave(); const it = App.store.addAppItem(appId, 'essays', Object.assign(data, { expIds: [], answer: '', note: '' })); if (!it) return true;
+            leave(); const it = App.store.addAppItem(appId, 'essays', Object.assign(data, { expIds: [], answer: '', memo: '' })); if (!it) return true;
             ui.sel = it.id; ui.inside = true; ctx.refresh(); App.ui.toast('문항을 추가했어요'); return true;
           },
         });
       }
       function askRemove() {
-        leave(); const q = now(); if (!q) return; if (!written(q) && !String(q.note || '').trim()) { removeQuestion(); return; }
+        leave(); const q = now(); if (!q) return; if (!written(q) && !String(q.memo || '').trim()) { removeQuestion(); return; }
         App.ui.confirmRemove({ title: '문항을 삭제할까요?', body: '<p>이 문항에 쓴 글도 함께 삭제돼요.</p>', undo: true, onConfirm: removeQuestion });
       }
       function removeQuestion() {

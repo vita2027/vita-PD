@@ -1,5 +1,5 @@
 /* 경험 카드 — #/card/:id
-   머리(목록의 경험 카드를 옆으로 넓힌 모양) → 이력서 한 줄 → STAR → 회고 → 쓰인 곳 · 근거. 제목·역량·STAR·이력서 한 줄·회고 모두 여기서 직접 고칠 수 있고, AI 채팅에서 말로 채울 수도 있다 (이 카드를 펼쳐 둔 새 채팅) */
+   머리(목록의 경험 카드를 옆으로 넓힌 모양) → 이력서 한 줄 → STAR → 메모 → 쓰인 곳 · 근거. 제목·역량·STAR·이력서 한 줄·메모 모두 여기서 직접 고칠 수 있고, AI 채팅에서 말로 채울 수도 있다 (이 카드를 펼쳐 둔 새 채팅) */
 (function (App) {
   const esc = (s) => App.ui.esc(s); const S = App.store;
   const STAR = [['situation', '상황'], ['task', '과제'], ['action', '행동'], ['result', '결과']];
@@ -50,9 +50,9 @@
     });
   }
 
-  function retroHTML(e) {
-    return `<section class="section" data-wr><div class="section-title cd-sec"><label for="cd-retro">회고</label></div>
-      <textarea class="textarea" id="cd-retro" rows="4" placeholder="다시 한다면 무엇을 다르게 할지, 무엇을 배웠는지 적어 보세요.">${esc(e.retrospect || '')}</textarea>${App.ui.wrFoot()}</section>`;
+  function memoHTML(e) {
+    return `<section class="section" data-wr><div class="section-title cd-sec"><label for="cd-memo">메모</label></div>
+      <textarea class="textarea" id="cd-memo" rows="4" placeholder="다시 한다면 무엇을 다르게 할지, 무엇을 배웠는지 적어 보세요.">${esc(e.memo || '')}</textarea>${App.ui.wrFoot()}</section>`;
   }
 
   /* ---------- 쓰인 곳 ---------- */
@@ -80,11 +80,11 @@
     },
     render(params) {
       const e = S.get(params.id);
-      return `<div class="page page-narrow">${headHTML(e)}${lineHTML(e)}${starHTML(e)}${retroHTML(e)}${usedHTML(e)}${evidenceHTML(e)}</div>`;
+      return `<div class="page page-narrow">${headHTML(e)}${lineHTML(e)}${starHTML(e)}${memoHTML(e)}${usedHTML(e)}${evidenceHTML(e)}</div>`;
     },
     mount(root, params) {
       const e = S.get(params.id); const q = (s) => root.querySelector(s);
-      const line = q('#cd-line'), retro = q('#cd-retro'), count = q('[data-count]'); const stars = [...root.querySelectorAll('[data-star]')];
+      const line = q('#cd-line'), memo = q('#cd-memo'), count = q('[data-count]'); const stars = [...root.querySelectorAll('[data-star]')];
       const grow = (t) => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
       const fit = () => { grow(line); stars.forEach(grow); count.textContent = one(line.value).length; };
       const setLine = (v) => { line.value = line.defaultValue = v; App.ui.wrSync(line); fit(); };
@@ -93,10 +93,10 @@
         if (t.value === t.defaultValue || !S.get(e.id)) return;
         if (t === line) { line.value = one(line.value); if (line.value !== line.defaultValue) { const before = line.defaultValue; const used = S.inResume(e.id); S.setResumeLine(e.id, line.value); if (!line.value && used) cleared(before); } fit(); }
         else if (t.dataset.star) { t.value = t.value.trim(); S.edit(e.id, { star: { [t.dataset.star]: t.value } }); grow(t); }
-        else S.setRetrospect(e.id, t.value);
+        else S.setMemo(e.id, t.value);
         App.ui.wrSaved(t);
       };
-      const flush = () => { save(line); save(retro); stars.forEach(save); }; // 저장하지 않고 떠나도 쓴 글은 남긴다
+      const flush = () => { save(line); save(memo); stars.forEach(save); }; // 저장하지 않고 떠나도 쓴 글은 남긴다
       root.addEventListener('wr-save', (ev) => save(ev.target));
       stars.forEach((t) => t.addEventListener('input', () => grow(t)));
       line.addEventListener('input', () => { if (/\n/.test(line.value)) line.value = line.value.replace(/\s*\n\s*/g, ' '); fit(); });

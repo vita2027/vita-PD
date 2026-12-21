@@ -637,7 +637,7 @@ module.exports = function verifySlack(req, res, next) {
   // 레포 분석으로 만든 카드
   const card = (id, projectId, s, rule, at) => {
     const d = draftOf(s, rule);
-    return { id, projectId, title: d.title, resumeLine: d.resumeLine, star: clone(d.star), keywords: clone(d.keywords), evidence: clone(d.evidence), retrospect: '', createdAt: at, updatedAt: at };
+    return { id, projectId, title: d.title, resumeLine: d.resumeLine, star: clone(d.star), keywords: clone(d.keywords), evidence: clone(d.evidence), memo: '', createdAt: at, updatedAt: at };
   };
   SEED.experiences.push(
     card('g1', 'p1', moyeobom, 'spring_cache', '2026-11-18'),

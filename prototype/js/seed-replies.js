@@ -14,7 +14,7 @@
   const gone = {
     id: 'e_gone', projectId: 'p1', title: '모임 공지 푸시 알림 붙이기',
     star: { situation: '모임 공지를 올려도 참여자가 늦게 확인함.', task: '', action: 'FCM으로 공지 푸시 알림을 붙임.', result: '' },
-    resumeLine: 'FCM 공지 푸시 알림 도입', retrospect: '', keywords: ['실행력'], evidence: null, createdAt: '2026-10-30', updatedAt: '2026-10-30',
+    resumeLine: 'FCM 공지 푸시 알림 도입', memo: '', keywords: ['실행력'], evidence: null, createdAt: '2026-10-30', updatedAt: '2026-10-30',
   };
 
   // 고치기 제안의 앞뒤 모습

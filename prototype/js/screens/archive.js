@@ -10,7 +10,7 @@
   const kwsOf = (e) => (e.keywords.length ? `<span class="ar-kws">${e.keywords.map((k) => `<span class="exp-kw"># ${esc(k)}</span>`).join('')}</span>` : '');
   function viewCard(e) {
     const row = (l, t) => (t ? `<div><dt>${l}</dt><dd>${esc(t)}</dd></div>` : '');
-    App.ui.modal({ title: e.title, hideConfirm: true, cancelText: '닫기', body: `${kwsOf(e)}<dl class="ar-view">${STAR.map(([k, l]) => row(l, e.star[k])).join('')}${row('이력서 한 줄', e.resumeLine)}${row('회고', e.retrospect)}</dl>` });
+    App.ui.modal({ title: e.title, hideConfirm: true, cancelText: '닫기', body: `${kwsOf(e)}<dl class="ar-view">${STAR.map(([k, l]) => row(l, e.star[k])).join('')}${row('이력서 한 줄', e.resumeLine)}${row('메모', e.memo)}</dl>` });
   }
 
   function rowHTML(a) {
