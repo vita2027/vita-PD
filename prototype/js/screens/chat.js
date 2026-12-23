@@ -84,8 +84,8 @@
     const out = new Map(); const m = chat && chat.msgs.find((x) => x.id === U().fresh[chat.id]); if (!m) return out;
     m.toolCalls.forEach((x) => {
       const e = S.get(x.cardId); if (!e) return; if (!x.before) { out.set(e.id, null); return; }
-      const b = { title: e.title, ...e.star, keywords: e.keywords, resumeLine: e.resumeLine, memo: e.memo };
-      Object.keys(x.before).forEach((k) => { if (String(b[k]) === String(x.after[k])) b[k] = x.before[k]; }); out.set(e.id, b);
+      const b = { title: e.title, ...e.star, keywords: e.keywords, resumeLine: e.resumeLine, memo: e.memo, evidence: e.evidence };
+      Object.keys(x.before).forEach((k) => { if (C.same(b[k], x.after[k])) b[k] = x.before[k]; }); out.set(e.id, b);
     });
     return out;
   }
@@ -98,13 +98,16 @@
     const line = e.resumeLine ? `<span class="cc-tile-line">${esc(e.resumeLine)}</span>` : '';
     return `<li><button type="button" class="cc-tile${App.ui.cardTone(e.keywords)} ${isNew ? 'is-new' : ''}" data-do="see" data-id="${e.id}" data-flip="${e.id}" aria-expanded="false"><span class="cc-face"><span class="cc-tile-title">${esc(e.title)}</span>${kws}</span>${line}</button></li>`;
   }
+  const refLines = (ev) => (ev ? ev.prs.map((p) => `PR #${p.number} ${p.title}`).concat(ev.commits.map((c) => `${c.sha} ${c.message}`)) : []);
   function detailHTML(e, before, flash) { // before: 방금 바뀐 카드면 바뀌기 전 모습 (새 카드는 null), 아니면 undefined
-    const show = before !== undefined; const b = before || { title: '', keywords: [], resumeLine: '', memo: '' };
+    const show = before !== undefined; const b = before || { title: '', keywords: [], resumeLine: '', memo: '', evidence: null };
     const row = (label, html, changed, cls = '') => `<div class="chat-f ${cls} ${changed ? 'is-changed' : ''}"><dt>${label}</dt><dd>${html}</dd></div>`;
     const blank = `<span class="chat-blank">${BLANK}</span>`;
     const text = (old, now) => (now || (show && old) ? `<p>${diffHTML(old, now, show)}</p>${now ? '' : blank}` : blank);
     const ch = (old, now) => show && (old || '') !== (now || '');
     const kwNew = (k) => show && !b.keywords.includes(k);
+    const evs = refLines(e.evidence); const evWas = show ? refLines(b.evidence) : evs; const evGone = evWas.filter((x) => !evs.includes(x)); // 근거: PR·커밋 한 줄씩
+    const evHTML = evs.map((x) => `<p>${diffHTML(evWas.includes(x) ? x : '', x, show)}</p>`).concat(evGone.map((x) => `<p>${diffHTML(x, '', true)}</p>`)).join('');
     // 고른 카드는 목록의 제자리에서 펼쳐진다. 색 면(제목 · 캐릭터 · 역량) 아래에 STAR. 머리를 다시 누르면 접힌다
     const kwCh = show && e.keywords.some(kwNew);
     return `<li><section class="cc-detail${App.ui.cardTone(e.keywords)} ${flash ? 'is-flash' : ''}" data-flip="${e.id}" aria-labelledby="cc-title">
@@ -113,7 +116,8 @@
         <dl class="chat-fs">${C.STAGES.map((k) => row(C.LABEL[k], text(b[k] || '', e.star[k]), ch(b[k], e.star[k]), `is-${k}`)).join('')}
           ${e.keywords.length ? '' : row('역량', blank, false)}
           ${row('이력서 한 줄', text(b.resumeLine, e.resumeLine), ch(b.resumeLine, e.resumeLine))}
-          ${e.memo || (show && b.memo) ? row('메모', text(b.memo, e.memo), ch(b.memo, e.memo), 'is-memo') : ''}</dl>
+          ${e.memo || (show && b.memo) ? row('메모', text(b.memo, e.memo), ch(b.memo, e.memo), 'is-memo') : ''}
+          ${evHTML ? row('근거', evHTML, !C.same(evs, evWas), 'is-ev') : ''}</dl>
         <div class="chat-card-foot"><a class="btn btn-block" href="#/card/${e.id}">${I('card', 16)}경험 카드 열기</a></div>
       </section></li>`;
   }
@@ -132,12 +136,12 @@
   // 화면을 떠나도 답은 대화에 남는다. 그사이 로그아웃하거나 채팅·프로젝트를 지우거나 보관하면 쓰지 않는다
   async function answer(chatId) {
     const u = U(); const tok = (u.typing[chatId] = {}); refresh(chatId, { jump: true });
-    await App.ai.think(650);
+    const [gh] = await Promise.all([C.look(S.getChat(chatId)), App.ai.think(650)]); // GitHub 를 봐야 하는 말이면 먼저 읽는다
     if (U() !== u || u.typing[chatId] !== tok) return;
     delete u.typing[chatId];
     const c = S.getChat(chatId); const last = c && c.msgs[c.msgs.length - 1];
     if (!c || !S.getProject(c.projectId) || last.who !== 'me') { refresh(chatId); return; }
-    const m = S.addMsg(chatId, C.respond(c)); // 카드에 담고, 할 말을 돌려준다
+    const m = S.addMsg(chatId, C.respond(c, gh)); // 카드에 담고, 할 말을 돌려준다
     if (m.toolCalls) u.fresh[chatId] = m.id; else delete u.fresh[chatId];
     S.nameChat(chatId, C.roomName(c)); // 첫 대화가 끝나면 이름을 짓는다
     refresh(chatId);

@@ -1,13 +1,14 @@
 /* AI 채팅의 AI (목업): App.chat — 대화방은 프로젝트의 것이고, 카드를 고르는 건 AI 의 일이다.
    말을 들으면 그 프로젝트에서 가장 맞는 카드(없으면 새 카드)의 알맞은 칸에 바로 담고(respond), 빈칸을 이어서 묻는다. 한 말에 여러 이야기가 있으면 카드 여러 장에 나눠 담는다.
    카드는 도구(카드 읽기, 카드 만들기, 카드 고치기)로만 바꾸고, 바꾼 내역(toolCalls)을 답에 남긴다. 어느 카드를 어떻게 바꿨는지는 답의 글로 말한다.
-   「되돌려 줘」는 toolCalls 의 before 를 카드 고치기로 다시 넣는다. 카드 삭제와 GitHub 분석은 채팅에서 하지 않는다.
+   「되돌려 줘」는 toolCalls 의 before 를 카드 고치기로 다시 넣는다. 카드 삭제와 레포 전체 분석은 채팅에서 하지 않는다.
+   GitHub 도구(js/github.js 의 listWork, readWork)로 연결된 레포의 PR·커밋을 보고, 후보를 말하거나 카드의 근거로 붙인다 (look → github).
    GitHub 근거가 있는 카드는 그 커밋·PR·코드를 들어 이유와 결과를 묻는다(grounded). */
 (function (App) {
   const S = App.store;
   const josa = (w, a, b) => App.ui.josa(w, a, b);
   const STAGES = ['situation', 'task', 'action', 'result'];
-  const LABEL = { situation: '상황', task: '과제', action: '행동', result: '결과', title: '제목', keywords: '역량', resumeLine: '이력서 한 줄', memo: '메모' };
+  const LABEL = { situation: '상황', task: '과제', action: '행동', result: '결과', title: '제목', keywords: '역량', resumeLine: '이력서 한 줄', memo: '메모', evidence: '근거' };
   const MAX_KW = App.ui.MAX_KW;
   const STOP = new Set(['그리고', '그래서', '했어요', '있어요', '없어요', '같은', '하는', '하고', '해서', '에서', '으로', '이번', '최근', '정말', '그냥', '프로젝트', '경험', '문제', '처음', '다시', '먼저', '위해']);
 
@@ -35,17 +36,18 @@
   }
 
   // ---------- 도구 ----------
-  // 카드 읽기: 카드의 칸들 { title, situation, task, action, result, keywords, resumeLine, memo }
-  const read = (e) => ({ title: e.title, ...e.star, keywords: e.keywords, resumeLine: e.resumeLine, memo: e.memo });
+  // 카드 읽기: 카드의 칸들 { title, situation, task, action, result, keywords, resumeLine, memo, evidence }
+  const read = (e) => ({ title: e.title, ...e.star, keywords: e.keywords, resumeLine: e.resumeLine, memo: e.memo, evidence: e.evidence });
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const pick = (o, keys) => JSON.parse(JSON.stringify(Object.fromEntries(keys.map((k) => [k, o[k]]))));
-  const patchOf = ({ title, keywords, resumeLine, memo, ...star }) => ({ title, keywords, resumeLine, memo, star });
+  const patchOf = ({ title, keywords, resumeLine, memo, evidence, ...star }) => ({ title, keywords, resumeLine, memo, evidence, star });
   // 카드 만들기·고치기: 성공하면 calls 에 { tool, cardId, before, after } 를 적는다. 바뀐 칸만 담는다
-  function createCard(calls, projectId, fields) {
-    const e = S.create(Object.assign({ projectId, auto: true }, patchOf(fields))); // auto: 대화로 만든 카드. 이야기 전체로 제목·역량·이력서 한 줄을 다시 쓴다 (목업에만 있다. settle)
-    const now = read(e); calls.push({ tool: 'create_card', cardId: e.id, before: null, after: pick(now, Object.keys(now).filter((k) => now[k].length)) }); return e;
+  function createCard(calls, projectId, fields, auto = true) {
+    const e = S.create(Object.assign({ projectId, auto }, patchOf(fields))); // auto: 대화로 만든 카드. 이야기 전체로 제목·역량·이력서 한 줄을 다시 쓴다 (목업에만 있다. settle)
+    const now = read(e); calls.push({ tool: 'create_card', cardId: e.id, before: null, after: pick(now, Object.keys(now).filter((k) => now[k] && now[k].length !== 0)) }); return e;
   }
   function updateCard(calls, cardId, fields) { // → 바뀐 칸 이름들. 바뀐 것이 없으면 []
-    const was = read(S.get(cardId)); const now = read(S.edit(cardId, patchOf(fields))); const keys = Object.keys(now).filter((k) => String(was[k]) !== String(now[k]));
+    const was = read(S.get(cardId)); const now = read(S.edit(cardId, patchOf(fields))); const keys = Object.keys(now).filter((k) => !same(was[k], now[k]));
     if (keys.length) calls.push({ tool: 'update_card', cardId, before: pick(was, keys), after: pick(now, keys) });
     return keys;
   }
@@ -172,7 +174,7 @@
   const fieldNames = (keys) => josa(Object.keys(LABEL).filter((k) => keys.includes(k)).map((k) => LABEL[k]).join('·'), '을', '를');
   function told(chat, list) {
     const { card, full } = list.find((x) => missingOf(x.card).length) || list[0]; const many = list.length > 1; // 빈칸이 있는 첫 카드를 묻는다
-    const where = list.map((x) => (x.created ? `새 경험 카드 「${x.card.title}」${josa(x.card.title, '을', '를').slice(-1)} 만들었어요.` : x.fields.length ? `「${x.card.title}」 카드의 ${fieldNames(x.fields)} 고쳤어요.` : `「${x.card.title}」 카드에 이미 담겨 있는 이야기예요.`)).join('\n');
+    const where = list.map((x) => (x.created ? `새 경험 카드 「${x.card.title}」${josa(x.card.title, '을', '를').slice(-1)} ${x.card.evidence ? `만들고 ${refNo(leadRef(x.card.evidence))}${refNoObj(leadRef(x.card.evidence))} 근거로 붙였어요.` : '만들었어요.'}` : x.fields.length ? `「${x.card.title}」 카드의 ${fieldNames(x.fields)} 고쳤어요.` : `「${x.card.title}」 카드에 이미 담겨 있는 이야기예요.`)).join('\n');
     S.setFocus(chat.id, card.id);
     const miss = missingOf(card);
     if (!miss.length) return say(`${where}\n${many || full ? '' : '네 칸이 모두 채워졌어요. '}더 있었던 일이 있으면 이어서 적어 주세요.`);
@@ -184,10 +186,13 @@
   // 근거의 대표 출처: PR 이 있으면 PR, 없으면 커밋
   function leadRef(ev) {
     const pr = ev.prs[0]; const c = ev.commits[0];
-    return pr ? { type: 'pr', number: pr.number, title: pr.title } : c ? { type: 'commit', message: c.message } : null;
+    return pr ? { type: 'pr', number: pr.number, title: pr.title } : c ? { type: 'commit', sha: c.sha, message: c.message } : null;
   }
   const refName = (r) => (r.type === 'pr' ? `PR #${r.number} 「${shorten(r.title, 40)}」` : `「${shorten(r.message, 40)}」 커밋`);
-  const refObj = (r) => (r.type === 'pr' ? josa(refName(r), '을', '를').slice(-1) : '을'); // 「…」 뒤의 조사는 그 안의 글자로
+  const refObj = (r) => (r.type === 'pr' ? josa(shorten(r.title, 40), '을', '를').slice(-1) : '을'); // 「…」 뒤의 조사는 그 안의 글자로
+  // 짧은 이름: 「PR #55」 「커밋 bd04e71」. 숫자와 글자는 소리 나는 대로 조사를 고른다
+  const refNo = (r) => (r.number ? `PR #${r.number}` : `커밋 ${r.sha}`);
+  const BATCHIM = /[013678]$/; const refNoObj = (r) => (BATCHIM.test(refNo(r)) ? '을' : '를'); const refNoTopic = (r) => (BATCHIM.test(refNo(r)) ? '은' : '는');
   // 근거가 있는 카드의 빈칸을 그 PR·커밋·코드를 들어 묻는다. 코드로 알 수 있는 것(무엇을 바꿨나)이 아니라 사람만 아는 것(왜, 그 결과)을 묻는다
   function grounded(card, stage) {
     const ev = card && card.evidence; const ref = ev && leadRef(ev); if (!ref) return '';
@@ -268,7 +273,7 @@
     const last = chat.msgs.slice().reverse().find((m) => m.toolCalls); const list = last ? last.toolCalls.filter((x) => S.get(x.cardId)) : [];
     const lines = list.map((x) => {
       const { title } = S.get(x.cardId); if (!x.before) return `새로 만든 「${title}」 카드는 제가 지울 수 없어요. 필요 없으면 경험 카드 화면에서 삭제해 주세요.`;
-      const now = read(S.get(x.cardId)); const keys = Object.keys(x.before).filter((k) => String(now[k]) === String(x.after[k])); // 그 뒤에 사용자가 고친 칸은 그대로 둔다
+      const now = read(S.get(x.cardId)); const keys = Object.keys(x.before).filter((k) => same(now[k], x.after[k])); // 그 뒤에 사용자가 고친 칸은 그대로 둔다
       if (!keys.length) return `「${title}」 카드는 그사이 바뀌어서 그대로 뒀어요.`;
       updateCard(calls, x.cardId, pick(x.before, keys)); return `「${S.get(x.cardId).title}」 카드의 ${fieldNames(keys)} 되돌렸어요.`;
     });
@@ -283,8 +288,96 @@
   const isRequest = (t, raw) => t.length <= 45 && (isAsk(t) || WISH.test(t) || /(어색|이상)(해요|한데요?|하네요)$/.test(t) || /(할까요|될까요|써야 (해요|하나요|돼요)|어떻게 (해요|하나요|써요)|뭐예요|되나요|인가요)$/.test(t) || /\?\s*$/.test(raw));
   const wantsSummary = (t) => t.length < 30 && new RegExp(`(정리해(${ASK}|볼까요?|요)?|카드(로|를)?\\s?만들어${ASK}?|이 정도면|여기까지)$`).test(t);
 
-  // 레포에서 작업을 찾아 달라는 말. 프로젝트 화면에서만 한다
+  // ---------- GitHub 도구 ----------
   const wantsGithub = (t) => t.length <= 40 && /(깃허브|깃헙|github|레포)/i.test(t) && (isAsk(t) || /(찾기|분석|연결)$/.test(t) || /(찾아|분석해|가져와|읽어|훑어|살펴)\s?(봐|볼래요?)?$/.test(t) || /(하고 싶(어요|은데요?)|(올|할|볼|을) 수 있(어요?|나요|을까요))$/.test(t));
+  // 말에 든 PR 번호와 커밋: 「PR #55」 「#52」 「커밋 bd04e71」
+  const refsIn = (t) => [...t.matchAll(/(?:PR\s?#?|#)\s?(\d+)|커밋\s?([0-9a-f]{7,40})|([0-9a-f]{7,40})\s?커밋/gi)].map((m) => (m[1] ? { number: Number(m[1]) } : { sha: (m[2] || m[3]).slice(0, 7).toLowerCase() }));
+  const ATTACH = ends('붙여|추가해|넣어|더해|연결해|달아'); const DETACH = ends('빼|지워|비워|없애|떼|삭제해'); const CREATE = ends('만들어');
+  // GitHub 를 봐야 하는 말인가 → { kind, … } | null. picks: 바로 앞에서 말한 후보 [{ repo, ref }] (목업에만 있다. 실제 서비스는 AI 가 앞의 답을 읽는다)
+  function wantOf(chat, text) {
+    const t = plain(text); const refs = refsIn(t); const picks = (lastAi(chat) || {}).picks;
+    if (picks && !refs.length && t.length <= 40 && !/[었았했]어요/.test(t)) {
+      if (/^(둘 다|셋 다|모두|전부|다)(\s|$)/.test(t)) return { kind: 'create', items: picks };
+      if (/^\d+\s?(번(?!째)|,|$)/.test(t)) {
+        const nos = [...t.matchAll(/\d+/g)].map((m) => Number(m[0]) - 1); const not = /(빼고|제외)/.test(t);
+        return nos.every((n) => picks[n]) ? { kind: 'create', items: picks.filter((x, n) => nos.includes(n) !== not) } : { stop: `후보는 1번부터 ${picks.length}번까지 있어요. 어느 것을 카드로 만들까요?`, picks };
+      }
+    }
+    if (t.length > 60 || HEAD.test(t)) return null;
+    if (refs.length && CREATE.test(t)) return { kind: 'create', refs };
+    if (/근거/.test(t) || refs.length) { if (DETACH.test(t)) return { kind: 'detach', refs }; if (ATTACH.test(t)) return { kind: 'attach', refs }; }
+    if (refs.length && (isAsk(t) || /\?\s*$/.test(text))) return { kind: 'tell', refs };
+    if (!wantsGithub(t)) return null;
+    if (/연결/.test(t)) return { stop: '레포는 프로젝트 화면에서 연결할 수 있어요.' };
+    if (/분석/.test(t)) return { stop: '레포 전체를 분석하는 일은 프로젝트 화면의 「GitHub로 경험 카드 만들기」에서 할 수 있어요.' };
+    return { kind: 'search', topic: tokens((t.match(/(?:에서\s)?([^\s]+(?:\s[^\s]+)?)\s?관련/) || [])[1]) };
+  }
+  const MAX_PICKS = 5; const MAX_READS = 10; // 답 하나에 읽는 수
+  const refOf = (x) => (x.number ? { number: x.number } : { sha: x.sha });
+  const isMine = (x) => x.author.toLowerCase() === S.github().login.toLowerCase();
+  // 최근 PR·커밋 목록에서 내가 올렸고 아직 어느 카드의 근거도 아닌 것 → [{ repo, ref, title, date }] 새것부터. PR 을 쓰지 않는 레포면 커밋에서
+  async function myWork(p) {
+    const lists = await Promise.all(p.repos.map(async (repo) => { const h = await App.github.listWork(repo); const prs = h.prs.filter(isMine); return (prs.length ? prs : h.commits.filter(isMine)).map((x) => ({ repo, ref: refOf(x), title: x.title || x.message, date: x.date })); }));
+    return lists.flat().filter(({ repo, ref }) => !S.cardOfEvidence({ repo: `${repo.owner}/${repo.name}`, prs: ref.number ? [ref] : [], commits: ref.sha ? [ref] : [] })).sort((a, b) => b.date.localeCompare(a.date));
+  }
+  // 답하기 전에 GitHub 를 읽는다 → 읽은 것(found)을 붙인 wantOf | { stop: 읽지 못한 까닭 } | null. 읽은 내용은 저장하지 않는다
+  async function look(chat) {
+    const want = wantOf(chat, chat.msgs[chat.msgs.length - 1].text); if (!want || want.stop || want.kind === 'detach') return want;
+    const card = focusCard(chat); if (want.kind === 'attach' && !card) return { stop: '어느 카드에 붙일까요? 오른쪽에서 카드를 먼저 골라 주세요.' };
+    const p = S.getProject(chat.projectId);
+    if (!App.repoFlow.canRead(p)) return { stop: `${S.github() ? '이 프로젝트에 연결된 레포가 없어서' : 'GitHub 계정이 연결되지 않아서'} 레포를 읽을 수 없어요. 프로젝트 화면의 「${App.repoFlow.connectLabel()}」에서 연결한 뒤 다시 말해 주세요.` };
+    const readAt = async (repo, ref) => { const work = await App.github.readWork(repo, ref); return work && { repo, ref, work }; };
+    try {
+      let items = want.items;
+      if (want.kind === 'search') items = (await myWork(p)).filter((x) => !want.topic.length || want.topic.some((w) => x.title.includes(w))).slice(0, MAX_PICKS);
+      if (want.kind === 'attach' && !want.refs.length) { // 어느 PR 인지 말하지 않으면 카드와 가장 닮은 것
+        const mine = new Set(tokens([card.title, card.resumeLine, card.star.action].join(' ')));
+        items = (await myWork(p)).map((x) => ({ ...x, hit: new Set(tokens(x.title).filter((w) => mine.has(w))).size })).filter((x) => x.hit >= 2).sort((a, b) => b.hit - a.hit).slice(0, 1);
+      }
+      if (items) return Object.assign(want, { found: (await Promise.all(items.map((x) => readAt(x.repo, x.ref)))).filter(Boolean), missing: [] });
+      const refs = want.refs.slice(0, MAX_READS); // 말한 PR·커밋: 연결된 레포에서 찾는다
+      const got = await Promise.all(refs.map(async (ref) => { for (const repo of p.repos) { const x = await readAt(repo, ref); if (x) return x; } return null; }));
+      return Object.assign(want, { found: got.filter(Boolean), missing: refs.filter((r, i) => !got[i]) });
+    } catch (e) { return { stop: `GitHub를 읽지 못했어요. ${e.message}` }; }
+  }
+  // 읽은 것으로 답하고, 카드를 만들거나 근거를 바꾼다
+  function github(chat, want, calls) {
+    if (want.stop) return say(want.stop, want.picks ? { picks: want.picks } : null);
+    const { kind, found, missing } = want; const card = focusCard(chat); const by = ({ ref, work }) => `${refNo(ref)}${refNoTopic(ref)} ${work.author || '다른 사람'}님이`;
+    const lost = (missing || []).map((r) => `${refNo(r)}${refNoTopic(r)} 이 프로젝트에 연결된 레포에 없어요.`);
+    if (kind === 'search') {
+      if (!found.length) return say(want.topic.length ? '연결된 레포의 최근 PR과 커밋에서 그 주제의 작업을 찾지 못했어요.' : '연결된 레포의 최근 PR과 커밋에서 새로 카드로 만들 작업을 찾지 못했어요.');
+      const list = found.map(({ ref, work }, i) => `${i + 1}. ${work.title}\n${work.resumeLine} (${refNo(ref)}, ${App.ui.date(work.date)})`);
+      return say(`본인이 올린 작업 가운데 이력서에 넣을 만한 것이에요. 이미 카드에 담긴 작업은 뺐어요.\n\n${list.join('\n\n')}\n\n어느 것을 카드로 만들까요?`, { picks: found.map(({ repo, ref }) => ({ repo, ref })) });
+    }
+    if (kind === 'tell') return say(found.map((x) => `${by(x)} ${App.ui.date(x.work.date)}에 올린 「${x.work.title}」 작업이에요.\n${x.work.star.action}`).concat(lost).join('\n'));
+    if (kind === 'create') {
+      const made = [];
+      found.forEach((x) => {
+        const used = S.cardOfEvidence(x.work.evidence); const e = used && S.get(used);
+        if (used) lost.push(`${refNo(x.ref)}${refNoTopic(x.ref)} 이미 ${e ? `「${e.title}」 카드` : '보관함에 있는 카드'}의 근거라서 만들지 않았어요.`);
+        else if (!isMine(x.work)) lost.push(`${by(x)} 올린 작업이라 카드로 만들지 않았어요. 직접 한 부분이 있으면 들려주세요.`);
+        else { const { title, star, keywords, resumeLine, evidence } = x.work; made.push({ card: createCard(calls, chat.projectId, { title, ...star, keywords, resumeLine, evidence }, false), created: true, fields: [], full: false }); }
+      });
+      const m = made.length ? told(chat, made) : say(''); m.text = lost.concat(m.text || []).join('\n'); return m;
+    }
+    if (!card) return say('어느 카드의 근거를 뺄까요? 오른쪽에서 카드를 먼저 골라 주세요.');
+    const cur = card.evidence; const at = `「${card.title}」 카드`;
+    if (kind === 'detach') {
+      if (!cur) return say(`${at}에는 근거가 없어요.`);
+      const drop = (list, k) => list.filter((x) => want.refs.length && !want.refs.some((r) => r[k] === x[k])); const next = { ...cur, prs: drop(cur.prs, 'number'), commits: drop(cur.commits, 'sha'), files: want.refs.length ? cur.files : [] };
+      return say(updateCard(calls, card.id, { evidence: next.prs.length + next.commits.length + next.files.length ? next : null }).length ? (want.refs.length ? `${at}의 근거에서 ${want.refs.map(refNo).join(', ')}${refNoObj(want.refs[want.refs.length - 1])} 뺐어요.` : `${at}의 근거를 모두 뺐어요.`) : `${at}의 근거에 ${want.refs.map(refNo).join(', ')}${refNoTopic(want.refs[want.refs.length - 1])} 없어요.`);
+    }
+    if (!found.length) return say(lost.join('\n') || '이 카드와 맞는 작업을 연결된 레포에서 찾지 못했어요. 「PR #55를 근거로 붙여 줘」처럼 번호로 말해 주셔도 돼요.');
+    const next = JSON.parse(JSON.stringify(cur || { repo: found[0].work.evidence.repo, commits: [], prs: [], files: [] }));
+    const lines = found.map((x) => {
+      const ev = x.work.evidence; const k = x.ref.number ? ['prs', 'number'] : ['commits', 'sha']; const name = refName(leadRef(ev)); const o = refObj(leadRef(ev));
+      if (ev.repo !== next.repo) return `${name}${o} 붙이지 못했어요. 이 카드의 근거는 ${next.repo} 레포의 것이에요.`; // 목업의 근거는 레포 하나만 담는다
+      if (next[k[0]].some((y) => y[k[1]] === x.ref[k[1]])) return `${refNo(x.ref)}${refNoTopic(x.ref)} 이미 ${at}의 근거예요.`;
+      next[k[0]].push(ev[k[0]][0]); return `${at}에 ${name}${o} 근거로 붙였어요.${isMine(x.work) ? '' : ` ${x.work.author || '다른 사람'}님이 올린 작업이니 본인이 한 부분만 카드에 적어 주세요.`}`;
+    });
+    updateCard(calls, card.id, { evidence: next }); return say(lost.concat(lines).join('\n'));
+  }
 
   // ---------- 질문 ----------
   const missingOf = (card) => STAGES.filter((f) => !card.star[f]);
@@ -299,13 +392,13 @@
     const pool = alt ? F.alt : F[stage];
     return say(pool.find((t) => !asked.includes(t)) || pool[0], alt ? null : { stage });
   }
-  function reply(chat, calls) {
+  function reply(chat, calls, gh) {
     const text = chat.msgs[chat.msgs.length - 1].text.trim(); const t = plain(text);
     if (wantsDelete(t)) return say('카드는 제가 지울 수 없어요. 경험 카드 화면의 메뉴에서 삭제할 수 있어요.');
     if (wantsUndo(t)) return undo(chat, calls);
     if (isSwitch(text)) { S.setFocus(chat.id, null); return say('좋아요. 어떤 일이었는지 들려주세요. 새 경험 카드로 담을게요.', { fresh: true }); }
+    if (gh) return github(chat, gh, calls);
     const cmd = command(chat, text, calls); if (cmd) return cmd;
-    if (wantsGithub(t)) return say('GitHub에서 작업을 찾아 카드로 만드는 일은 프로젝트 화면의 「GitHub로 경험 카드 만들기」에서 할 수 있어요.');
     if (isShort(text)) return say('더 담고 싶은 이야기가 있으면 이어서 적어 주세요.');
     if (wantsSummary(t)) return say(S.cardsOf(chat.projectId).length ? '말씀하신 내용은 오른쪽 경험 카드에 바로 담고 있어요.' : '아직 담을 이야기가 없어요. 있었던 일을 한 줄만 들려주세요.');
     if (isStuck(t)) return ask(chat, null, true);
@@ -313,11 +406,11 @@
     if (isRequest(t, text)) return say(`겪은 일을 편하게 적으면 카드에 담을게요. 카드를 고치고 싶으면 ${HOW}`);
     return told(chat, feed(chat, text, calls));
   }
-  // 사용자의 마지막 말을 듣고 카드를 바꾼 뒤, AI 가 할 말을 돌려준다. 바꾼 카드가 있으면 toolCalls 를 함께 남긴다
-  function respond(chat) {
-    const calls = []; const msg = reply(chat, calls);
+  // 사용자의 마지막 말을 듣고(gh: look 이 GitHub 에서 읽은 것) 카드를 바꾼 뒤, AI 가 할 말을 돌려준다. 바꾼 카드가 있으면 toolCalls 를 함께 남긴다
+  function respond(chat, gh) {
+    const calls = []; const msg = reply(chat, calls, gh);
     return calls.length ? Object.assign(msg, { toolCalls: calls }) : msg;
   }
 
-  App.chat = { opening, respond, roomName, LABEL, STAGES };
+  App.chat = { opening, look, respond, roomName, same, LABEL, STAGES };
 })(window.App);

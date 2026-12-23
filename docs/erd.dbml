@@ -193,7 +193,7 @@ Table github_drafts [headercolor: #7E5BEF] {
   found_run_id uuid [note: '처음 찾은 분석']
   title varchar(50) [not null, note: '작업 제목']
   payload jsonb [not null, note: '작업 내용 | STAR와 역량과 근거']
-  made_card_id uuid [note: '만든 카드 | 비어 있으면 목록에 보인다']
+  made_card_id uuid [note: '만든 카드 | 비어 있고 PR과 커밋이 다른 카드의 근거가 아니면 목록에 보인다']
   found_at timestamptz [not null, note: '찾은 시각']
 
   indexes {
@@ -215,7 +215,7 @@ Table experience_cards [headercolor: #E69500] {
   star_result text [not null, default: '', note: '결과 | STAR의 R']
   resume_line varchar(200) [not null, default: '', note: '이력서 한 줄 | 마스터 이력서와 같은 문장을 공유']
   memo text [not null, default: '', note: '메모 | 사용자가 쓴다. AI는 부탁받았을 때만 고친다']
-  evidence jsonb [not null, default: '{"commits":[],"prs":[],"files":[]}', note: 'GitHub 근거 | 커밋과 PR과 파일. GitHub로 만든 카드에만']
+  evidence jsonb [not null, default: '{"commits":[],"prs":[],"files":[]}', note: 'GitHub 근거 | 커밋과 PR과 파일. 채팅에서는 커밋과 PR만 넣고 뺀다']
   archived_at timestamptz [note: '보관 시각 | 이 카드만 따로 보관했을 때']
   created_at timestamptz [not null, note: '만든 시각']
   updated_at timestamptz [not null, note: '고친 시각']

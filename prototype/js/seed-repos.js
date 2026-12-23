@@ -3,7 +3,7 @@
    data.js 바로 다음에 실행되어 프로젝트의 연결 레포(repos)와 찾은 작업(drafts), 레포에서 만든 카드(g1~g3)와 근거를 채운다. */
 (function (SEED) {
   const clone = (o) => JSON.parse(JSON.stringify(o));
-  // 레포 하나의 예시 분석 결과를 만드는 도우미. info = { commits, prs: 레포의 커밋·PR 수 }
+  // 레포 하나의 예시 분석 결과를 만드는 도우미. info = { commits, prs: 레포의 커밋·PR 수, more: 레포 분석은 고르지 않았지만 채팅의 AI 가 PR 목록에서 찾는 작업, team: 팀원이 올린 PR }
   // head: 레포의 마지막 커밋. 예시 레포에는 새 커밋이 생기지 않아 한 번 읽은 뒤에는 「새로 생긴 커밋이 없어요」
   const sample = (owner, name, info, build) => {
     const repo = `${owner}/${name}`; const base = `https://github.com/${repo}`;
@@ -22,15 +22,45 @@
         };
       },
     };
-    const drafts = build ? build(h) : [];
+    const drafts = build ? build(h) : []; const more = info.more ? info.more(h) : []; const team = info.team ? info.team(h) : [];
+    // 채팅의 AI 가 보는 최근 PR·커밋 목록 (js/github.js listWork). 분석한 작업은 모두 예시 계정이 올렸다
+    const mine = (k) => drafts.concat(more).flatMap((d) => d.evidence[k].map((x) => ({ ...x, author: 'example' }))); const byDate = (a, b) => b.date.localeCompare(a.date);
+    const history = { prs: mine('prs').concat(team).sort(byDate), commits: mine('commits').sort(byDate) };
     const last = drafts.flatMap((d) => d.evidence.commits).sort((a, b) => b.date.localeCompare(a.date))[0];
     const head = last ? last.sha : [...repo].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7).toString(16).padStart(7, '0').slice(0, 7);
-    return { repo: { owner, name, url: base, branch: 'main', head, commits: info.commits, prs: info.prs }, drafts };
+    return { repo: { owner, name, url: base, branch: 'main', head, commits: info.commits, prs: info.prs }, drafts, more, history };
   };
 
   /* ---------------- 모여봄 백엔드 (p1) ---------------- */
   const J = 'src/main/java/com/moyeobom';
-  const moyeobom = sample('moyeobom-team', 'moyeobom-backend', { commits: 87, prs: 34 }, ({ f, c, pr, draft }) => [
+  const moyeobom = sample('moyeobom-team', 'moyeobom-backend', {
+    commits: 87, prs: 34,
+    team: ({ pr }) => [{ ...pr(58, '2026-11-06', '모임 채팅방 웹소켓 연결'), author: 'yuna-dev' }, { ...pr(61, '2026-11-09', '알림함 조회 API 추가'), author: 'yuna-dev' }],
+    more: ({ c, pr, draft }) => [
+      draft('pr-55', {
+        title: 'Testcontainers로 검색·참여 통합 테스트 구성', keywords: ['실행력'],
+        resumeLine: '운영과 같은 MySQL 컨테이너에서 검색·참여 API를 검증하는 통합 테스트 제작',
+        star: {
+          situation: '검색·참여 API를 바꿀 때 실제 MySQL에서 동작하는지 확인할 테스트가 필요했음.',
+          task: '「검색·참여 통합 테스트 추가」(PR #55) 작업을 맡음.',
+          action: 'Testcontainers로 MySQL 8.0 컨테이너를 띄우고, 지역·카테고리 검색이 모집 중인 모임만 돌려주는지 검증하는 테스트를 작성함.',
+        },
+        commits: [c('bd04e71', '2026-11-02', 'test: Testcontainers(MySQL) 설정 추가'), c('36c8fa5', '2026-11-03', 'test: 모임 검색 통합 테스트 추가')],
+        prs: [pr(55, '2026-11-03', '검색·참여 통합 테스트 추가')], files: [],
+      }),
+      draft('pr-27', {
+        title: '입력 검증과 에러 응답 형식 통일', keywords: ['협업능력', '문제 해결력'],
+        resumeLine: 'API마다 달랐던 에러 응답을 하나의 형식으로 통일하고 입력값 검증을 공통 처리로 분리',
+        star: {
+          situation: 'API마다 에러 응답 모양이 달라 프론트가 화면마다 따로 처리하고 있었음.',
+          task: '「에러 응답 형식 통일」(PR #27) 작업을 맡음.',
+          action: '@RestControllerAdvice로 예외 처리를 한곳에 모으고, 에러 코드와 메시지를 담은 공통 응답을 정의함. 요청 값 검증은 Bean Validation으로 옮김.',
+        },
+        commits: [c('4b8e2d6', '2026-09-30', 'refactor: 공통 에러 응답과 예외 처리기 추가'), c('e15c07a', '2026-10-01', 'feat: 요청 값 검증을 Bean Validation으로 변경')],
+        prs: [pr(27, '2026-10-01', '에러 응답 형식 통일')], files: [],
+      }),
+    ],
+  }, ({ f, c, pr, draft }) => [
     draft('jpa_fetch_join', {
       title: '검색 API N+1을 fetch join으로 해결', keywords: ['문제 해결력', '분석적 사고'],
       resumeLine: '모임 검색에서 주최자·지역을 모임 수만큼 다시 조회하던 쿼리를 fetch join으로 묶고 검색 조건 인덱스 추가',

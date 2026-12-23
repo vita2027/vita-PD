@@ -101,7 +101,7 @@ window.App = window.App || {};
     },
     // 직접 만들기: AI 없이 제목만으로 빈 카드를 만든다. 나머지는 카드에서 직접 쓴다
     createManual(projectId, title) { const e = this.create({ projectId, title }); if (e) this._record(); return e; },
-    // 카드 고치기 — patch: { title?, star?: { situation… }, keywords?, resumeLine?, memo? }. 이력서 한 줄은 마스터 이력서에 담긴 줄도 같이 바뀐다
+    // 카드 고치기 — patch: { title?, star?: { situation… }, keywords?, resumeLine?, memo?, evidence? }. 이력서 한 줄은 마스터 이력서에 담긴 줄도 같이 바뀐다
     edit(id, patch = {}) {
       const e = this.get(id); if (!e) return null;
       if (patch.title != null && patch.title.trim()) e.title = patch.title.trim();
@@ -109,6 +109,7 @@ window.App = window.App || {};
       if (patch.keywords) e.keywords = cleanKw(patch.keywords);
       if (patch.resumeLine != null) e.resumeLine = String(patch.resumeLine).trim().replace(/\s+/g, ' ');
       if (patch.memo != null) e.memo = String(patch.memo).trim();
+      if (patch.evidence !== undefined) e.evidence = clone(patch.evidence);
       e.updatedAt = stamp(); const p = this.getProject(e.projectId); if (p) p.updatedAt = stamp();
       emit(); return e;
     },
@@ -176,10 +177,10 @@ window.App = window.App || {};
     removeProject(id) { const a = this._take(id); if (a) { this._dropShelf(id); emit(); } return a && a.project; },
 
     // ---------------- 대화방 (프로젝트마다 여러 개. 나누는 기준은 사용자가 정한다) ----------------
-    // chat = { id, projectId, title, focus, msgs:[{ id, who:'ai'|'me', text, at, toolCalls?, card?, stage?, fresh? }], createdAt, updatedAt }
+    // chat = { id, projectId, title, focus, msgs:[{ id, who:'ai'|'me', text, at, toolCalls?, card?, stage?, fresh?, picks? }], createdAt, updatedAt }
     // focus: 오른쪽에서 펼쳐 보는 카드 (사용자가 고르거나, AI 가 방금 고친 카드). 그 프로젝트의 카드는 모두 오른쪽에 보인다
     // ai.toolCalls: [{ tool:'create_card'|'update_card', cardId, before, after }] 이 답을 하며 바꾼 카드. 화면에는 보이지 않고 AI 가 다음 답에 쓴다 (js/chat.js)
-    // ai.card, ai.stage: 이 말이 묻는 카드와 칸 · ai.fresh: 다음 이야기를 새 카드로 담겠다고 한 말 (목업에만 있다. 실제 서비스는 AI 가 대화를 읽고 판단한다)
+    // ai.card, ai.stage: 이 말이 묻는 카드와 칸 · ai.fresh: 다음 이야기를 새 카드로 담겠다고 한 말 · ai.picks: 이 말에서 꼽은 GitHub 작업 후보 (목업에만 있다. 실제 서비스는 AI 가 대화를 읽고 판단한다)
     rename(chatId, title) { const c = this.getChat(chatId); if (!c) return; c.title = title; emit(); },
     // 대화방 이름: 비어 있으면 「새 채팅」. 첫 대화가 끝나면 AI 가 한 번 짓고 (이름이 있으면 짓지 않는다), 그 뒤로는 사용자만 바꾼다
     chatTitle(c) { return c.title || '새 채팅'; },
@@ -247,7 +248,15 @@ window.App = window.App || {};
        레포 분석이 찾은 경험 카드 후보. 분석 회차가 아니라 프로젝트에 쌓이고, 「GitHub로 경험 카드 만들기」에서 보여 준다.
        key 는 출처(PR 번호·규칙·커밋)로 정해져 같은 작업이 다시 나오면 더하지 않는다. cardId: 이 작업으로 만든 카드 (카드를 지우면 비워진다 → dropRefs) */
     drafts(projectId) { const p = this.getProject(projectId); return (p ? p.drafts : []).slice().sort((a, b) => b.foundAt.localeCompare(a.foundAt)); },
-    leftDrafts(projectId) { return this.drafts(projectId).filter((d) => !d.cardId); },
+    // 이 PR·커밋을 하나라도 근거로 가진 카드의 id (보관한 카드도). ev = { repo, prs, commits }
+    cardOfEvidence(ev) {
+      const has = (a, b, k) => a.some((x) => b.some((y) => y[k] === x[k]));
+      const e = state.experiences.concat(this._putCards()).find(({ evidence: v }) => v && v.repo.toLowerCase() === ev.repo.toLowerCase() && (has(v.prs, ev.prs, 'number') || has(v.commits, ev.commits, 'sha')));
+      return e ? e.id : null;
+    },
+    // 이 작업으로 만든 카드, 없으면 이 작업을 이미 근거로 가진 카드 (채팅에서 붙였을 때. 저장하지 않고 그때 계산한다)
+    cardOfDraft(d) { return d.cardId || this.cardOfEvidence(d.evidence); },
+    leftDrafts(projectId) { return this.drafts(projectId).filter((d) => !this.cardOfDraft(d)); },
     // 새로 찾은 작업을 더한다. 이미 있는 key 는 건너뛴다 → 더한 작업
     addDrafts(projectId, list, run) {
       const p = this.getProject(projectId); if (!p) return []; const at = stamp();

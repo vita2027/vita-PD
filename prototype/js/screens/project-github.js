@@ -44,8 +44,8 @@
   /* ---------- 고르기 ---------- */
   const chatBtn = (pid, primary) => `<button type="button" class="btn ${primary ? 'btn-primary' : ''}" data-chat data-chat-project="${esc(pid)}">${App.icon('chat', 16)}AI 채팅으로 만들기</button>`;
   const again = '<button type="button" class="btn btn-sm" data-act="again">다시 시도</button>';
-  // 이 프로젝트에서 찾은 작업으로 만든 카드. 보관한 카드는 보이지 않는다
-  const madeOf = (pid) => [...new Set(S.drafts(pid).map((d) => d.cardId).filter(Boolean))].map((id) => S.get(id)).filter(Boolean);
+  // 이 프로젝트에서 찾은 작업이 담긴 카드. 보관한 카드는 보이지 않는다
+  const madeOf = (pid) => [...new Set(S.drafts(pid).map((d) => S.cardOfDraft(d)).filter(Boolean))].map((id) => S.get(id)).filter(Boolean);
   function madeHTML(made) {
     if (!made.length) return '';
     return `<details class="pg-made"><summary>${App.icon('chevron-right', 16)}이미 카드로 만든 경험 ${made.length}개</summary>

@@ -2,7 +2,8 @@
    ① fetchAccount(주소) — 사용자 주소 하나로 조직·GitHub 프로젝트·레포를 모두 가져온다 (공개 REST API, 비인증)
    ② analyzeRepo({ owner, name, url }, { since }) — 레포의 코드(고른 파일 ≤30개, 규칙 기반 = 목업 "AI")와 커밋·PR 을 읽어
       경험이 될 작업(STAR 초안)으로 정리한다. 커밋·PR·코드에서 알 수 있는 사실만 쓰고, 수치·결과는 지어내지 않는다.
-      since = { sha, at }: 어디까지 읽었는지. 그 뒤에 생긴 커밋·갱신된 PR 이 없으면 읽지 않고, 있으면 그 부분에서 나온 작업만 돌려준다. */
+      since = { sha, at }: 어디까지 읽었는지. 그 뒤에 생긴 커밋·갱신된 PR 이 없으면 읽지 않고, 있으면 그 부분에서 나온 작업만 돌려준다.
+   ③ listWork(레포) · readWork(레포, { number } | { sha }) — 채팅의 AI 가 쓰는 도구: GitHub 목록, GitHub 읽기 */
 (function (App) {
   const API = 'https://api.github.com';
   const RAW = 'https://raw.githubusercontent.com';
@@ -517,18 +518,19 @@
   const isBot = (u) => !!u && (u.type === 'Bot' || /\[bot\]$|^dependabot|^renovate/i.test(u.login || ''));
   const toCommit = (c) => {
     const msg = String((c.commit && c.commit.message) || '');
-    return { sha: c.sha.slice(0, 7), message: msg.split('\n')[0].trim(), body: msg.split('\n').slice(1).join('\n').trim(), date: day(c.commit && ((c.commit.author || {}).date || (c.commit.committer || {}).date)), url: c.html_url };
+    return { sha: c.sha.slice(0, 7), author: (c.author || {}).login || '', message: msg.split('\n')[0].trim(), body: msg.split('\n').slice(1).join('\n').trim(), date: day(c.commit && ((c.commit.author || {}).date || (c.commit.committer || {}).date)), url: c.html_url };
   };
   const goodCommit = (c) => !isBot(c.author) && (c.parents || []).length < 2 && !/^merge\b/i.test((c.commit && c.commit.message) || '');
-  const toPr = (p) => ({ number: p.number, title: p.title.trim(), body: p.body || '', date: day(p.merged_at || p.closed_at || p.created_at), updated: p.updated_at || '', url: p.html_url, merged: !!p.merged_at, open: p.state === 'open' });
+  const toPr = (p) => ({ number: p.number, author: (p.user || {}).login || '', title: p.title.trim(), body: p.body || '', date: day(p.merged_at || p.closed_at || p.created_at), updated: p.updated_at || '', url: p.html_url, merged: !!p.merged_at, open: p.state === 'open' });
 
   /* 레포 전체의 커밋·PR 읽기. 누가 했는지는 가리지 않는다 → { commits, prs } */
   async function readHistory(owner, name, branch) {
     const base = `/repos/${owner}/${name}`;
     const soft = (path) => getJson(path).catch((e) => { if (e.code === 'rate_limit') throw e; return []; });
     const [commits, pulls] = await Promise.all([soft(`${base}/commits?per_page=100&sha=${encodeURIComponent(branch)}`), soft(`${base}/pulls?state=all&per_page=100`)]);
-    return { commits: commits.filter(goodCommit).map(toCommit), prs: pulls.filter((p) => !isBot(p.user) && (p.merged_at || p.state === 'open')).map(toPr) }; // 병합되지 않고 닫힌 PR 은 뺀다
+    return toHistory(commits, pulls);
   }
+  const toHistory = (commits, pulls) => ({ commits: commits.filter(goodCommit).map(toCommit), prs: pulls.filter((p) => !isBot(p.user) && (p.merged_at || p.state === 'open')).map(toPr) }); // 병합되지 않고 닫힌 PR 은 뺀다
 
   // 작업 종류. 문서·스타일·버전 올리기처럼 경험 카드가 되기 어려운 것은 ''
   const KINDS = { perf: 5, fix: 4, refactor: 4, feat: 3, test: 2, ci: 2 };
@@ -643,7 +645,7 @@
     // 코드 규칙에 걸리지 않은 의미 있는 PR
     const prW = (p, k) => KINDS[k] + Math.min(3, cleanBody(p.body).trim().length / 150) + (p.merged ? 1 : 0);
     const prDrafts = history.prs.filter((p) => !used.has(p.number)).map((p) => ({ p, k: kindOf(p.title) })).filter((x) => x.k && cleanTitle(x.p.title).length >= 6)
-      .sort((a, b) => prW(b.p, b.k) - prW(a.p, a.k)).slice(0, max)
+      .sort((a, b) => prW(b.p, b.k) - prW(a.p, a.k)).slice(0, MAX_DRAFTS)
       .map(({ p, k }) => ({ w: prW(p, k), d: makeDraft(meta, `pr-${p.number}`, { title: cleanTitle(p.title), act: '', files: [], commits: commitsOfPr(p, history.commits), prs: [p], keywords: KIND_KW[k], lead: p }) }));
     // PR 을 쓰지 않는 레포면 커밋에서
     const inRules = new Set(ruleDrafts.flatMap((x) => x.d.evidence.commits.map((c) => c.sha)));
@@ -731,6 +733,26 @@
     }
   }
 
+  /* ---------------- 채팅의 AI 가 쓰는 도구 ---------------- */
+  // GitHub 목록 → { prs: [{ number, title, author, date }], commits: [{ sha, message, author, date }] } 최근 100개씩, 새것부터
+  async function listWork({ owner, name }) {
+    const s = (window.SEED.repoSamples || {})[keyOf(owner, name)]; if (s) return clone(s.history);
+    const base = `/repos/${owner}/${name}`;
+    return toHistory(...await Promise.all([getJson(`${base}/commits?per_page=100`), getJson(`${base}/pulls?state=all&per_page=100`)]));
+  }
+  // GitHub 읽기: PR 하나나 커밋 하나 → { author, date, title, resumeLine, star, keywords, evidence } | null(없는 PR·커밋). 근거에는 그 PR·커밋만 담는다
+  async function readWork({ owner, name }, { number, sha }) {
+    const s = (window.SEED.repoSamples || {})[keyOf(owner, name)]; const full = `${owner}/${name}`; const base = `/repos/${full}`;
+    const live = (path, to) => getJson(path).then(to, (e) => { if (e.code === 'not_found' || (e.code === 'http' && e.status === 422)) return null; throw e; }); // 422: 없는 커밋
+    const x = s ? (number ? s.history.prs.find((p) => p.number === number) : s.history.commits.find((c) => c.sha === sha)) : await (number ? live(`${base}/pulls/${number}`, toPr) : live(`${base}/commits/${sha}`, toCommit));
+    if (!x) return null;
+    const evidence = { repo: full, commits: number ? [] : [evCommit(x)], prs: number ? [evPr(x)] : [], files: [] };
+    const has = (d) => (number ? d.evidence.prs.some((p) => p.number === number) : d.evidence.commits.some((c) => c.sha === sha));
+    const title = cleanTitle(x.title || x.message);
+    const d = (s && s.drafts.concat(s.more).find(has)) || makeDraft({ full, key: keyOf(owner, name) }, '', { title, act: '', files: [], commits: evidence.commits, prs: evidence.prs, keywords: KIND_KW[kindOf(x.title || x.message)] || [], lead: number ? x : null });
+    return clone({ author: x.author, date: x.date, title: d.title, resumeLine: d.resumeLine, star: d.star, keywords: d.keywords, evidence });
+  }
+
   /* ---------------- 프로젝트 개요 · 기술 스택 ---------------- */
   // README 에서 첫 설명 문단 하나
   function readmeIntro(md) {
@@ -754,5 +776,5 @@
     } catch (e) { if (e.code) throw e; console.warn('[github] describe failed', e); throw ghError('http'); }
   }
 
-  App.github = { fetchAccount, analyzeRepo, describeRepo, sampleAccount, STEPS, ACCOUNT_STEPS, keyOf };
+  App.github = { fetchAccount, analyzeRepo, listWork, readWork, describeRepo, sampleAccount, STEPS, ACCOUNT_STEPS, keyOf };
 })(window.App);
