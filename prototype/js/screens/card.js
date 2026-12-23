@@ -88,12 +88,12 @@
       const grow = (t) => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
       const fit = () => { grow(line); stars.forEach(grow); count.textContent = one(line.value).length; };
       const setLine = (v) => { line.value = line.defaultValue = v; App.ui.wrSync(line); fit(); };
-      const cleared = (before) => App.ui.toast('한 줄을 비워서 마스터 이력서에서도 빠졌어요', { action: '되돌리기', onAction: () => { if (!S.get(e.id)) return; S.setResumeLine(e.id, before); if (line.isConnected) setLine(before); } });
+      const cleared = (before) => App.ui.toast('한 줄을 비워서 마스터 이력서에서도 빠졌어요', { action: '되돌리기', onAction: () => { if (!S.get(e.id)) return; S.edit(e.id, { resumeLine: before }); if (line.isConnected) setLine(before); } });
       const save = (t) => {
         if (t.value === t.defaultValue || !S.get(e.id)) return;
-        if (t === line) { line.value = one(line.value); if (line.value !== line.defaultValue) { const before = line.defaultValue; const used = S.inResume(e.id); S.setResumeLine(e.id, line.value); if (!line.value && used) cleared(before); } fit(); }
+        if (t === line) { line.value = one(line.value); if (line.value !== line.defaultValue) { const before = line.defaultValue; const used = S.inResume(e.id); S.edit(e.id, { resumeLine: line.value }); if (!line.value && used) cleared(before); } fit(); }
         else if (t.dataset.star) { t.value = t.value.trim(); S.edit(e.id, { star: { [t.dataset.star]: t.value } }); grow(t); }
-        else S.setMemo(e.id, t.value);
+        else S.edit(e.id, { memo: t.value });
         App.ui.wrSaved(t);
       };
       const flush = () => { save(line); save(memo); stars.forEach(save); }; // 저장하지 않고 떠나도 쓴 글은 남긴다

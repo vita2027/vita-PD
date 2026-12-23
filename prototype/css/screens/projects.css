@@ -33,7 +33,6 @@ a.pj-repo-name:hover { text-decoration: underline; text-underline-offset: 3px; }
 .pg-run { display: flex; flex-direction: column; align-items: flex-start; gap: 20px; }
 .pg-run, .pg-said { margin-bottom: 20px; }
 .pg-said { color: var(--text-2); }
-.pg-more { margin-top: 20px; }
 .pg-run .steps { font-variant-numeric: tabular-nums; }
 .pg-error { margin-bottom: 20px; }
 .pg-made { margin-top: 28px; }

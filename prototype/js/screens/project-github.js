@@ -1,6 +1,6 @@
 /* GitHub로 경험 카드 만들기 — #/vault/p/:id/github
    들어오면 이 프로젝트의 찾은 작업 목록(App.store.drafts)을 먼저 보여 주고, 레포에 새로 생긴 부분이 있으면 읽어 더한다(App.repoFlow.analyze).
-   같은 코드를 처음부터 다시 읽는 「다시 분석하기」는 없다. 더 찾고 싶으면 AI 채팅에서 주제를 말한다.
+   같은 코드를 처음부터 다시 읽는 「다시 분석하기」는 없다.
    GitHub 계정이나 레포가 연결돼 있지 않으면 프로젝트 화면으로 보낸다(js/app.js guard) */
 (function (App) {
   const esc = (s) => App.ui.esc(s); const S = App.store;
@@ -44,7 +44,7 @@
   /* ---------- 고르기 ---------- */
   const chatBtn = (pid, primary) => `<button type="button" class="btn ${primary ? 'btn-primary' : ''}" data-chat data-chat-project="${esc(pid)}">${App.icon('chat', 16)}AI 채팅으로 만들기</button>`;
   const again = '<button type="button" class="btn btn-sm" data-act="again">다시 시도</button>';
-  // 이 프로젝트에서 찾은 작업으로 만든(이어 붙인) 카드. 보관한 카드는 보이지 않는다
+  // 이 프로젝트에서 찾은 작업으로 만든 카드. 보관한 카드는 보이지 않는다
   const madeOf = (pid) => [...new Set(S.drafts(pid).map((d) => d.cardId).filter(Boolean))].map((id) => S.get(id)).filter(Boolean);
   function madeHTML(made) {
     if (!made.length) return '';
@@ -68,7 +68,6 @@
     return `${run ? statusHTML(run) : ''}
       ${drafts.length ? `<div data-pg-drafts>${App.repoFlow.draftsHTML(drafts, run.picked, { run: run.res && run.res.run })}</div>` : empty}
       ${madeHTML(made)}
-      <p class="field-hint pg-more">같은 코드에서 더 찾고 싶으면 AI 채팅에서 「배포 관련 작업도 찾아 줘」처럼 말해 주세요.</p>
       ${drafts.length ? `<div class="pg-bar" data-pg-bar>${barHTML(drafts, run)}</div>` : ''}`;
   }
 

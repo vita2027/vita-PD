@@ -1,7 +1,7 @@
 /* 예시 데이터: 보관함. 프로젝트 2개(안의 카드·대화방과 함께)와 따로 보관한 카드 2장 */
 (function (SEED) {
   const card = (id, projectId, title, day, keywords, star, resumeLine, memo = '') => ({ id, projectId, title, star: { situation: star[0], task: star[1], action: star[2], result: star[3] || '' }, memo, keywords, resumeLine, evidence: null, createdAt: day, updatedAt: day });
-  const chat = (id, projectId, title, focus, at, lines) => ({ id, projectId, title, focus, createdAt: at, updatedAt: at, msgs: lines.map(([who, text], i) => Object.assign({ id: `${id}_${i + 1}`, who, text, at }, who === 'me' ? { done: true } : {})) });
+  const chat = (id, projectId, title, focus, at, lines) => ({ id, projectId, title, focus, createdAt: at, updatedAt: at, msgs: lines.map(([who, text], i) => ({ id: `${id}_${i + 1}`, who, text, at })) });
 
   SEED.archive = [
     {
@@ -40,5 +40,5 @@
   /* 잔디: 지금까지의 예시 기록(보낸 말, 오늘의 질문 답, 레포 분석으로 만든 카드)을 날마다 센 것 */
   SEED.activity = {}; const add = (at) => { const day = String(at).slice(0, 10); SEED.activity[day] = (SEED.activity[day] || 0) + 1; };
   SEED.archive.reduce((l, a) => l.concat(a.chats), SEED.chats).forEach((c) => c.msgs.forEach((m) => { if (m.who === 'me') add(m.at); }));
-  SEED.daily.forEach((d) => add(d.day)); SEED.experiences.filter((e) => /^g/.test(e.id)).forEach((e) => add(e.createdAt));
+  SEED.daily.forEach((d) => add(d.day)); SEED.experiences.filter((e) => e.evidence).forEach((e) => add(e.createdAt));
 })(window.SEED);

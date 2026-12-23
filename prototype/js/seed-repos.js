@@ -1,9 +1,9 @@
 /* 시드: 예시 GitHub 계정(window.SEED.github)과 레포 분석 예시(window.SEED.repoSamples). 담당: 레포 분석
    example · moyeobom-team · cse-capstone · campus-hack 은 실제로 없는 예시예요. 근거(커밋·PR·코드 줄)의 모양은 실제 분석 결과와 같다.
-   data.js 바로 다음에 실행되어 프로젝트의 연결 레포(repos)와 찾은 작업(drafts), 대화로 만든 카드의 GitHub 근거, 레포에서 만든 카드(g1~g3)를 채운다. */
+   data.js 바로 다음에 실행되어 프로젝트의 연결 레포(repos)와 찾은 작업(drafts), 레포에서 만든 카드(g1~g3)와 근거를 채운다. */
 (function (SEED) {
   const clone = (o) => JSON.parse(JSON.stringify(o));
-  // 레포 하나의 예시 분석 결과를 만드는 도우미. info = { commits, prs: 레포의 커밋·PR 수, hidden: 처음 분석이 고르지 않아 주제로 찾을 때만 나오는 작업 }
+  // 레포 하나의 예시 분석 결과를 만드는 도우미. info = { commits, prs: 레포의 커밋·PR 수 }
   // head: 레포의 마지막 커밋. 예시 레포에는 새 커밋이 생기지 않아 한 번 읽은 뒤에는 「새로 생긴 커밋이 없어요」
   const sample = (owner, name, info, build) => {
     const repo = `${owner}/${name}`; const base = `https://github.com/${repo}`;
@@ -25,12 +25,12 @@
     const drafts = build ? build(h) : [];
     const last = drafts.flatMap((d) => d.evidence.commits).sort((a, b) => b.date.localeCompare(a.date))[0];
     const head = last ? last.sha : [...repo].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7).toString(16).padStart(7, '0').slice(0, 7);
-    return { repo: { owner, name, url: base, branch: 'main', head, commits: info.commits, prs: info.prs }, hidden: info.hidden || [], drafts };
+    return { repo: { owner, name, url: base, branch: 'main', head, commits: info.commits, prs: info.prs }, drafts };
   };
 
   /* ---------------- 모여봄 백엔드 (p1) ---------------- */
   const J = 'src/main/java/com/moyeobom';
-  const moyeobom = sample('moyeobom-team', 'moyeobom-backend', { commits: 87, prs: 34, hidden: ['spring_test'] }, ({ f, c, pr, draft }) => [
+  const moyeobom = sample('moyeobom-team', 'moyeobom-backend', { commits: 87, prs: 34 }, ({ f, c, pr, draft }) => [
     draft('jpa_fetch_join', {
       title: '검색 API N+1을 fetch join으로 해결', keywords: ['문제 해결력', '분석적 사고'],
       resumeLine: '모임 검색에서 주최자·지역을 모임 수만큼 다시 조회하던 쿼리를 fetch join으로 묶고 검색 조건 인덱스 추가',
@@ -265,41 +265,11 @@ services:
     image: redis:7-alpine`, [1]),
       ],
     }),
-    draft('spring_test', {
-      title: 'Testcontainers로 검색·참여 통합 테스트 구성', keywords: ['실행력'],
-      resumeLine: '운영과 같은 MySQL 컨테이너에서 검색·참여 API를 검증하는 통합 테스트 제작',
-      star: {
-        situation: '검색·참여 API를 바꿀 때 실제 MySQL에서 동작하는지 확인할 테스트가 필요했음.',
-        task: '「검색·참여 통합 테스트 추가」(PR #55) 작업을 맡음.',
-        action: 'Testcontainers로 MySQL 8.0 컨테이너를 띄우고, 지역·카테고리 검색이 모집 중인 모임만 돌려주는지 검증하는 테스트를 작성함.',
-      },
-      commits: [c('bd04e71', '2026-11-02', 'test: Testcontainers(MySQL) 설정 추가'), c('36c8fa5', '2026-11-03', 'test: 모임 검색 통합 테스트 추가')],
-      prs: [pr(55, '2026-11-03', '검색·참여 통합 테스트 추가')],
-      files: [
-          f('src/test/java/com/moyeobom/meeting/MeetingSearchIntegrationTest.java', 17, `
-@SpringBootTest
-@Testcontainers
-class MeetingSearchIntegrationTest {
-
-    @Container
-    @ServiceConnection
-    static MySQLContainer<?> mysql = new MySQLContainer<>("mysql:8.0");
-
-    @Autowired MeetingSearchService meetingSearchService;
-
-    @Test
-    void 지역과_카테고리로_모집중인_모임을_검색한다() {
-        List<MeetingSummaryResponse> result = meetingSearchService.search("1168010100", MeetingCategory.SPORTS);
-        assertThat(result).extracting("status").containsOnly("RECRUITING");
-    }
-}`, [17, 18, 21]),
-      ],
-    }),
   ]);
 
   /* ---------------- 빈강의실 (p3) ---------------- */
   const K = 'src/main/java/kr/ac/emptyclassroom';
-  const classroom = sample('cse-capstone', 'empty-classroom', { commits: 64, prs: 21, hidden: ['docker_compose'] }, ({ f, c, pr, draft }) => [
+  const classroom = sample('cse-capstone', 'empty-classroom', { commits: 64, prs: 21 }, ({ f, c, pr, draft }) => [
     draft('optimistic_lock', {
       title: '유니크 제약 + 낙관적 락으로 중복 예약 방지', keywords: ['문제 해결력', '의사결정 능력'],
       resumeLine: '같은 강의실·시간에 예약이 두 건 들어가지 않도록 DB 유니크 제약과 버전 필드 적용',
@@ -334,38 +304,6 @@ public class Reservation {
             throw new DuplicateReservationException("이미 예약된 시간이에요. 다른 시간을 골라 주세요.");
         }
     }`, [39, 40]),
-      ],
-    }),
-    draft('concurrency_test', {
-      title: '동시 예약 재현 테스트 작성', keywords: ['분석적 사고', '실행력'],
-      resumeLine: '스레드 10개가 같은 강의실·시간을 동시에 예약하는 재현 테스트 작성',
-      star: {
-        situation: '동시에 들어온 예약에서 생기는 문제를 눈으로만 확인하고 있었음.',
-        task: '「동시 예약 재현 테스트」(PR #13) 작업을 맡음.',
-        action: 'ExecutorService와 CountDownLatch로 스레드 10개가 같은 강의실·시간을 예약하게 하고, 한 건만 성공해야 통과하는 테스트를 작성함.',
-      },
-      commits: [c('ad7c250', '2025-05-06', 'test: 동시 예약 재현 테스트 추가')],
-      prs: [pr(13, '2025-05-06', '동시 예약 재현 테스트')],
-      files: [
-          f('src/test/java/kr/ac/emptyclassroom/reservation/ReservationConcurrencyTest.java', 28, `
-    @Test
-    void 같은_강의실_같은_시간에_동시에_예약하면_한_건만_성공한다() throws InterruptedException {
-        int threads = 10;
-        ExecutorService executor = Executors.newFixedThreadPool(threads);
-        CountDownLatch latch = new CountDownLatch(threads);
-        AtomicInteger success = new AtomicInteger();
-
-        for (int i = 0; i < threads; i++) {
-            long studentId = i + 1;
-            executor.submit(() -> {
-                try { reservationService.reserve(request, studentId); success.incrementAndGet(); }
-                catch (DuplicateReservationException ignored) { }
-                finally { latch.countDown(); }
-            });
-        }
-        latch.await();
-        assertThat(success.get()).isEqualTo(1);
-    }`, [31, 32, 44]),
       ],
     }),
     draft('pr-5', {
@@ -412,35 +350,6 @@ public class Reservation {
            "    and l.dayOfWeek = :dow and :period between l.startPeriod and l.endPeriod)")
     List<Classroom> findEmpty(@Param("building") String building, @Param("date") LocalDate date,
                               @Param("period") int period, @Param("dow") DayOfWeek dow);`, [16, 18]),
-      ],
-    }),
-    draft('docker_compose', {
-      title: 'Docker Compose + Nginx로 학과 서버 배포', keywords: ['실행력'],
-      resumeLine: '프론트·백엔드·DB를 Docker Compose로 묶고 Nginx를 앞에 둬 학과 서버에 배포',
-      star: {
-        situation: '시범 운영을 위해 프론트·백엔드·DB를 학과 서버 한 대에 올려야 했음.',
-        task: '「학과 서버 배포 구성」(PR #18) 작업을 맡음.',
-        action: 'Nginx·API·MySQL을 docker-compose.yml로 정의하고, Nginx가 프론트 빌드 결과를 내려 주면서 API로 요청을 넘기게 함. API는 멈추면 다시 시작되게 설정함.',
-      },
-      commits: [c('b5e08c7', '2025-05-26', 'chore: docker-compose, nginx 설정 추가'), c('683fd1a', '2025-05-28', 'fix: API 컨테이너 재시작 정책 추가')],
-      prs: [pr(18, '2025-05-28', '학과 서버 배포 구성')],
-      files: [
-          f('docker-compose.yml', 1, `
-services:
-  nginx:
-    image: nginx:1.25-alpine
-    ports: ["80:80"]
-    volumes: ["./nginx/default.conf:/etc/nginx/conf.d/default.conf", "./frontend/dist:/usr/share/nginx/html"]
-    depends_on: [api]
-  api:
-    build: ./backend
-    restart: unless-stopped
-    environment:
-      SPRING_PROFILES_ACTIVE: prod
-    depends_on: [db]
-  db:
-    image: mysql:8.0
-    volumes: ["db-data:/var/lib/mysql"]`, [1, 9]),
       ],
     }),
   ]);
@@ -616,24 +525,18 @@ module.exports = function verifySlack(req, res, next) {
 
   /* ---------------- 프로젝트 · 카드에 연결 ---------------- */
   const draftOf = (s, rule) => s.drafts.find((d) => d.key.endsWith(':' + rule));
-  // 레포를 연결하고 한 번 읽어 둔 상태: 읽은 곳(analyzedSha)과 찾은 작업. made = { 작업: 그 작업으로 만든(이어 붙인) 카드 }
+  // 레포를 연결하고 한 번 읽어 둔 상태: 읽은 곳(analyzedSha)과 찾은 작업. made = { 작업: 그 작업으로 만든 카드 }
   const link = (pid, s, at, made) => {
     const p = SEED.projects.find((x) => x.id === pid); const { owner, name, url, branch, head } = s.repo;
     p.repos = [{ owner, name, url, branch, analyzedAt: `${at}T21:00:00+09:00`, analyzedSha: head }];
-    p.drafts = s.drafts.filter((d) => !s.hidden.some((h) => d.key.endsWith(':' + h))).map((d) => Object.assign(clone(d), { run: 'seed_' + pid, foundAt: `${at} 21:00`, cardId: made[d.key.split(':').pop()] || null }));
+    p.drafts = s.drafts.map((d) => Object.assign(clone(d), { run: 'seed_' + pid, foundAt: `${at} 21:00`, cardId: made[d.key.split(':').pop()] || null }));
   };
   link('p1', moyeobom, '2026-11-18', { jpa_fetch_join: 'e1', spring_cache: 'g1', jwt_security: 'e10', pessimistic_lock: 'g2', api_docs: 'e8', 'pr-63': 'e11' }); // gh_actions 는 아직 카드가 아니다
-  link('p3', classroom, '2026-11-14', { optimistic_lock: 'e9', concurrency_test: 'e9', 'pr-5': 'e13', jpa_index: 'g3' });
+  link('p3', classroom, '2026-11-14', { optimistic_lock: 'e9', 'pr-5': 'e13', jpa_index: 'g3' });
 
-  const pick = (s, rules) => {
-    const list = rules.map((rule) => draftOf(s, rule)); const all = (k) => clone(list.flatMap((d) => d.evidence[k]));
-    return { repo: list[0].evidence.repo, commits: all('commits'), prs: all('prs'), files: all('files') };
-  };
-  // 대화로 만든 카드에 채팅이 붙인 GitHub 근거 (그 작업은 이 카드에 이어 붙어 있다: link 의 made)
-  [['e1', moyeobom, ['jpa_fetch_join']], ['e8', moyeobom, ['api_docs']], ['e10', moyeobom, ['jwt_security']], ['e11', moyeobom, ['pr-63']],
-    ['e9', classroom, ['optimistic_lock', 'concurrency_test']], ['e13', classroom, ['pr-5']]].forEach(([id, s, rules]) => {
-    const e = SEED.experiences.find((x) => x.id === id); if (e) e.evidence = pick(s, rules);
-  });
+  // 레포 분석으로 만들고 대화로 채운 카드의 근거
+  [['e1', moyeobom, 'jpa_fetch_join'], ['e8', moyeobom, 'api_docs'], ['e10', moyeobom, 'jwt_security'], ['e11', moyeobom, 'pr-63'], ['e9', classroom, 'optimistic_lock'], ['e13', classroom, 'pr-5']]
+    .forEach(([id, s, rule]) => { SEED.experiences.find((x) => x.id === id).evidence = clone(draftOf(s, rule).evidence); });
   // 레포 분석으로 만든 카드
   const card = (id, projectId, s, rule, at) => {
     const d = draftOf(s, rule);
@@ -644,15 +547,4 @@ module.exports = function verifySlack(req, res, next) {
     card('g2', 'p1', moyeobom, 'pessimistic_lock', '2026-11-18'),
     card('g3', 'p3', classroom, 'jpa_index', '2026-11-14'),
   );
-  // 레포 분석은 프로젝트마다 대화방 하나에 남는다: 만든 카드 목록을 보여 주는 GitHub 메시지 하나
-  const read = { p1: moyeobom.repo, p3: classroom.repo };
-  [...new Set(['g1', 'g2', 'g3'].map((id) => SEED.experiences.find((x) => x.id === id).projectId))].forEach((projectId) => {
-    const made = SEED.experiences.filter((e) => e.projectId === projectId && /^g\d+$/.test(e.id));
-    const at = `${made[0].createdAt} 21:00`;
-    SEED.chats.push({
-      id: 'c_gh_' + projectId, projectId, title: `${{ p1: 'moyeobom-backend', p3: 'empty-classroom' }[projectId]}에서 찾은 경험 ${made.length}개`, focus: made[made.length - 1].id, createdAt: at, updatedAt: at,
-      msgs: [{ id: 'm_gh_' + projectId + '_1', who: 'ai', at, kind: 'github', text: '',
-        gh: { status: 'done', topic: '', run: { run: 'seed_' + projectId, found: SEED.projects.find((p) => p.id === projectId).drafts.length, commits: read[projectId].commits, prs: read[projectId].prs, full: true, nothing: false, topic: '', errors: [], sample: true }, picked: [], madeIds: made.map((e) => e.id), picking: false, error: '' } }],
-    });
-  });
 })(window.SEED);

@@ -1,9 +1,8 @@
 /* GitHub: App.github. 담당: 레포 분석
    ① fetchAccount(주소) — 사용자 주소 하나로 조직·GitHub 프로젝트·레포를 모두 가져온다 (공개 REST API, 비인증)
-   ② analyzeRepo({ owner, name, url }, { since, topic }) — 레포의 코드(고른 파일 ≤30개, 규칙 기반 = 목업 "AI")와 커밋·PR 을 읽어
+   ② analyzeRepo({ owner, name, url }, { since }) — 레포의 코드(고른 파일 ≤30개, 규칙 기반 = 목업 "AI")와 커밋·PR 을 읽어
       경험이 될 작업(STAR 초안)으로 정리한다. 커밋·PR·코드에서 알 수 있는 사실만 쓰고, 수치·결과는 지어내지 않는다.
-      since = { sha, at }: 어디까지 읽었는지. 그 뒤에 생긴 커밋·갱신된 PR 이 없으면 읽지 않고, 있으면 그 부분에서 나온 작업만 돌려준다.
-      topic: 채팅에서 말한 주제(「배포」). 그 주제에 맞는 작업만 찾는다 (같은 코드에서 더 찾기) */
+      since = { sha, at }: 어디까지 읽었는지. 그 뒤에 생긴 커밋·갱신된 PR 이 없으면 읽지 않고, 있으면 그 부분에서 나온 작업만 돌려준다. */
 (function (App) {
   const API = 'https://api.github.com';
   const RAW = 'https://raw.githubusercontent.com';
@@ -622,7 +621,7 @@
     };
   }
 
-  async function buildDrafts(found, history, meta, max) {
+  async function buildDrafts(found, history, meta) {
     const has = (x) => x.m.prs.length || x.m.commits.length;
     found.forEach((x) => { x.m = matchHistory(x.rule, x, history); });
     // 커밋·PR 제목으로 못 찾은 것은 근거 파일을 고친 커밋으로 확인한다 (호출 수를 아끼려고 앞의 4개만)
@@ -652,37 +651,14 @@
       .filter((x) => ['perf', 'fix', 'refactor', 'feat'].includes(x.k) && cleanTitle(x.c.message).length >= 10).sort((a, b) => (KINDS[b.k] + (b.c.body ? 2 : 0)) - (KINDS[a.k] + (a.c.body ? 2 : 0))).slice(0, 3)
       .map(({ c, k }) => ({ w: KINDS[k], d: makeDraft(meta, `commit-${c.sha}`, { title: cleanTitle(c.message), act: '', files: [], commits: [c], prs: [], keywords: KIND_KW[k], lead: null }) }));
     // 코드 근거가 있는 초안을 앞에 두되, PR 초안 자리를 남겨 둔다
-    const rest = prDrafts.concat(cDrafts); const keep = Math.max(max - rest.length, 5);
-    return ruleDrafts.slice(0, keep).concat(rest).slice(0, max).map((x) => x.d);
+    const rest = prDrafts.concat(cDrafts); const keep = Math.max(MAX_DRAFTS - rest.length, 5);
+    return ruleDrafts.slice(0, keep).concat(rest).slice(0, MAX_DRAFTS).map((x) => x.d);
   }
-
-  /* ---------------- 주제 ---------------- */
-  // 채팅에서 말한 주제에 맞는 작업인가. 낱말이 제목·이력서 한 줄·STAR·근거(커밋·PR·파일 경로)에 있으면 맞다
-  const TOPIC = [
-    [/배포|deploy|\bci\b|\bcd\b|파이프라인|도커|docker/i, ['배포', 'deploy', 'docker', 'github actions', '.github/workflows', 'compose', 'nginx', '파이프라인']],
-    [/테스트|test/i, ['테스트', 'test', 'junit', 'jest', 'testcontainers', 'mock']],
-    [/캐시|cache|redis/i, ['캐시', 'cache', 'redis']],
-    [/인증|로그인|보안|auth|jwt|security/i, ['인증', '로그인', 'auth', 'jwt', 'security', 'token', '토큰']],
-    [/성능|속도|쿼리|인덱스|perf|query|index/i, ['성능', '속도', '쿼리', '인덱스', 'perf', 'query', 'index', 'n+1', 'fetch join']],
-    [/동시|락|lock|중복/i, ['동시', '락', 'lock', '중복', 'concurren']],
-    [/문서|명세|swagger|api ?docs?/i, ['문서', '명세', 'swagger', 'openapi', 'docs']],
-    [/알림|메일|이메일|푸시|notif|mail/i, ['알림', '메일', 'mail', '푸시', 'notif']],
-  ];
-  function topicTerms(topic) {
-    const t = String(topic || '').trim().toLowerCase(); if (!t) return [];
-    return [...new Set([t].concat(...TOPIC.filter(([re]) => re.test(t)).map(([, w]) => w)))];
-  }
-  function matchTopic(d, topic) {
-    const terms = topicTerms(topic); const ev = d.evidence || {};
-    const text = [d.title, d.resumeLine, ...Object.values(d.star || {}), ...(ev.commits || []).map((c) => c.message), ...(ev.prs || []).map((x) => x.title), ...(ev.files || []).map((f) => f.path)].join(' ').toLowerCase();
-    return terms.some((w) => text.includes(w));
-  }
-  const countOf = (drafts) => ({ commits: new Set(drafts.flatMap((d) => d.evidence.commits.map((c) => c.sha))).size, prs: new Set(drafts.flatMap((d) => d.evidence.prs.map((x) => x.number))).size });
 
   /* ---------------- 레포 분석 ---------------- */
   const STEPS = ['레포 정보 불러오는 중', '커밋·PR 읽는 중', '파일 구조 살펴보는 중', '코드 읽는 중', '경험 카드로 정리하는 중'];
   // read = { commits, prs: 이번에 새로 읽은 수, full: 처음부터 읽었나, nothing: 새로 생긴 게 없어 읽지 않았나 }
-  async function analyzeLive(parsed, report, { since, topic }) {
+  async function analyzeLive(parsed, report, since) {
     report(0);
     const info = await getJson(`/repos/${parsed.owner}/${parsed.name}`);
     const owner = info.owner.login; const name = info.name; const branch = parsed.branch || info.default_branch || 'main';
@@ -694,7 +670,7 @@
     // 어디까지 읽었는지 보고 새 부분만 고른다. 기억해 둔 커밋이 없으면(처음이거나 force push) 처음부터
     const at = since && since.sha ? history.commits.findIndex((c) => c.sha === since.sha) : -1;
     const newer = (x) => !since || !since.at || new Date(x.updated || x.date) > new Date(since.at);
-    const fresh = !topic && at >= 0 ? { commits: history.commits.slice(0, at), prs: history.prs.filter(newer) } : null;
+    const fresh = at >= 0 ? { commits: history.commits.slice(0, at), prs: history.prs.filter(newer) } : null;
     if (fresh && !fresh.commits.length && !fresh.prs.length) return { repo, drafts: [], read: { commits: 0, prs: 0, full: false, nothing: true }, source: 'github' };
 
     report(2);
@@ -715,22 +691,20 @@
     report(4);
     const ctx = makeCtx(files, deriveStack(files, info.language, tree), tree);
     const meta = { owner, name, branch, full: `${owner}/${name}`, key: keyOf(owner, name), description: info.description || '' };
-    const all = await buildDrafts(runRules(files, meta, ctx), history, meta, topic ? 30 : MAX_DRAFTS); // 주제로 찾을 때는 처음 분석이 고르지 않은 작업까지 본다
-    if (topic) { const drafts = all.filter((d) => matchTopic(d, topic)); return { repo, drafts, read: Object.assign(countOf(drafts), { full: false, nothing: false }), source: 'github' }; }
+    const all = await buildDrafts(runRules(files, meta, ctx), history, meta);
     if (!fresh) return { repo, drafts: all, read: { commits: history.commits.length, prs: history.prs.length, full: true, nothing: false }, source: 'github' };
     const shas = new Set(fresh.commits.map((c) => c.sha)); const nums = new Set(fresh.prs.map((x) => x.number));
     const drafts = all.filter((d) => d.evidence.commits.some((c) => shas.has(c.sha)) || d.evidence.prs.some((x) => nums.has(x.number)));
     return { repo, drafts, read: { commits: fresh.commits.length, prs: fresh.prs.length, full: false, nothing: false }, source: 'github' };
   }
 
-  // 예시 계정의 레포 (실제로 없는 레포): 네트워크 없이 준비된 작업을 돌려준다. hidden 은 처음 분석이 고르지 않아 주제로 찾을 때만 나오는 작업
+  // 예시 계정의 레포 (실제로 없는 레포): 네트워크 없이 준비된 작업을 돌려준다.
   // 예시 레포에는 새 커밋이 생기지 않는다: 한 번 읽은 뒤에는 「새로 생긴 커밋이 없어요」
-  function sampleOf(owner, name, { since, topic }) {
+  function sampleOf(owner, name, since) {
     const s = (window.SEED.repoSamples || {})[keyOf(owner, name)]; if (!s) return null;
     const repo = { owner: s.repo.owner, name: s.repo.name, url: s.repo.url, branch: s.repo.branch, analyzedAt: new Date().toISOString(), analyzedSha: s.repo.head };
-    if (topic) { const drafts = clone(s.drafts.filter((d) => matchTopic(d, topic))); return { repo, drafts, read: Object.assign(countOf(drafts), { full: false, nothing: false }), source: 'sample' }; }
     if (since && since.sha === s.repo.head) return { repo, drafts: [], read: { commits: 0, prs: 0, full: false, nothing: true }, source: 'sample' };
-    return { repo, drafts: clone(s.drafts.filter((d) => !(s.hidden || []).some((h) => d.key.endsWith(':' + h)))), read: { commits: s.repo.commits, prs: s.repo.prs, full: true, nothing: false }, source: 'sample' };
+    return { repo, drafts: clone(s.drafts), read: { commits: s.repo.commits, prs: s.repo.prs, full: true, nothing: false }, source: 'sample' };
   }
   async function playSample(res, report) {
     const n = 24;
@@ -744,13 +718,13 @@
 
   // → { repo:{ owner, name, url, branch, analyzedAt, analyzedSha }, drafts:[{ key, repo, title, resumeLine, star, keywords, evidence }], read:{ commits, prs, full, nothing }, source:'github'|'sample' }
   async function analyzeRepo(repo, opts = {}) {
-    const report = reporter(opts, STEPS); const how = { since: opts.since || null, topic: opts.topic || '' };
+    const report = reporter(opts, STEPS); const since = opts.since || null;
     const parsed = repo && repo.owner && repo.name ? { owner: repo.owner, name: repo.name, branch: repo.branch } : parseUrl(repo && repo.url);
     if (!parsed) throw ghError('invalid');
-    const sample = sampleOf(parsed.owner, parsed.name, how);
+    const sample = sampleOf(parsed.owner, parsed.name, since);
     if (sample) return playSample(sample, report);
     try {
-      return await analyzeLive(parsed, report, how);
+      return await analyzeLive(parsed, report, since);
     } catch (e) {
       if (!e.code) { console.warn('[github] analyze failed', e); throw ghError('http'); }
       throw e;
@@ -780,5 +754,5 @@
     } catch (e) { if (e.code) throw e; console.warn('[github] describe failed', e); throw ghError('http'); }
   }
 
-  App.github = { fetchAccount, analyzeRepo, describeRepo, sampleAccount, matchTopic, STEPS, ACCOUNT_STEPS, keyOf };
+  App.github = { fetchAccount, analyzeRepo, describeRepo, sampleAccount, STEPS, ACCOUNT_STEPS, keyOf };
 })(window.App);

@@ -1,11 +1,11 @@
 /* GitHub 연결 흐름 (공용): App.repoFlow — 새 프로젝트 모달 · 레포 고르기 · 레포 분석 · STAR 초안 목록.
-   경험 위키·프로젝트·AI 채팅·온보딩이 모두 이것만 쓴다.
+   경험 위키·프로젝트·AI 채팅(새 프로젝트)·온보딩이 모두 이것만 쓴다.
    ① mountPicker(el, { onPick })            연결한 GitHub 계정의 레포 고르기. 여러 개 고를 수 있다 (계정 연결은 js/screens/github.js 에서만)
    ② mountCreate(el, { onState })           새 프로젝트: GitHub에서 가져오기(레포 → 입력 폼) | 직접 만들기(입력 폼). 온보딩과 모달이 함께 쓴다
       openNewProject(done)                  ②를 모달로 → done(project)
    ③ connect(projectId, done)               이 프로젝트에 GitHub 레포를 여러 개 골라 연결 → done(project)
-   ④ analyze(projectId, { topic, onProgress, isAlive }) 연결한 레포에서 새로 생긴 부분(또는 주제)을 읽어 찾은 작업을 프로젝트에 더한다
-      → { run, found, commits, prs, full, nothing, topic, errors, sample }
+   ④ analyze(projectId, { onProgress, isAlive }) 연결한 레포에서 새로 생긴 부분을 읽어 찾은 작업을 프로젝트에 더한다
+      → { run, found, commits, prs, full, nothing, errors, sample }
       readText(r)                            그 분석을 알리는 말 (「새 커밋 3개와 PR 1개를 읽고 작업 1개를 더 찾았어요.」)
    ⑤ draftsHTML(drafts, pickedKeys, opts)  찾은 작업 목록. 카드로 만드는 것은 App.store.makeCards */
 (function (App) {
@@ -158,19 +158,19 @@
   }
 
   /* ---------------- ④ 분석 ---------------- */
-  // 레포마다 어디까지 읽었는지(analyzedSha·analyzedAt) 넘겨 새 부분만 읽고, 찾은 작업을 프로젝트에 쌓는다. 주제로 찾을 때는 읽은 곳을 옮기지 않는다
+  // 레포마다 어디까지 읽었는지(analyzedSha·analyzedAt) 넘겨 새 부분만 읽고, 찾은 작업을 프로젝트에 쌓는다.
   // onProgress({ step, text, repo, index, total }). found: 이번에 새로 더한 작업 수 (이미 있던 작업은 더하지 않는다)
   async function analyze(projectId, opts = {}) {
-    const p = S.getProject(projectId); const repos = (p && p.repos) || []; const me = (App.auth.current() || {}).id; const topic = opts.topic || '';
-    const out = { run: 'run' + Math.random().toString(36).slice(2, 8), found: 0, commits: 0, prs: 0, full: false, nothing: true, topic, errors: [], sample: false };
+    const p = S.getProject(projectId); const repos = (p && p.repos) || []; const me = (App.auth.current() || {}).id;
+    const out = { run: 'run' + Math.random().toString(36).slice(2, 8), found: 0, commits: 0, prs: 0, full: false, nothing: true, errors: [], sample: false };
     const alive = () => (!opts.isAlive || opts.isAlive()) && (App.auth.current() || {}).id === me && !!S.getProject(projectId);
     for (let i = 0; i < repos.length; i++) {
       const r = repos[i];
       try { // 연결할 때는 기본 브랜치를 모르므로(main 으로 적어 둠) 브랜치는 넘기지 않고 GitHub 의 기본 브랜치를 읽는다
-        const res = await App.github.analyzeRepo({ owner: r.owner, name: r.name, url: r.url }, { since: r.analyzedSha ? { sha: r.analyzedSha, at: r.analyzedAt } : null, topic, onProgress: (x) => { if (opts.onProgress && alive()) opts.onProgress(Object.assign({}, x, { repo: r, index: i, total: repos.length })); } });
+        const res = await App.github.analyzeRepo({ owner: r.owner, name: r.name, url: r.url }, { since: r.analyzedSha ? { sha: r.analyzedSha, at: r.analyzedAt } : null, onProgress: (x) => { if (opts.onProgress && alive()) opts.onProgress(Object.assign({}, x, { repo: r, index: i, total: repos.length })); } });
         if (!alive()) return null;
         const at = S.projectOfRepo(r.owner, r.name); if (!at || at.id !== projectId) continue; // 분석하는 사이 연결을 끊은 레포
-        if (!topic) S.linkRepo(projectId, Object.assign({}, r, res.repo, { owner: r.owner, name: r.name }));
+        S.linkRepo(projectId, Object.assign({}, r, res.repo, { owner: r.owner, name: r.name }));
         out.commits += res.read.commits; out.prs += res.read.prs; out.full = out.full || res.read.full; out.nothing = out.nothing && res.read.nothing; if (res.source === 'sample') out.sample = true;
         out.found += S.addDrafts(projectId, res.drafts, out.run).length;
       } catch (e) { if (!alive()) return null; out.errors.push(`${r.name}: ${e.message}`); }
@@ -182,8 +182,6 @@
   function readText(r) {
     const read = [[r.commits, '커밋'], [r.prs, 'PR']].filter(([n]) => n).map(([n, l]) => `${l} ${n}개`); const josa = read.length > 1 ? '와 ' : '';
     const said = read.length ? read.join(josa).replace('커밋', r.full ? '커밋' : '새 커밋') : '';
-    const wa = r.topic ? App.ui.josa(r.topic, '과', '와').slice(-1) : '';
-    if (r.topic) return r.found ? `「${r.topic}」${wa} 관련된 작업 ${r.found}개를 더 찾았어요.` : `「${r.topic}」${wa} 관련된 새 작업은 없어요.`;
     if (r.nothing) return '새로 생긴 커밋이 없어요.';
     if (r.full && r.found) return `${said || '레포'}를 읽고 경험이 될 작업을 ${r.found}개 찾았어요.`;
     if (r.found) return `${said}를 읽고 작업 ${r.found}개를 더 찾았어요.`;

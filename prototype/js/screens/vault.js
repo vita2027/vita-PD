@@ -43,7 +43,7 @@
         <label class="choice"><input type="radio" name="nc-how" value="manual" /><span class="choice-main"><span class="choice-title">직접 만들기</span></span></label></div>`,
       onConfirm(r) {
         const id = r.querySelector('#nc-project').value; const how = r.querySelector('[name=nc-how]:checked').value;
-        setTimeout(() => (how === 'chat' ? App.startChat({ projectId: id, cardId: '', keyword: '', github: false }) : App.ui.openManualCard(id)), 0); return true;
+        setTimeout(() => (how === 'chat' ? App.startChat({ projectId: id }) : App.ui.openManualCard(id)), 0); return true;
       },
     });
   }

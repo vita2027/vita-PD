@@ -1,7 +1,7 @@
 /* 이력서 — #/resume (마스터), #/resume/:id (제출용)
    왼쪽에서 고치면 오른쪽 종이가 바로 바뀐다 (1100px 아래에서는 편집 | 미리보기 중 하나).
    프로젝트·경력·활동은 경험 위키의 프로젝트를 가져와 그 프로젝트의 경험 카드를 고른다. 문장은 언제나 카드의 「이력서 한 줄」 그대로이고,
-   여기서 고치면 카드도 함께 바뀐다 (S.setResumeLine). 학력·교육과 수상·자격만 직접 쓴다.
+   여기서 고치면 카드도 함께 바뀐다 (S.edit). 학력·교육과 수상·자격만 직접 쓴다.
    제출용 이력서는 마스터를 복사해 회사에 맞게 고친다. 모두 글자라서 여기서 고쳐도 카드와 마스터는 그대로다. 같은 화면을 쓰고, 고치는 이력서(doc)만 다르다. */
 (function (App) {
   const S = App.store; const I = App.icon;
@@ -304,7 +304,7 @@
       function commit() {
         const d = ui.draft; if (!d) return; ui.draft = null;
         const c = S.get(d.expId); const text = clean(d.text); if (!c || !text || meId() !== me) return;
-        const first = !c.resumeLine; if (text !== c.resumeLine) S.setResumeLine(c.id, text);
+        const first = !c.resumeLine; if (text !== c.resumeLine) S.edit(c.id, { resumeLine: text });
         const e = S.resumeEntry(d.eid, doc()); if (first && e) setLine(e, c.id, true);
       }
       function setLine(e, key, on) {

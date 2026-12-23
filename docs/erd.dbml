@@ -5,11 +5,6 @@ Project vita {
   database_type: 'PostgreSQL'
 }
 
-Enum users_card_perm {
-  auto
-  ask
-}
-
 Enum auth_sessions_client {
   web
   ios
@@ -36,21 +31,6 @@ Enum github_runs_status {
 Enum chat_messages_sender {
   ai
   me
-}
-
-Enum chat_messages_kind {
-  text
-  github_link
-  github
-  confirm
-}
-
-Enum card_change_proposals_status {
-  wait
-  ok
-  no
-  fail
-  merged
 }
 
 Enum applications_status {
@@ -81,7 +61,6 @@ Table users [headercolor: #E69500] {
   email text [note: '이메일 | 카카오 선택 동의로 받는다']
   name varchar(20) [not null, note: '이름 | 처음엔 카카오 닉네임']
   target_job varchar(30) [note: '목표 직무']
-  card_perm users_card_perm [not null, default: 'auto', note: '카드 변경 허용 방식 | auto 바로 반영 / ask 바꾸기 전에 묻기']
   onboarded_at timestamptz [note: '온보딩 완료 시각 | 비어 있으면 온보딩으로 보낸다']
   created_at timestamptz [not null, note: '만든 시각']
   updated_at timestamptz [not null, note: '고친 시각']
@@ -193,8 +172,6 @@ Table github_runs [headercolor: #7E5BEF] {
   id uuid [pk, note: '분석 ID']
   user_id uuid [not null, note: '계정']
   project_id uuid [not null, note: '프로젝트']
-  message_id uuid [unique, note: '메시지 | 채팅에서 돌렸을 때만']
-  topic varchar(100) [note: '찾은 주제 | 비어 있으면 새 부분 읽기']
   scope jsonb [not null, note: '읽은 범위 | 레포마다 시작 커밋과 끝 커밋']
   status github_runs_status [not null, note: '분석 상태 | 진행 중 / 오류 / 끝']
   step smallint [not null, note: '진행 단계 | 0부터 4까지']
@@ -216,7 +193,7 @@ Table github_drafts [headercolor: #7E5BEF] {
   found_run_id uuid [note: '처음 찾은 분석']
   title varchar(50) [not null, note: '작업 제목']
   payload jsonb [not null, note: '작업 내용 | STAR와 역량과 근거']
-  made_card_id uuid [note: '만든 카드 | 이어 붙인 카드도 포함. 비어 있으면 목록에 보인다']
+  made_card_id uuid [note: '만든 카드 | 비어 있으면 목록에 보인다']
   found_at timestamptz [not null, note: '찾은 시각']
 
   indexes {
@@ -237,9 +214,8 @@ Table experience_cards [headercolor: #E69500] {
   star_action text [not null, default: '', note: '행동 | STAR의 A']
   star_result text [not null, default: '', note: '결과 | STAR의 R']
   resume_line varchar(200) [not null, default: '', note: '이력서 한 줄 | 마스터 이력서와 같은 문장을 공유']
-  memo text [not null, default: '', note: '메모 | 사용자만 쓴다']
-  evidence jsonb [not null, default: '{"commits":[],"prs":[],"files":[]}', note: 'GitHub 근거 | 커밋과 PR과 파일']
-  version int [not null, default: 1, note: '버전 | 메모 말고 다른 칸이 바뀔 때마다 1씩 증가']
+  memo text [not null, default: '', note: '메모 | 사용자가 쓴다. AI는 부탁받았을 때만 고친다']
+  evidence jsonb [not null, default: '{"commits":[],"prs":[],"files":[]}', note: 'GitHub 근거 | 커밋과 PR과 파일. GitHub로 만든 카드에만']
   archived_at timestamptz [note: '보관 시각 | 이 카드만 따로 보관했을 때']
   created_at timestamptz [not null, note: '만든 시각']
   updated_at timestamptz [not null, note: '고친 시각']
@@ -276,7 +252,6 @@ Table chat_rooms [headercolor: #3B78E7] {
   user_id uuid [not null, note: '계정']
   project_id uuid [not null, note: '프로젝트']
   title varchar(40) [note: '대화방 제목 | 비어 있으면 새 채팅']
-  last_change jsonb [note: '마지막 카드 변경 | 되돌리기용. 마지막 답이 바꾼 카드 전부']
   created_at timestamptz [not null, note: '만든 시각']
   last_message_at timestamptz [not null, note: '마지막 메시지 시각']
 
@@ -292,28 +267,14 @@ Table chat_messages [headercolor: #3B78E7] {
   chat_id uuid [not null, note: '대화방']
   sender chat_messages_sender [not null, note: '보낸 쪽 | AI / 나']
   body text [not null, note: '내용']
-  kind chat_messages_kind [not null, default: 'text', note: '메시지 종류 | 글 / GitHub로 잇기 / 레포 분석 / 바꾸기 전에 묻기']
-  touch jsonb [note: '카드 칩 | 이 답이 바꾼 카드마다 하나. 그때 제목 스냅샷']
-  refs jsonb [note: '참고 출처 | AI가 참고한 GitHub 커밋과 PR']
+  tool_calls jsonb [note: '카드 변경 내역 | AI만. 이 답을 하며 바꾼 카드마다 바뀐 칸의 앞뒤. AI 컨텍스트용이고 화면에는 보내지 않는다']
   created_at timestamptz [not null, note: '보낸 시각']
-  updated_at timestamptz [not null, note: '고친 시각']
 
   indexes {
     (chat_id, created_at)
   }
 
   Note: '메시지'
-}
-
-Table card_change_proposals [headercolor: #3B78E7] {
-  message_id uuid [pk, note: '메시지 | 메시지마다 하나']
-  chat_id uuid [not null, note: '대화방 | 기다리는 물음은 방마다 하나']
-  changes jsonb [not null, note: '변경 묶음 | 카드마다 하나. 만들기 / 고치기 / 지우기와 앞뒤 모습']
-  follow_up jsonb [note: '이어서 할 말 | 허락한 뒤 AI가 한다']
-  status card_change_proposals_status [not null, note: '제안 상태 | 기다림 / 반영 / 거절 / 실패 / 합침']
-  decided_at timestamptz [note: '결정 시각']
-
-  Note: '바꾸기 전에 묻기'
 }
 
 Table daily_answers [headercolor: #3B78E7] {
@@ -507,7 +468,6 @@ Ref: project_repos.project_id > projects.id [delete: cascade]
 Ref: users.id - github_connections.user_id [delete: cascade]
 Ref: github_runs.user_id > users.id [delete: cascade]
 Ref: github_runs.project_id > projects.id [delete: cascade]
-Ref: chat_messages.id - github_runs.message_id [delete: cascade]
 Ref: github_drafts.user_id > users.id [delete: cascade]
 Ref: github_drafts.project_id > projects.id [delete: cascade]
 Ref: github_drafts.found_run_id > github_runs.id [delete: set null]
@@ -519,8 +479,6 @@ Ref: card_competencies.competency_id > competencies.id
 Ref: chat_rooms.user_id > users.id [delete: cascade]
 Ref: chat_rooms.project_id > projects.id [delete: cascade]
 Ref: chat_messages.chat_id > chat_rooms.id [delete: cascade]
-Ref: chat_messages.id - card_change_proposals.message_id [delete: cascade]
-Ref: card_change_proposals.chat_id > chat_rooms.id [delete: cascade]
 Ref: daily_answers.user_id > users.id [delete: cascade]
 Ref: daily_answers.project_id > projects.id [delete: cascade]
 Ref: activity_days.user_id > users.id [delete: cascade]
@@ -568,7 +526,6 @@ TableGroup "GitHub" [color: #7E5BEF] {
 TableGroup "채팅_기록" [color: #3B78E7] {
   chat_rooms
   chat_messages
-  card_change_proposals
   daily_answers
 }
 

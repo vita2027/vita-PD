@@ -66,21 +66,19 @@
 .chat-ai { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 /* 말풍선: AI 는 회색, 나는 연한 주황. 꼬리 쪽 모서리만 덜 둥글다 */
 .chat-m.is-ai > .ai-dot { margin-top: 9px; }
-.chat-m.is-ai:has(.chat-touch) > .ai-dot { margin-top: 5px; }
 .chat-t { align-self: flex-start; max-width: min(64ch, 100%); padding: 10px 16px; border-radius: 8px 20px 20px 20px; background: var(--surface-2); white-space: pre-wrap; overflow-wrap: anywhere; }
 .chat-b { max-width: min(520px, 85%); padding: 10px 16px; border-radius: 20px 20px 8px 20px; background: var(--primary-tint); white-space: pre-wrap; overflow-wrap: anywhere; }
 .chat-typing { align-self: flex-start; display: flex; gap: 5px; align-items: center; height: 44px; padding: 0 18px; border-radius: 8px 20px 20px 20px; background: var(--surface-2); }
 .chat-typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--text-3); animation: chat-dot 1s infinite; }
 .chat-typing i:nth-of-type(2) { animation-delay: .15s; } .chat-typing i:nth-of-type(3) { animation-delay: .3s; }
 @keyframes chat-dot { 0%, 60%, 100% { opacity: .3; } 30% { opacity: 1; } }
-.chat-jump { position: absolute; left: 50%; bottom: 128px; transform: translateX(-50%); box-shadow: var(--shadow); }
+.chat-jump { position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%); box-shadow: var(--shadow); }
 .chat-empty { margin: auto; }
 
 /* ---------- 이 프로젝트의 경험 카드: 고르면 펼쳐지고, AI 가 바꾸면 그 카드와 칸이 보인다 ---------- */
 .chat-card { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-left: 1px solid var(--border); background: var(--surface); }
 .chat-card-top { flex: none; display: flex; align-items: center; gap: 8px; min-height: 72px; padding: 16px 20px 8px; }
 .chat-card-top h2 { flex: 1; min-width: 0; font-size: var(--fs-lg); }
-.chat-card-top .btn { margin-right: -10px; }
 .chat-card-st { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-sm); color: var(--text-2); }
 .chat-card-st .spinner { width: 14px; height: 14px; }
 .chat-card-x { display: none; }
@@ -92,7 +90,6 @@
 .chat-f dd { margin-top: 2px; line-height: 1.75; overflow-wrap: anywhere; }
 .chat-f dd > p + .chat-blank { margin-top: 6px; }
 .chat-blank { display: block; padding: 7px 14px; border-radius: var(--radius-sm); background: var(--surface-3); color: var(--text-3); font-size: var(--fs-sm); }
-.chat-kws { display: flex; flex-wrap: wrap; gap: 4px; }
 .chat-card-foot { margin-top: 4px; padding: 0 4px 4px; }
 /* 새로 담은 글자에 연한 주황이 왼쪽부터 칠해진다 (바뀐 직후 한 번) */
 .chat-card :is(mark, ins).is-in { background: linear-gradient(var(--primary-tint), var(--primary-tint)) no-repeat 0 0 / 100% 100%; -webkit-box-decoration-break: slice; box-decoration-break: slice; }
@@ -127,35 +124,9 @@
 .cc-detail.is-flash .chat-f.is-changed { animation: cc-flash 2.6s ease-out .35s backwards; }
 @keyframes cc-flash { 0% { background: var(--primary-soft); } 55% { background: var(--primary-soft); } 100% { background: transparent; } }
 
-/* 대화 안: 카드를 바꾸기 전에 묻는 답 (바뀔 칸만 앞뒤로) */
-.cf { display: flex; flex-direction: column; gap: 14px; max-width: 64ch; padding: 18px 20px; border: 1px solid var(--surface-3); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-sm); }
-.cf-card { display: flex; flex-direction: column; gap: 10px; }
-.cf-card + .cf-card { padding-top: 14px; border-top: 1px solid var(--border); }
-.cf-h { display: flex; align-items: center; gap: 8px; color: var(--heading); }
-.cf-h > svg { flex: none; }
-.cf-h > strong { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
-.cf-h > span { flex: none; font-size: var(--fs-sm); color: var(--text-2); }
-.cf-h.is-delete, .cf-h.is-delete > span { color: var(--danger); }
-.cf-rows { display: flex; flex-direction: column; gap: 10px; margin: 0; }
-.cf-row dt { font-size: var(--fs-sm); font-weight: 600; color: var(--heading); }
-.cf-row dd { margin: 2px 0 0; line-height: 1.7; overflow-wrap: anywhere; }
-.cf-row :is(mark, ins).is-in { background: var(--primary-tint); text-decoration: none; }
-.cf-foot { display: flex; flex-wrap: wrap; gap: 8px; }
-.cf-st { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--text-3); }
-.cf.is-closed { background: var(--surface-2); border-color: transparent; box-shadow: none; }
-.cf.is-closed .cf-rows { color: var(--text-2); }
-
-/* 대화 안: 이 답에서 바꾼 카드. 경험 카드의 색 면을 줄인 알약 */
-.chat-touches { display: flex; flex-wrap: wrap; gap: 8px; }
-.chat-touch { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-height: 36px; padding: 6px 16px; border: 0; border-radius: var(--radius-pill); background: var(--card-face); color: var(--on-card); font-size: var(--fs-sm); text-align: left; }
-.chat-touch > svg { flex: none; }
-.chat-touch:hover .chat-touch-title { text-decoration: underline; text-underline-offset: 3px; }
-.chat-touch-title { min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chat-touch-f { flex: none; color: var(--card-kw); }
 @media (prefers-reduced-motion: reduce) {
   .cc-detail.is-flash :is(mark, ins).is-in, .cc-detail.is-flash .chat-f.is-changed { animation: none; }
 }
-.chat-made a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .chat-head-card { display: none; }
 
 /* 넓은 화면: 사이드바의 로고와 같은 높이 */
@@ -172,28 +143,9 @@
   .chat-card-x { display: inline-grid; margin-right: -8px; }
 }
 
-/* ---------- 채팅 안의 GitHub ---------- */
-.chat-gh-repo { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
-/* 출처 칩: 이 답에서 참고한 PR·커밋 */
-.chat-refs { display: flex; flex-wrap: wrap; gap: 6px; }
-.chat-ref { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 32px; padding: 4px 12px; border: 1px solid var(--border); border-radius: var(--radius-pill); color: var(--text-2); font-size: var(--fs-sm); text-decoration: none; }
-.chat-ref b { color: var(--text); font-weight: 600; white-space: nowrap; }
-.chat-ref-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 28ch; }
-a.chat-ref:hover { border-color: var(--primary); color: var(--primary-ink); }
-.chat-gh-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.chat-ai :is(.chat-gh-foot, .chat-made + div) > .btn-ghost { margin-left: -13px; }
-.chat-gh-btns { display: flex; gap: 8px; margin-left: auto; flex-wrap: wrap; }
-.chat-made .list-row-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 4px; }
-
 /* ---------- 입력 ---------- */
 .chat-foot { flex: none; }
-.chat-foot:empty { display: none; }
-.chat-form { max-width: 760px; margin: 0 auto; padding: 8px 28px 20px; }
-.chat-form:not(:has(.chat-quick)) { padding-top: 16px; }
-.chat-quick { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; margin: 0 -10px 4px; }
-/* 경험 카드 권한 토글: 입력창 위 오른쪽 */
-.chat-perm { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; min-height: var(--control-sm, 32px); padding: 0 10px; border-radius: var(--radius-pill); font-size: var(--fs-sm); font-weight: 500; color: var(--text-2); cursor: pointer; }
-.chat-perm:hover { color: var(--text); }
+.chat-form { max-width: 760px; margin: 0 auto; padding: 16px 28px 20px; }
 .chat-input { position: relative; }
 .chat-input .textarea { min-height: 48px; max-height: 140px; resize: none; padding: 11px 56px 11px 20px; border-color: var(--field-border); border-radius: var(--radius-lg); overflow-y: hidden; }
 .chat-input .textarea:focus { border-color: var(--primary-strong); }
@@ -231,8 +183,7 @@ a.chat-ref:hover { border-color: var(--primary); color: var(--primary-ink); }
   .chat-back { display: inline-grid; margin-left: -4px; }
   .chat-head { min-height: 56px; padding: 6px 8px; gap: 4px; }
   .chat-col { padding: 20px var(--gutter); }
-  .chat-form { padding: 8px var(--gutter) calc(12px + env(safe-area-inset-bottom)); }
-  .chat-form:not(:has(.chat-quick)) { padding-top: 12px; }
+  .chat-form { padding: 12px var(--gutter) calc(12px + env(safe-area-inset-bottom)); }
   .chat-send { width: 40px; height: 40px; right: 4px; bottom: 4px; }
   .chat-input .textarea { min-height: 48px; }
   .chat-pick { padding: 28px var(--gutter); }
@@ -247,8 +198,4 @@ a.chat-ref:hover { border-color: var(--primary); color: var(--primary-ink); }
   .chat-card { width: 100%; border-left: 0; border-radius: 0; }
   .chat-guide, .chat-guide.has-char { padding: 20px; }
   .chat-guide-char { position: static; margin-left: -10px; width: 88px; height: 80px; transform: none; }
-  .chat-gh-btns { flex: 1 1 100%; }
-  .chat-gh-btns .btn { flex: 1; }
-  .chat-quick .btn { padding-left: 8px; padding-right: 8px; }
-  .cf-foot .btn { flex: 1 1 auto; }
 }

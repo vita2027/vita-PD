@@ -368,7 +368,7 @@ a.proj-chip:hover { text-decoration: underline; text-underline-offset: 3px; }
 .dday[data-lv="past"] { background: var(--surface-3); color: var(--text-2); }
 .dday[data-lv="urgent"] { background: var(--danger-soft); color: var(--danger); font-weight: 600; }
 .ap-kws { display: flex; flex-wrap: wrap; gap: 6px; }
-:is(.ae-kws, .ap-kws, .chat-kws, .rf-draft-kws):has(> span.kw) { gap: 6px; }
+:is(.ae-kws, .ap-kws, .rf-draft-kws):has(> span.kw) { gap: 6px; }
 button.kw { min-height: var(--control-sm); padding: 2px 14px; border: 1px solid var(--field-border); background: var(--surface); color: var(--text); font-size: var(--fs-sm); font-weight: 500; line-height: 1.5; cursor: pointer; }
 button.kw:hover { background: var(--surface-2); }
 button.kw[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }

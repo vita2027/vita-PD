@@ -114,11 +114,11 @@
   App.afterLogin = () => { const me = App.auth.current(); const to = returnTo && (!returnTo.who || returnTo.who === me.id) ? returnTo.hash : ''; returnTo = null; App.navigate(App.store.state.user.onboarded ? to || '#/home' : '#/onboarding'); };
   App.logout = (all) => { if (cleanup) { try { cleanup(); } catch (e) { console.error(e); } cleanup = null; } if (all) App.store.endAllSessions(); else App.store.endSession(); App.auth.logout(); returnTo = null; App.ui.closeModal(); App.navigate('#/login'); App.ui.toast(all ? '모든 기기에서 로그아웃했어요' : '로그아웃했어요'); };
 
-  // [data-chat] 버튼: 새 채팅을 연다 (data-chat-project · data-chat-card · data-chat-kw · data-chat-github)
+  // [data-chat] 버튼: 새 채팅을 연다 (data-chat-project · data-chat-card · data-chat-kw)
   document.addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-chat]'); if (!b) return;
     ev.preventDefault();
-    App.startChat({ projectId: b.getAttribute('data-chat-project') || '', cardId: b.getAttribute('data-chat-card') || '', keyword: b.getAttribute('data-chat-kw') || '', github: b.hasAttribute('data-chat-github') });
+    App.startChat({ projectId: b.getAttribute('data-chat-project') || '', cardId: b.getAttribute('data-chat-card') || '', keyword: b.getAttribute('data-chat-kw') || '' });
   });
   // 카드 아이템 공통 클릭 위임: [data-href]
   document.addEventListener('click', (ev) => {
